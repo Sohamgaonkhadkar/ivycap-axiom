@@ -805,3 +805,13 @@ def test_resume_from_checkpoint_does_not_repeat_finished_source(client, monkeypa
     result = client.get(f"/api/research/runs/{run_id}").json()
     assert result["counts"]["verified"] == 1 and result["status"] == "completed"
     assert client.post(f"/api/research/runs/{run_id}/resume").status_code == 409
+
+
+def test_opt_out_after_earlier_reply_stays_suppressed(campaign):
+    client, _, _, actions = campaign
+    first = actions["initial"]["id"]
+    decide(client, first)
+    delivery = deliver(client, first).json()["id"]
+    for message in ("Please share a summary", "Please stop calling us", "Please stop calling us", "Received"):
+        assert client.post(f"/api/sandbox/inbox/{delivery}/reply", json={"message":message}).status_code == 200
+    assert client.get("/api/relationships").json()[0]["stage"] == "Do Not Contact"

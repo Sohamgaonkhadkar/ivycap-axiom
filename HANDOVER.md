@@ -73,3 +73,9 @@ The worker checkpoints its public leads, completed checks and extracted records 
 ### Evidence-gap searches and fund policies
 
 A research run reserves a search round to follow up on qualification gaps observed after retrieval. The worker rechecks newly found websites. Structured briefs require a supported mandate-fit quote to enter the diligence shortlist. Six integer weights totalling 100 can be edited in Fund Management and are stored in the fund snapshot. Provider calls have per-stage call, time and token limits, with optional operator-configured price ceilings. Gemini uses its native API and structured JSON output. Targeted tests cover budget exhaustion and invalid JSON followed by model fallback.
+
+### Integration verification and exports
+
+The 66-test suite, frontend lint/build, five-role browser suite and synthetic microphone workflow passed locally. The new tracker export includes the participant-reported capacity and timeline, published route and meeting intent. Late opt-outs supersede earlier replies. Rankings, checkpoint deletion and final run status publish in one transaction. The one-page notes and data in outputs/agent-evaluation distinguish public HTTP, structured-provider fixtures, synthetic practice and manually reviewed historical examples.
+
+Vercel built protected preview revision 9fe0b89 from versioned files after Git-source deployment hit a GitHub API rate limit. Public production health returned 87a8fee. Verify provider-result logs separately. No production database migration or promotion has been attempted.

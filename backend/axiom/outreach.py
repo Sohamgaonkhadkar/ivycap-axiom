@@ -14,7 +14,7 @@ SANDBOX = "reviewer@axiom.test"
 VOICE_DESTINATION = "consenting browser practice participant"
 OPT_OUT_REQUEST = re.compile(
     r"\b(?:do not contact|don't contact|never contact|stop contact(?:ing)?|opt[ -]out|"
-    r"unsubscribe|remove (?:us|me)(?: from)?|no further contact)\b", re.I,
+    r"unsubscribe|remove (?:us|me)(?: from)?|no further contact|no more (?:calls|emails)|stop (?:calling|emailing)(?: us| me)?)\b", re.I,
 )
 EDITABLE = {"pending", "approved", "rejected", "revision_requested", "scheduled"}
 OPEN = ("pending", "approved", "scheduled", "revision_requested")
@@ -210,11 +210,16 @@ def mark_reply(db, delivery_id, user, message):
                          WHERE d.id=?""", (delivery_id,))
     if not delivery:
         reject(404, "Sandbox delivery was not found")
-    if store.one(db, """SELECT 1 FROM relationship_events WHERE org_id=? AND fund_id=?
-                 AND action='Simulated reply' LIMIT 1""", (delivery["org_id"], delivery["fund_id"])):
-        reject(409, "A simulated reply is already recorded for this relationship")
+    detail = evidence.mask(message)
+    duplicate = store.one(db, """SELECT 1 FROM relationship_events WHERE org_id=? AND fund_id=?
+                           AND action='Simulated reply' AND detail=?""",
+                          (delivery["org_id"], delivery["fund_id"], detail))
+    if duplicate:
+        return
+    org = store.one(db, "SELECT name,domain FROM organisations WHERE id=?", (delivery["org_id"],))
+    blocked = store.blocked(db, org["name"], org["domain"])
     store.activity(db, delivery["org_id"], delivery["fund_id"], "Simulated reply",
-                   evidence.mask(message), "Replied")
+                   detail, None if blocked else "Replied")
     cancel_followups(db, delivery["org_id"], delivery["fund_id"], "Reply recorded")
     if OPT_OUT_REQUEST.search(message):
         set_block(db, "", "opted_out", user, "Opt-out requested in a simulated reply", delivery["org_id"])

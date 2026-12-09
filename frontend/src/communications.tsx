@@ -11,6 +11,7 @@ type Delivery = { id: string; name: string; subject: string; body: string; desti
 type Block = { kind: string; value: string; reason: string; created_at: string }
 type Relation = { org_id: string; name: string; category: string; kind: string; stage: string; interest: string; notes: string;
   owner: string; next_action: string; updated_at: string; last_interaction?: string; call_summary?: string;
+  reported_capacity?: string; reported_timeline?: string; decision_role?: string; contact_route?: string;
   follow_up_due?: string; latest_action_status?: string }
 type Event = { id: number; action: string; detail: string; provenance: string; created_at: string }
 const stages = ['Verified','Draft ready','Approval pending','Approved','Test contacted','Replied','Meeting proposed','Meeting scheduled','Under review','Closed','Do Not Contact']
@@ -414,6 +415,9 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
     </form>}{engagement && <div className="stack">
       <p>Last practice interaction {dateLabel(record.last_interaction, true)} · Follow-up {dateLabel(record.follow_up_due, true)}</p>
       {record.latest_action_status && <p>Latest practice action <Status value={record.latest_action_status} /></p>}
+      {record.contact_route && <a className="source-link" href={record.contact_route} target="_blank" rel="noopener noreferrer">Published organisational contact route</a>}
+      {(record.reported_capacity || record.reported_timeline) && <p>Participant reported {record.reported_capacity || 'an unspecified capacity'} · {record.reported_timeline || 'timeline unknown'}.</p>}
+      {record.decision_role && <p>Decision-maker role · {record.decision_role}</p>}
       {record.call_summary && <p>{record.call_summary}</p>}
     </div>}<h3>Activity timeline</h3><ErrorBox message={history.error} />
     {history.data?.length ? <ul className="event-list">{history.data.map(item => <li key={item.id}><div className="inline-between"><strong>{item.action}</strong>

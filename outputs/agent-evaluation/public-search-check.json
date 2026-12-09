@@ -1,0 +1,155 @@
+{
+  "query": "Nordic Investment Bank",
+  "source": "Human-selected tool check; no model invoked",
+  "requests": 2,
+  "successful_requests": 2,
+  "records": [
+    {
+      "name": "Nordic Investment Bank",
+      "domain": "nib.int",
+      "absent_from_catalogue": true,
+      "claims": [
+        {
+          "type": "Identity",
+          "value": "Nordic Investment Bank",
+          "url": "https://www.nib.int/",
+          "title": "Nordic Investment Bank - NIB - Financing The Future",
+          "document_sha256": "4cb8734578c3629280c7c6d030835955a77d22c5513962e368fea09bd2b56ac2",
+          "excerpt": "Nordic Investment Bank - NIB - Financing The Future",
+          "published_at": null,
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        },
+        {
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://www.nib.int/",
+          "title": "Nordic Investment Bank - NIB - Financing The Future",
+          "document_sha256": "4cb8734578c3629280c7c6d030835955a77d22c5513962e368fea09bd2b56ac2",
+          "excerpt": "NIB finances Helen\u2019s clean energy investments in Helsinki",
+          "published_at": null,
+          "status": "supported",
+          "confidence": "Medium",
+          "reliability": "Official organisation"
+        },
+        {
+          "type": "Published investment activity",
+          "value": "First-party published investment activity",
+          "url": "https://www.nib.int/",
+          "title": "Nordic Investment Bank - NIB - Financing The Future",
+          "document_sha256": "4cb8734578c3629280c7c6d030835955a77d22c5513962e368fea09bd2b56ac2",
+          "excerpt": "We calculate and report on the impact of our financed projects, treasury investments and internal operations.",
+          "published_at": null,
+          "status": "supported",
+          "confidence": "Medium",
+          "reliability": "Official organisation"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "Carnegie Investment Bank",
+      "domain": "carnegie.no",
+      "absent_from_catalogue": true,
+      "claims": [],
+      "reason": "unavailable"
+    },
+    {
+      "name": "Carnegie Investment Bank",
+      "domain": "carnegie.se",
+      "absent_from_catalogue": true,
+      "claims": [
+        {
+          "type": "Identity",
+          "value": "Carnegie Investment Bank",
+          "url": "https://www.carnegie.se/",
+          "title": "Startsida - Carnegie",
+          "document_sha256": "6c78746d7b399198eeaac193b8186003db146a3fff382be65153933a8a9904ad",
+          "excerpt": "Denna podcast \u00e4r utgiven av DNB Carnegie Private Banking inom DNB Carnegie Investment Bank AB...",
+          "published_at": null,
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "Akershus Energi",
+      "domain": "akershusenergi.no",
+      "absent_from_catalogue": true,
+      "claims": [
+        {
+          "type": "Identity",
+          "value": "Akershus Energi",
+          "url": "https://akershusenergi.no/",
+          "title": "Akershus energi - Vannkraft, vindkraft, solkraft og fjernvarme",
+          "document_sha256": "f74cb901ec0948878bf6adba2bf68f461228d32505dd90fda65f75a46aa3308a",
+          "excerpt": "Akershus energi - Vannkraft, vindkraft, solkraft og fjernvarme",
+          "published_at": "2026-11-27",
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "Nordic Development Fund",
+      "domain": "ndf.int",
+      "absent_from_catalogue": true,
+      "claims": [
+        {
+          "type": "Identity",
+          "value": "Nordic Development Fund",
+          "url": "https://www.ndf.int/",
+          "title": "Home - Nordic Development Fund",
+          "document_sha256": "4ffd81428651cd686ed16ef7175cb7f3c34653770560bd2e979c4933ff1fcd82",
+          "excerpt": "Home - Nordic Development Fund",
+          "published_at": null,
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        },
+        {
+          "type": "Investor category",
+          "value": "Development finance",
+          "url": "https://www.ndf.int/",
+          "title": "Home - Nordic Development Fund",
+          "document_sha256": "4ffd81428651cd686ed16ef7175cb7f3c34653770560bd2e979c4933ff1fcd82",
+          "excerpt": "Fund, Ireland, Japan, the Global Environment Facility, the governments of France and the United Kingdom, and Asian Development Bank (ADB), the project focuses on three connected goals: #ClimateResilience, #Water and #FoodSecurity, and stronger and diversified #Livelihoods. \ud83c\udf9e\ufe0f Watch a short video of the communities",
+          "published_at": null,
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        },
+        {
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://www.ndf.int/",
+          "title": "Home - Nordic Development Fund",
+          "document_sha256": "4ffd81428651cd686ed16ef7175cb7f3c34653770560bd2e979c4933ff1fcd82",
+          "excerpt": "We offer Nordic Leadership Early-stage design Catalytic financing",
+          "published_at": null,
+          "status": "supported",
+          "confidence": "Medium",
+          "reliability": "Official organisation"
+        },
+        {
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://www.ndf.int/contact-us/contact-form.html",
+          "title": "Contact form - Nordic Development Fund",
+          "document_sha256": "710fb98b540476f0f43c12014bd077a943ad5f227bcd6c1a5d407c659733f444",
+          "excerpt": "Contact form - Nordic Development Fund",
+          "published_at": null,
+          "status": "verified",
+          "confidence": "High",
+          "reliability": "Official organisation"
+        }
+      ],
+      "reason": null
+    }
+  ]
+}

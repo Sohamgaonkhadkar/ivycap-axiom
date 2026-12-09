@@ -2,6 +2,16 @@
 
 Axiom uses a single React workspace and a FastAPI application. The two layers share an origin. The API owns authorisation, evidence processing and transitions that affect outreach. Arcadia is the fictional fund in the assignment. Public research, synthetic staff operations and practice activity have separate provenance.
 
+## Research execution on the development branch
+
+The FastAPI preview and launch endpoints share structured brief interpretation. The LangGraph planner receives the approved constraints and observed domains. Its only acquisition tool runs a bounded query. MediaWiki and Wikidata provide a public alternative to Tavily. Discovery events include the actual query and returned domain count. A further query can target gaps found after first-party source checks.
+
+The retrieval layer accepts HTML and text-based PDFs and stores claim-level excerpts. PDF extraction runs in a time- and memory-bounded process. SQLite stores the content digest and a PDF page URL alongside the claim. The verification pass rejects invented excerpts and records supported, outdated or conflicting assessments. The scoring policy belongs to the immutable fund snapshot. Conflicting mandate evidence blocks shortlist inclusion.
+
+A research checkpoint contains the acquisition plan, completed source labels, verified records and counters. Recovery checks the run owner, terminal status, cancellation flag, active jobs and two-resume limit. Production uses conditional Blob snapshots. Preview uses per-instance disposable SQLite. A cold preview instance can lose its local sessions and research. Durable production behaviour is verified separately.
+
+Draft generation and critique run outside database transactions. The writer has no delivery tools. Research Assistant generation uses only scoped retrieved claims; citation IDs and quotes are validated before display. Voice model assistance operates only after a provider-specific disclosure and consent, then rechecks session state before persisting the interpreted turn.
+
 ## Overall system
 
 ```mermaid

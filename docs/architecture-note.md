@@ -1,17 +1,14 @@
-# IvyCap Axiom · Design note
+# IvyCap Axiom · System design
 
-**Purpose.** Axiom supports public institutional research and supervised outreach rehearsal for the fictional Arcadia Venture Debt Fund I. Human approval and the participant’s consent govern all practice communications.
+A sourcing brief becomes a supervised investor research run for a fictional fund. Every run freezes the fund facts, filters and scoring policy. Public evidence, simulated deliveries and consented practice conversations have separate provenance.
 
-| Responsibility | Implementation and rationale |
+| Decision | Implementation |
 | --- | --- |
-| Brief and orchestration | The parser extracts geography, categories, commitment, sectors and exclusions, then snapshots the fund and queues one bounded run. A stage log, terminal partial state and cancellation make failures visible. |
-| Public acquisition | The worker reads regulator directories, follows first-party organisation and mandate links, and checks configured official entry points. Tavily can add search leads when configured. Lead priority and search hints do not establish facts. |
-| Evidence and qualification | The verifier attaches source URLs, excerpts and retrieval times. A role, operating signal, geographic footprint and relevant experience are distinct checks. Duplicates and ambiguous shared domains are handled before ranking. |
-| Ranking and outreach | A visible points schedule scores supported signals. Unknown cheque size earns zero capacity points. The message references a particular cited claim, and the role distinguishes direct diligence, distribution and possible competing managers. |
-| Practice voice | Local Faster Whisper base.en handles speech-to-text where configured. FFmpeg/Flite or on-device browser speech provides output. The dialogue itself uses approved fund facts, consent and typed state. It offers a practice next step without scheduling an external appointment. |
+| Interpret and plan | Pydantic validates structured model output. LangGraph alternates planning and public search until coverage, repetition, cancellation or budget ends the loop. Tavily and Wikimedia are selectable acquisition paths. |
+| Retrieve and verify | HTTPX retrieves bounded public sources. HTML and text PDFs produce attributable excerpts, content hashes and PDF page links. The verifier checks quoted text against the retrieved passage and independently reviews the proposed classification. |
+| Qualify and rank | Server rules apply exclusions and six configurable scoring weights. Missing evidence remains visible. Historical LP commitments can support experience. Current cheque capacity and legal eligibility require separate evidence. |
+| Prepare outreach | A model drafts an initial email and follow-up with a source-backed rationale. A critic and deterministic checks can request revision. Approved actions are bound to their version and destination. Suppression is checked again before sandbox delivery. |
+| Answer and converse | The Research Assistant retrieves claims within the authorised fund scope, verifies citation IDs and quotations, and displays sources. New practice sessions can disclose an optional external text model. Consent, transcript versions and fund answers stay under server control. |
+| Persist and recover | SQLite holds acquisition checkpoints, events, claims, rankings, actions and relationships. Production uses ETag-conditional private Blob snapshots. Checkpoint recovery skips completed checks. Preview uses disposable per-instance storage. |
 
-React and FastAPI share an origin. SQLite provides transactional approvals, deliveries, voice sessions and relationship events. The hosted adapter conditionally writes the private Blob snapshot to avoid silent overwrites. Server-side role checks and versioned approvals protect the sandbox. Public page content is untrusted evidence. It cannot invoke sending, set eligibility or change application rules.
-
-No generative model or paid search was used in the measured research runs. The observed paid-provider research expense was **₹0 per verified identity** for those runs. This excludes hosting, electricity, labour and any separate bill for a configured paid provider. Automated voice checks used synthetic audio. Human participants control their own consent and exports.
-
-[System diagrams](../ARCHITECTURE.md) · [Measured evaluation](evaluation-summary.md)
+The frontend shows backend events and provider modes. A missing credential selects an explicit local path. Model-assisted qualification, outreach and voice quality require separate live evaluation. Browser practice does not place external calls.

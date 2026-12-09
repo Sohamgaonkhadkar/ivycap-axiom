@@ -248,15 +248,19 @@ def event(run_id, stage, detail, counts=None):
                    (run_id, stage, detail, store.now()))
 
 
+def finish_in_transaction(db, run_id, status, detail, counts):
+    stage = {"completed": "Complete", "partial": "Complete · partial result",
+             "cancelled": "Cancelled", "failed": "Failed"}[status]
+    db.execute("UPDATE runs SET status=?,stage=?,finished_at=?,counts=? WHERE id=?",
+               (status, stage, store.now(), store.encode(counts), run_id))
+    db.execute("INSERT INTO run_events(run_id,stage,detail,created_at) VALUES (?,?,?,?)",
+               (run_id, stage, detail, store.now()))
+    store.audit(db, None, "research." + status, run_id, detail)
+
+
 def finish(run_id, status, detail, counts):
     with store.connect(write=True) as db:
-        stage = {"completed": "Complete", "partial": "Complete · partial result",
-                 "cancelled": "Cancelled", "failed": "Failed"}[status]
-        db.execute("UPDATE runs SET status=?,stage=?,finished_at=?,counts=? WHERE id=?",
-                   (status, stage, store.now(), store.encode(counts), run_id))
-        db.execute("INSERT INTO run_events(run_id,stage,detail,created_at) VALUES (?,?,?,?)",
-                   (run_id, stage, detail, store.now()))
-        store.audit(db, None, "research." + status, run_id, detail)
+        finish_in_transaction(db, run_id, status, detail, counts)
 
 
 def is_cancelled(run_id):
@@ -300,7 +304,7 @@ def drafts(db, run, org, facts, ranking, prepared=None):
                    (store.uid(), run["id"], org["id"], run["fund_id"], action, subject, message, stamp, stamp))
 
 
-def save_research(run, records, counts, prepared=None):
+def save_research(run, records, counts, prepared=None, started=None):
     facts, parsed = store.decode(run["fund_snapshot"]), store.decode(run["parsed"])
     combined = {}
     domain_to_name = {}
@@ -395,7 +399,17 @@ def save_research(run, records, counts, prepared=None):
         counts["operating_evidence"] = store.one(db, """SELECT COUNT(DISTINCT org_id) n FROM claims
             WHERE run_id=? AND type IN ('Operating presence', 'Registry listing')""", (run["id"],))["n"]
         db.execute("DELETE FROM research_checkpoints WHERE run_id=?", (run["id"],))
-        db.execute("UPDATE runs SET counts=? WHERE id=?", (store.encode(counts), run["id"]))
+        if started is not None:
+            counts["elapsed_seconds"] = round((datetime.now(UTC) - started).total_seconds(), 1)
+            fulfilled = counts["verified"] >= run["target"] and counts["ranked"] >= min(run["target"], 15)
+            status = "completed" if fulfilled else "partial"
+            detail = f"Verified {counts['verified']} organisations against a target of {run['target']}; ranked {counts['ranked']}."
+            if not counts["verified"] and counts["source_failures"] and all(
+                reason in {"unavailable", "source timeout", "source request failed", "source parse failure", "No directory rows available"}
+                for reason in counts["source_failures"].values()
+            ):
+                status, detail = "failed", "No usable public sources could be retrieved for this brief."
+            finish_in_transaction(db, run["id"], status, detail, counts)
         return True
 
 
@@ -611,19 +625,8 @@ def run_workflow(run_id):
                     break
             counts.update(draft_model_requests=writer.calls, draft_model_tokens=writer.tokens,
                           reviewed_draft_pairs=sum(bool(pair) for pair in prepared.values()))
-        if not save_research(run, records, counts, prepared):
+        if not save_research(run, records, counts, prepared, started):
             finish(run_id, "cancelled", "Cancelled before database commit.", counts)
-            return
-        counts["elapsed_seconds"] = round((datetime.now(UTC) - started).total_seconds(), 1)
-        fulfilled = counts["verified"] >= run["target"] and counts["ranked"] >= min(run["target"], 15)
-        source_count = len(relevant) + len(registries)
-        unavailable = {"unavailable", "source timeout", "source request failed", "source parse failure", "No directory rows available"}
-        if source_count and sum(reason in unavailable for reason in counts["source_failures"].values()) == source_count:
-            finish(run_id, "failed", "No usable public sources could be retrieved for this brief. Review the source checks and retry.", counts)
-            return
-        status = "completed" if fulfilled else "partial"
-        finish(run_id, status, f"Verified {counts['verified']} organisations against a target of {run['target']}; "
-               f"ranked {counts['ranked']}.", counts)
     except Exception as exc:
         finish(run_id, "failed", f"Research could not complete ({type(exc).__name__}).", counts)
         raise

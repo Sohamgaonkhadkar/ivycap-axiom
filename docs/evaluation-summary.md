@@ -1,20 +1,19 @@
-# IvyCap Axiom · Final test report
+# IvyCap Axiom · Evaluation
 
-**Method.** Ran three natural-language briefs in isolated SQLite using live public HTTP sources and a separate end-to-end exercise through the public API interfaces. Rechecked distinct cited URLs via HTTP GET with one retry. Reviewed all 15 historical positions and both drafts per position. Tested deterministic answers against labelled prompts, then exercised browser audio with synthetic input. Identity, operating evidence, public prospect fit and eligibility are separate.
+Three briefs ran against public websites using isolated SQLite and deterministic sourcing. These measurements exercise acquisition and qualification. Model-assisted output requires a separate provider run.
 
-| Measurement | Observed result |
-| --- | --- |
-| Arcadia default | 70 candidates, 55 verified identities (78.6%), 50 with first-party operating evidence or a regulator listing (90.9% of verified), 44.7 seconds |
-| Changed briefs | Domestic pensions 10/12 identities, 0 ranked and 1 exclusion applied in 18.1 s. Global development finance 3/7 identities, 0 ranked and 2 exclusions applied in 3.9 s. |
-| Public-evidence fit | 4/55 screened prospects. Three potential competing managers and one channel partner. Zero passed the direct-public-fit gate. No verified Arcadia cheque, eligibility or intent. |
-| Evidence and links | 241 claims across 83 URLs for Arcadia. 78/83 returned 2xx in the recheck, including 10/10 for ranked prospects. Across the current and historical sample, 83/91 returned 2xx. |
-| Drafts | 30/30 historical drafts passed the financial guardrail, although they relied on broad angles. All 8 revised drafts passed the guardrail and trace to one checked first-party claim per prospect. |
-| Voice | 12/12 labelled dialogue checks and 4/4 extraction checks in a paced 181.7 s synthetic practice. In-process API median 21.3 ms, max 56.8 ms. Clean/noisy local ASR samples took 3,227/1,440 ms. Silence returned blank and malformed audio returned 422. |
-| Platform and safety | 53 backend tests, lint, Node 22 production build and 80 local role/route combinations passed. Chromium virtual microphone, interruption, denial, reconnect and export passed. Sandbox test covered separate approval/execution, one delivery, reply cancellation, voice and tracker. |
-| Provider charges | ₹0 for measured research requests, or ₹0 paid-provider charge per verified identity. Hosting, labour and optional providers are outside this figure. |
+| Brief | Candidates | Verified identities | Operating or registry evidence | Ranked for diligence | Time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Arcadia default | 70 | 55 | 50 | 4 | 59.1 s |
+| Domestic pensions | 12 | 10 | 10 | 0 | 18.2 s |
+| Global development finance | 7 | 3 | 3 | 0 | 7.6 s |
 
-**What changed.** A title or a live domain formerly sufficed too often for ranking. The revised gate requires attributable investment and geographic evidence, follows first-party links, records uncertainty, and distinguishes possible competitors. A consent-prefix bug and question-to-commitment mix-up were fixed. A filtered tracker export now reflects persisted events and cancellations.
+**Comparison.** The historical default run also returned 55 identities and four diligence prospects from 70 candidates. The new public-HTTP run produced 241 claims and found zero direct public-fit prospects. Across all three briefs, 80 of 85 distinct cited URLs returned HTTP success on recheck. URL reachability measures access only. No measurement establishes top-15 precision or an investor's legal eligibility.
 
-**Three remaining weaknesses.** (1) Public-source and transaction coverage leaves a material gap against 15 decision-ready prospects. (2) Legal eligibility, cheque size and allocation intent generally require direct diligence. (3) Voice language remains deterministic and hosted microphone use depends on a compatible device. The automated scorecard is a regression sample. Two genuine consented practice sessions remain the controlling human check.
+**New discovery.** A separate human-selected query for Nordic Investment Bank used MediaWiki and Wikidata and led to first-party identity evidence. Its domain was absent from the seed catalogue. This measures the public search tool independently of model query planning.
 
-[Current evidence](../outputs/final-arcadia-research.json) · [Prior 15 reviewed](shortlist-review.md) · [Detailed checks](../TEST_REPORT.md)
+**Integration.** All 80 combinations of five roles and 16 routes passed in Chromium. A synthetic browser microphone exercise covered local transcription, interruption, permission denial, session reload and transcript export. A separate fund-to-tracker exercise confirmed versioned approval, sandbox delivery, reply suppression and a consented synthetic meeting request.
+
+**Evidence limits.** Offline model fixtures check control flow, citation integrity and validation. They supply no estimate of live generation accuracy or participant experience. The separately researched top-15 list and historical transcripts are not agent outputs. Two genuine practice calls and the candidate's recording remain outstanding.
+
+[Measured public runs and tracker export](../outputs/agent-evaluation/) · [Verification details](../TEST_REPORT.md)

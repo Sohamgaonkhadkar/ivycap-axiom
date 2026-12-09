@@ -19,7 +19,7 @@ This review follows the eight functional requirements, seven agentic skills and 
 
 | Skill | Evidence and limit |
 | --- | --- |
-| Agent design | The bounded research worker, evidence retriever, ranking rules and approval state machine have separate inputs and outputs. The orchestration is deterministic with no generative planner. |
+| Agent design | The bounded research worker, evidence retriever, ranking rules and approval state machine have separate inputs and outputs. LangGraph routes bounded model-planned searches. File-based tests cover routing, independent quote checks and budget stops. Live-mode verification is tracked in the evaluation report. |
 | Sourcing from the web | Live public registers and official sites support three briefs. The registry-linked discovery path has a regression test. The optional paid provider was disabled during live measurements. |
 | Personalisation logic | Revised messages use an attached claim, role and channel rationale. The 30 historical messages varied mainly by strategy angle and remain labeled historical. |
 | Voice agent quality | Offline ASR/TTS and deterministic dialogue passed synthetic speech and interruption checks. Natural participant performance still needs human review. |

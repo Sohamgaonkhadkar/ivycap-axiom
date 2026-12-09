@@ -88,3 +88,11 @@ python tests/verify_workspaces.py --base-url http://127.0.0.1:3000
 ```
 
 The public hosted demo uses sample accounts with a shared dataset. Keep confidential or genuine participant records in a restricted installation. [Live release](https://ivycap-axiom.vercel.app)
+
+## Development branch verification · 10 December 2026 IST
+
+On the upgraded branch, 66 backend tests passed, including structured model fixtures, PDF page references, conflicting evidence, recovery, citation checks and a late opt-out following an earlier reply. ESLint and the TypeScript/Vite production build passed. Five-role Chromium checks passed for all 80 route/role combinations. Chromium captured a synthetic microphone sample; Faster Whisper transcribed it and an exported practice transcript survived session reload. These results do not measure conversation quality with human participants.
+
+Three public HTTP runs in temporary SQLite produced 55/70, 10/12 and 3/7 verified identities. Six selected role labels from the earlier documented review matched six of six present organisations. This small historical classification check does not assess current eligibility or rank precision. All 241 default-run claims had an excerpt and URL. A separate role-play workflow produced a tracker CSV with reported capacity and timeline.
+
+Reproduce locally with `python -m pytest -q`, `npm run lint --prefix frontend`, `npm run build --prefix frontend`, `python -m scripts.verify_research /tmp/axiom-eval` and `python -m scripts.verify_workflow /tmp/axiom-workflow`. Use `--live-model` on the research benchmark for configured-provider comparison. `python -m scripts.verify_provider` runs a smaller live-provider exercise and prints aggregate results. Public site content, provider latency and search coverage can change between runs.

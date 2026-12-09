@@ -535,7 +535,11 @@ def relationship_rows(db, fund_id, q, stage, category, channel, engagement):
                 WHERE r.fund_id=? AND o.name LIKE ? AND ? IN ('','Verified') AND (?='' OR o.category=?)
                 GROUP BY r.org_id,r.fund_id ORDER BY updated_at DESC,o.name LIMIT 150""",
                           (fund_id, f"%{q}%", stage, category, category))
-    return store.many(db, """SELECT r.*,o.name,o.category,o.kind,o.website,
+    rows = store.many(db, """SELECT r.*,o.name,o.category,o.kind,o.website,
+            (SELECT v.outcome FROM voice v WHERE v.org_id=r.org_id AND v.fund_id=r.fund_id AND v.consent=1
+             AND v.ended_at IS NOT NULL ORDER BY v.ended_at DESC,v.rowid DESC LIMIT 1) AS last_voice,
+            (SELECT c.url FROM claims c JOIN runs u ON u.id=c.run_id WHERE c.org_id=r.org_id AND u.fund_id=r.fund_id
+             AND c.type='Contact route' AND c.status IN ('verified','supported') ORDER BY c.id DESC LIMIT 1) AS contact_route,
             (SELECT MAX(e.created_at) FROM relationship_events e WHERE e.fund_id=r.fund_id AND e.org_id=r.org_id
              AND e.action IN ('Sandbox email delivered','Simulated reply','Practice voice session ended')) AS last_interaction,
             (SELECT e.detail FROM relationship_events e WHERE e.fund_id=r.fund_id AND e.org_id=r.org_id
@@ -550,6 +554,12 @@ def relationship_rows(db, fund_id, q, stage, category, channel, engagement):
               WHERE a.fund_id=r.fund_id AND a.org_id=r.org_id AND a.channel=?))
             ORDER BY r.updated_at DESC,o.name LIMIT 150""",
                       (channel, channel, fund_id, f"%{q}%", stage, stage, category, category, channel, channel))
+
+    for row in rows:
+        outcome = store.decode(row.pop("last_voice") or "{}")
+        row.update(reported_capacity=outcome.get("commitment"), reported_timeline=outcome.get("timeline"),
+                   decision_role=outcome.get("decision_role"), meeting_intent=bool(outcome.get("meeting")))
+    return rows
 
 
 @router.get("/relationships")
@@ -568,7 +578,9 @@ def export_relationships(fund_id: str = "arcadia", q: str = Query("", max_length
         rows = relationship_rows(db, fund_id, q, stage, category, channel, True)
     columns = {
         "name": "Organisation", "fund_id": "Fund", "category": "Investor category", "kind": "Prospect role",
-        "stage": "Stage", "interest": "Practice interest", "owner": "Owner", "last_interaction": "Last practice interaction UTC",
+        "contact_route": "Published contact route", "reported_capacity": "Participant-reported capacity",
+        "reported_timeline": "Participant-reported timeline", "decision_role": "Reported decision-maker role",
+        "meeting_intent": "Practice meeting intent", "stage": "Stage", "interest": "Practice interest", "owner": "Owner", "last_interaction": "Last practice interaction UTC",
         "latest_action_status": "Latest practice action", "call_summary": "Consented practice call summary",
         "next_action": "Next action", "follow_up_due": "Scheduled follow-up UTC", "updated_at": "Record updated UTC",
     }

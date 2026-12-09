@@ -31,11 +31,37 @@ flowchart TD
 
 | Stage | Implementation |
 | --- | --- |
-| **Interpret** | A rules-based parser extracts geography, investor categories and the minimum commitment. The run stores an immutable snapshot of the fund facts. |
+| **Interpret** | A structured model interprets the mandate, geography, categories and evidence requirements when configured. Server rules preserve explicit exclusions and INR thresholds. The preview identifies rule-based fallback. The run stores an immutable snapshot of the fund facts. |
 | **Collect and verify** | A bounded worker reads regulator directories, follows official site links for newly discovered organisations, and checks first-party mandate pages. It retains attributed excerpts and records unavailable sources or ambiguous shared domains. |
 | **Rank and draft** | Fit weights allocate 25 points each to experience and capacity, 15 each to geography and strategic alignment, and 10 each to evidence and public contact route. Unverified capacity scores zero. The run ranks up to 15 prospects with sufficient public evidence and labels direct prospects, partner routes and potential conflicts separately. Each draft records its supporting claim. |
 | **Approve and execute** | A reviewer approves an exact action version, and the server checks that approval, destination and suppression before sandbox delivery or browser voice practice. |
 | **Track and report** | Relationship events record practice outcomes, replies and opt-outs. The tracker CSV includes practice stage, actions, last interaction and next follow-up. The workspace filters analytics and exports by role and data provenance. Research Assistant searches saved evidence for the active fund. |
+
+## Agent-assisted workflows
+
+With an OpenAI or Gemini server credential, the brief preview records the model used and flags essential ambiguity. The worker uses LangGraph for adaptive search. Public results are leads. Official-page checks, exact quotes and a second model assessment support the recorded claims. Historical LP commitments contribute to investment experience. Current eligibility and capacity remain diligence questions unless independently established.
+
+```mermaid
+flowchart TD
+    A[Interpret brief and freeze fund facts] --> B{Search model available?}
+    B -->|Yes| P[Plan query]
+    P --> S[Search Tavily or Wikimedia]
+    S --> C{Coverage or round limit reached?}
+    C -->|No| P
+    C -->|Yes| V[Fetch and check first-party evidence]
+    B -->|No| V
+    V --> G{Qualification gaps and budget left?}
+    G -->|Yes| T[Targeted search and retrieval]
+    G -->|No| R[Apply fund weights and exclusions]
+    T --> R
+    R --> D[Generate and critique draft pair]
+    D -->|Revision available| D
+    D -->|Checks pass| H[Human approval]
+    D -->|Checks exhausted| M[Human drafting required]
+    H --> X[Recheck version and suppression before sandbox delivery]
+```
+
+The Research Assistant expands search phrases within the selected fund and synthesises answers from retrieved claims. Each answer has a claim ID, supporting quotation and source link. The reviewer can inspect the original evidence when synthesis is unavailable. Model-assisted voice requires explicit provider disclosure in a new practice session and the server setting `AXIOM_VOICE_MODEL=true`. Fund answers come from the selected fund snapshot. The model can interpret participant-stated fields and choose the next question. Consent, withdrawal, suppression and meeting outcomes use server rules.
 
 ## System architecture
 
@@ -67,7 +93,7 @@ If another hosted request saves a newer snapshot first, the API returns `409 Con
 | Frontend | React 19 · TypeScript 5.9 · Vite 7 | Renders a single workspace. API capabilities drive visible pages and actions. Vite builds the static bundle into `frontend/dist/`. |
 | API | Python 3.12 on Vercel · FastAPI · Pydantic 2 · Uvicorn | Validates request payloads, resolves the authenticated role and applies business rules. Uvicorn runs the service locally. |
 | Persistence | SQLite · Python `sqlite3` · Vercel Blob | Stores fund snapshots, claims, rankings, sessions, approval versions, deliveries, relationship events and the audit trail. |
-| Evidence processing | HTTPX · lxml · Python thread pools | Retrieves approved public sources, extracts attributable text and runs up to eight source checks concurrently. Optional Tavily prioritises recognised domains. |
+| Evidence processing | HTTPX · lxml · pypdf · Python thread pools | Retrieves approved public sources, extracts attributable text and runs up to eight source checks concurrently. Tavily or MediaWiki/Wikidata supplies search leads. Text PDFs retain page-level citations. |
 | Practice voice | Browser speech synthesis · on-device recognition where supported · optional Faster Whisper and FFmpeg Flite | Supports typed practice, compatible microphone input and optional offline speech handling. |
 | Deployment | Node.js 22 build · Vercel Python Functions · Vercel Cron | Builds the UI, serves the same-origin API and handles daily hosted maintenance. |
 | Verification | pytest · Playwright · Chromium | Checks workflows, access rules, direct URLs and role-specific reporting. |
@@ -211,6 +237,10 @@ The first start creates the fictional fund and team. Run a new brief to collect 
 | `AXIOM_COOKIE_SECURE` | Enable secure session cookies when running behind HTTPS. |
 | `BLOB_READ_WRITE_TOKEN` · `AXIOM_BLOB_PATH` · `CRON_SECRET` | Configure private hosted storage and authenticate the Vercel maintenance request. A separate Blob path isolates a hosted test workspace. |
 | `TAVILY_API_KEY` | Optional bonus discovery channel. The evaluator used public HTTP and did not configure the paid provider. |
+| `OPENAI_API_KEY` or `GEMINI_API_KEY` | Server-only credential for model-assisted workflows. `AXIOM_MODEL` and `AXIOM_FALLBACK_MODEL` select the model. |
+| `AXIOM_SEARCH_ROUNDS` | Maximum adaptive query rounds, including a reserved gap search when possible. Default 3, maximum 8. |
+| `AXIOM_STAGE_TOKEN_LIMIT` | Token budget per model stage. Optional dollar ceilings and an operator-supplied maximum price are documented in .env.example. |
+| `AXIOM_VOICE_MODEL` | Enables offering provider-assisted dialogue to new practice participants. Default false. |
 | `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
 
 [Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
@@ -240,7 +270,7 @@ npm run build --prefix frontend
 
 ## Limitations
 
-Public websites establish only the specific facts cited. Access failures, undated language, attribution across related organisations and weak public cheque-size evidence reduce shortlist coverage. The workflow uses conservative rules and bounded browsing rather than an LLM-based web planner. Local transcription requires FFmpeg and an installed model. Browser recognition requires a compatible on-device speech pack.
+Public websites establish only the specific facts cited. Access failures, undated language, attribution across related organisations and weak public cheque-size evidence reduce shortlist coverage. Model-assisted discovery requires a server-side provider. Research without a provider uses the catalogue and regulator workflow. Neither mode can establish a current commitment from AUM or historical deals alone. Local transcription requires FFmpeg and an installed model. Browser recognition requires a compatible on-device speech pack.
 
 ## Live demo
 

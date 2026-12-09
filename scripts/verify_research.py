@@ -1,6 +1,7 @@
 """Run live public sourcing in temporary SQLite and export the observed evidence."""
 
 import argparse
+import csv
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 import json
@@ -80,7 +81,10 @@ def research_cases(client, directory):
                     compiled.append({"organisation": organisation["name"], "action": draft["action"], "guardrail": "pass"})
                 except HTTPException as error:
                     compiled.append({"organisation": organisation["name"], "action": draft["action"], "guardrail": error.detail})
-            assert len(row["drafts"]) == 2
+            if organisation["strategy"].get("drafting_mode") == "Human drafting required":
+                assert not row["drafts"]
+            else:
+                assert len(row["drafts"]) == 2
         assert [row["organisation"]["score"] for row in prospect_rows] == sorted(
             (row["organisation"]["score"] for row in prospect_rows), reverse=True)
         links.update(claim["url"] for row in snapshot["investors"] for claim in row["claims"])
@@ -91,22 +95,41 @@ def research_cases(client, directory):
     return summaries, links
 
 
+def reference_metrics(snapshot):
+    reference = Path(__file__).resolve().parents[1] / "outputs/agent-evaluation/reference-roles.csv"
+    with reference.open() as handle:
+        reference_rows = list(csv.DictReader(handle))
+    observed = {row["organisation"]["domain"]: row["organisation"]["kind"] for row in snapshot["investors"]}
+    compared = [r for r in reference_rows if r["domain"] in observed]
+    claims = [claim for row in snapshot["investors"] for claim in row["claims"]]
+    return {"reference_provenance": "Six previously reviewed historical roles. Direct prospect means diligence only.",
+            "reference_size": len(reference_rows), "reference_present": len(compared),
+            "role_matches": sum(row["expected_role"] == observed[row["domain"]] for row in compared),
+            "claims_total": len(claims), "claims_with_excerpt_and_url": sum(bool(c["url"] and c["excerpt"]) for c in claims)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--archived", type=Path, help="Also recheck links from an earlier evidence export")
+    parser.add_argument("--live-model", action="store_true", help="Use the configured model with Tavily or Wikimedia")
     args = parser.parse_args()
+    if args.live_model and not (os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY")):
+        parser.error("--live-model requires OPENAI_API_KEY or GEMINI_API_KEY")
     args.output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="axiom-research-evaluation-") as data:
         os.environ.update(AXIOM_DATABASE=str(Path(data) / "evaluation.sqlite"), AXIOM_DEMO_MODE="true", AXIOM_STORAGE="sqlite")
-        os.environ.pop("TAVILY_API_KEY", None)
+        if not args.live_model:
+            for variable in ("TAVILY_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"):
+                os.environ.pop(variable, None)
         with TestClient(app) as client:
             client.post("/api/auth/login", json={"username": "admin", "password": "axiom-demo"}).raise_for_status()
             summaries, links = research_cases(client, args.output)
     if args.archived:
         links.update(claim["url"] for row in json.loads(args.archived.read_text())["investors"] for claim in row["claims"])
     status = verify_links(links)
-    payload = {"measured_at_utc": datetime.now(UTC).isoformat(), "provider": "Public HTTP and regulator sources, no paid requests",
+    payload = {"measured_at_utc": datetime.now(UTC).isoformat(), "provider": "Configured live model" if args.live_model else "Public HTTP and regulator sources, no paid requests",
+               "arcadia_reference": reference_metrics(json.loads((args.output / "arcadia-research.json").read_text())),
                "runs": summaries, "source_link_status": status}
     args.output.joinpath("research-metrics.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     print(f"Source links responding successfully: {sum(isinstance(value, int) and 200 <= value < 300 for value in status.values())}/{len(status)}")
