@@ -1,9 +1,16 @@
 """Two-pass evidence assessment over previously fetched public passages."""
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from . import evidence
+
+MANDATE_RESTRICTION = re.compile(
+    r"\b(?:exclud\w*|prohibit\w*|restrict\w*|ineligible|barred|forbidden|(?:invest|lend|financ)\w* only|"
+    r"only (?:in|financ\w*|invest\w*|lend\w*|eligible)|(?:does not|do not|cannot|will not|may not) "
+    r"(?:invest|lend|finance|allocate|distribute))\b", re.I,
+)
 
 
 class Observation(BaseModel):
@@ -40,9 +47,12 @@ def enrich(record, model, requirements=None):
         "institution. Reject historical deals, AUM, loans, other entities' commitments, and manager fundraising. "
         "Sourcing mandate fit requires one quoted passage supporting the requested investment mandate, geography, "
         "and explicit sector restrictions for this entity. A homepage mention is insufficient. "
+        "Mandate conflict requires a quoted restriction that actually contradicts the requested scope. "
+        "An announcement of a positive investment does not establish a mandate conflict. "
         "Return no observations when evidence is absent.", context, Extraction)
     items = [o for o in extracted.observations if o.passage < len(passages)
-             and o.quote in passages[o.passage]["text"] and not evidence.BAD_EXCERPT.search(o.quote)]
+             and o.quote in passages[o.passage]["text"] and not evidence.BAD_EXCERPT.search(o.quote)
+             and (o.category != "Mandate conflict" or MANDATE_RESTRICTION.search(o.quote))]
     if not items:
         return []
     review = model.generate(

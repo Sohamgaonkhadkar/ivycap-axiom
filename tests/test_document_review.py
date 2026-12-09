@@ -43,6 +43,24 @@ def test_independent_review_drops_fabricated_quote_and_retains_conflict():
     assert [(c["status"], c["excerpt"]) for c in claims] == [("conflicting", line)]
 
 
+def test_mandate_conflict_requires_explicit_restriction():
+    deal = "Example Institution will invest in a venture debt fund managed by another organisation."
+    restriction = "Example Institution invests only in listed European equities."
+    passages = [{"text": line, "title": "Official policy", "digest": "x",
+                 "url": "https://example.org/policy", "date": None} for line in (deal, restriction)]
+
+    class Fixture:
+        def generate(self, instruction, data, schema):
+            if schema is claim_review.Extraction:
+                return schema(observations=[{"passage": i, "quote": line, "category": "Mandate conflict"}
+                                            for i, line in enumerate((deal, restriction))])
+            assert [(item["item"], item["quote"]) for item in data["items"]] == [(0, restriction)]
+            return schema(verdicts=[{"item": 0, "decision": "supported"}])
+
+    claims = claim_review.enrich({"name": "Example Institution", "passages": passages}, Fixture())
+    assert [(claim["type"], claim["excerpt"]) for claim in claims] == [("Mandate conflict", restriction)]
+
+
 def test_ticket_policy_distinguishes_current_lp_range_and_historical_activity():
     from backend.axiom import research
     quote = "Our typical LP commitment to an external fund is INR 20–40 crore."
