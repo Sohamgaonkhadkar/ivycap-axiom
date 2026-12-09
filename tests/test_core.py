@@ -179,6 +179,32 @@ def test_identity_is_not_inferred_from_working_url(monkeypatch):
     assert result is None and failure == "identity not supported"
 
 
+def test_official_transaction_page_adds_evidence_to_verified_identity(monkeypatch):
+    monkeypatch.setattr(evidence, "public_dns", lambda _: True)
+    home = "https://allocator.example.test/"
+    deal = "https://deals.allocator.example.test/credit"
+    sentence = "Example Allocator committed INR 65 crore to an external private credit fund investing in India."
+    retrieved = []
+
+    def mock(request):
+        retrieved.append(str(request.url))
+        description = ("<p>We manage an allocation programme.</p>" if str(request.url) == home else
+                       f"<p>A different investor invested in venture debt.</p><p>{sentence}</p>")
+        body = f"<html><head><title>Example Allocator</title></head><body><h1>About Example Allocator</h1>{description}</body></html>"
+        return httpx.Response(200, text=body, headers={"Content-Type": "text/html"})
+
+    with httpx.Client(transport=httpx.MockTransport(mock)) as http:
+        record, reason = evidence.verify_official(http, Candidate("Example Allocator", C, "Global", home,
+                                                                  evidence_urls=(deal, "https://unrelated.example.test/")))
+
+    assert reason is None
+    assert retrieved == [home, deal]
+    assert record["passages"][0]["url"] == deal
+    assert [(claim["value"], claim["excerpt"], claim["url"]) for claim in record["claims"]
+            if claim["type"] == "Experience"] == [("Private credit", sentence, deal)]
+    assert not any(claim["type"] == "Published LP ticket policy" for claim in record["claims"])
+
+
 def test_workflow_deduplication_evidence_and_drafts(client, monkeypatch):
     with store.connect(write=True) as db:
         run_id = research.queue(db, "arcadia", "admin", BRIEF, research.interpret(BRIEF, 25, target=1))

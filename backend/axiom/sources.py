@@ -10,14 +10,15 @@ class Candidate:
     scope: str
     url: str
     aliases: tuple[str, ...] = ()
+    evidence_urls: tuple[str, ...] = ()
 
     @property
     def domain(self):
         return (urlsplit(self.url).hostname or "").removeprefix("www.")
 
 
-def item(name, category, scope, url, *aliases):
-    return Candidate(name, category, scope, "https://" + url, aliases)
+def item(name, category, scope, url, *aliases, evidence_urls=()):
+    return Candidate(name, category, scope, "https://" + url, aliases, evidence_urls)
 
 
 C = "Private credit manager"
@@ -73,12 +74,15 @@ SOURCES = (
     item("ICICI Prudential Life Insurance", I, "India", "www.iciciprulife.com", "ICICI Prudential Life"),
     item("Tata AIA Life Insurance", I, "India", "www.tataaia.com", "Tata AIA"),
     item("Bajaj Life Insurance", I, "India", "www.bajajlifeinsurance.com", "Bajaj Allianz Life", "Bajaj Life"),
-    item("SIDBI", F, "India", "www.sidbi.in/en/fund-of-funds-for-startups", "Small Industries Development Bank of India"),
+    item("SIDBI", F, "India", "www.sidbi.in/en/fund-of-funds-for-startups", "Small Industries Development Bank of India",
+         evidence_urls=("https://www.sidbi.in/blog/startup-institutional-investment-sidbi-fund-of-funds",)),
     item("NIIF", F, "India", "niifindia.in", "National Investment and Infrastructure Fund"),
     item("NABARD", D, "India", "www.nabard.org", "National Bank for Agriculture and Rural Development"),
     item("IIFCL", D, "India", "www.iifcl.in", "India Infrastructure Finance Company"),
     item("Employees' Provident Fund Organisation", P, "India", "www.epfindia.gov.in", "Employees Provident Fund Organisation", "EPFO"),
-    item("IFC", D, "Global", "www.ifc.org/en/what-we-do/sector-expertise/financial-institutions", "International Finance Corporation"),
+    item("IFC", D, "Global", "www.ifc.org/en/what-we-do/sector-expertise/financial-institutions", "International Finance Corporation",
+         evidence_urls=("https://disclosures.ifc.org/project-detail/SII/50841/trifecta-iv",
+                        "https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g")),
     item("Asian Development Bank", D, "Global", "www.adb.org/what-we-do/private-sector-financing", "Asian Development Bank"),
     item("British International Investment", D, "Global", "www.bii.co.uk/en", "British International Investment"),
     item("FMO", D, "Global", "www.fmo.nl", "Dutch entrepreneurial development bank"),

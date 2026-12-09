@@ -29,7 +29,7 @@ def test_cancel_before_model_or_search():
 
 
 def test_missing_credentials_are_explicit(monkeypatch):
-    for key in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
+    for key in ("OPENAI_API_KEY", "GEMINI_API_KEY", "AXIOM_LOCAL_MODEL_URL"):
         monkeypatch.delenv(key, raising=False)
     with pytest.raises(ModelUnavailable, match="API_KEY"):
         Model().generate("plan", {}, Plan)
@@ -54,3 +54,38 @@ def test_invalid_provider_json_retries_once_with_fallback(monkeypatch):
     monkeypatch.setattr(model, "request", generate)
     assert model.generate("plan", {}, Plan) == output
     assert model.calls == 2 and model.tokens == 22
+
+
+def test_local_model_has_a_longer_bounded_timeout_and_sends_no_credential(monkeypatch):
+    import httpx
+
+    from backend.axiom import model as model_module
+
+    monkeypatch.setenv("AXIOM_LOCAL_MODEL_URL", "http://127.0.0.1:8089/v1/")
+    monkeypatch.setenv("AXIOM_LOCAL_MODEL_TIMEOUT", "120")
+    monkeypatch.setenv("OPENAI_API_KEY", "cloud-only")
+    monkeypatch.setenv("AXIOM_MODEL", "qwen")
+    monkeypatch.setattr(model_module, "monotonic", lambda: 100)
+    output = Plan(query="institutional investors", category="Bank", missing_evidence="", clarification="")
+    client = httpx.Client
+
+    def handle(request):
+        assert request.url == "http://127.0.0.1:8089/v1/chat/completions"
+        assert "authorization" not in request.headers
+        assert request.extensions["timeout"]["read"] == 90
+        return httpx.Response(200, json={"choices": [{"message": {"content": output.model_dump_json()}}]})
+
+    def make_client(**options):
+        assert options["trust_env"] is False
+        return client(transport=httpx.MockTransport(handle), **options)
+
+    monkeypatch.setattr(model_module.httpx, "Client", make_client)
+    local = Model(seconds=16)
+    assert local.available and local.deadline == 196
+    assert local.generate("plan", {}, Plan) == output
+
+
+def test_off_machine_local_model_endpoint_is_rejected(monkeypatch):
+    monkeypatch.setenv("AXIOM_LOCAL_MODEL_URL", "http://example.com:8089/v1")
+    with pytest.raises(ModelUnavailable, match="loopback"):
+        Model().generate("plan", {}, Plan)

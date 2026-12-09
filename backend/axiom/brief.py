@@ -1,9 +1,13 @@
 """Interpret sourcing constraints without granting the model authority over fund facts."""
+import re
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 from .model import Model, ModelUnavailable
 
 Term = Annotated[str, Field(min_length=1, max_length=150)]
+INDIA = r"\b(?:india(?:n)?|domestic)\b"
+GLOBAL = r"\b(?:global|international|overseas|foreign)\b"
+BOTH_GEOGRAPHIES = re.compile(rf"(?:{INDIA}\s+(?:and|&)\s+{GLOBAL}|{GLOBAL}\s+(?:and|&)\s+{INDIA})", re.I)
 
 
 class Requirements(BaseModel):
@@ -20,7 +24,7 @@ class Requirements(BaseModel):
 
 def refine(text, baseline, allowed, scope_override, categories_override, model=None):
     model = model or Model(max_calls=2, seconds=16)
-    if not model.key:
+    if not model.available:
         return {**baseline, "interpretation_mode": "Rule-based · no model configured"}
     try:
         requirements = model.generate(
@@ -37,6 +41,9 @@ def refine(text, baseline, allowed, scope_override, categories_override, model=N
         raise ValueError("Please specify the investor category for this search.")
     result = requirements.model_dump(exclude={"clarification"})
     result["scope"] = scope_override or result["scope"]
+    guidance = re.split(r"\b(?:exclude|excluding|omit|do not include)\b", text, maxsplit=1, flags=re.I)[0]
+    if not scope_override and baseline["scope"] == "Both" and BOTH_GEOGRAPHIES.search(guidance):
+        result["scope"] = "Both"
     result["categories"] = categories_override if categories_override is not None else result["categories"]
     result["exclusions"] = list(dict.fromkeys([*baseline["exclusions"], *result["exclusions"]]))
     return {**baseline, **result, "interpretation_mode": f"Live model · {model.version}"}

@@ -14,9 +14,9 @@ from backend.axiom.sources import D, SOURCES
 
 def check():
     model = Model(max_calls=22, seconds=175)
-    if not model.key:
+    if not model.available:
         raise SystemExit("A server-side Gemini or OpenAI credential is required.")
-    metrics = {"provider": "Gemini" if model.gemini else "OpenAI", "briefs": []}
+    metrics = {"provider": model.provider, "briefs": []}
     for _, brief, exclusions, target in CASES:
         parsed = refine(brief, research.interpret(brief, 25, exclusions, target), research.CATEGORY_TERMS, None, None, model)
         metrics["briefs"].append({"mode": parsed["interpretation_mode"], "minimum": parsed["minimum_crore"],

@@ -47,9 +47,10 @@ def enrich(record, model, requirements=None):
         return []
     review = model.generate(
         "Independently verify each proposed classification and exact quote against the full supplied passages. "
+        "Return the explicit item number in each verdict. "
         "Check legal entity, allocator versus borrower or manager, negation, chronology and conflicting evidence. "
         "Historical allocations never establish current cheque capacity. Reject unsupported claims.",
-        {**context, "items": [o.model_dump() for o in items]}, Review)
+        {**context, "items": [{"item": number, **observation.model_dump()} for number, observation in enumerate(items)]}, Review)
     result = []
     for idx, item in enumerate(items):
         decisions = [v.decision for v in review.verdicts if v.item == idx]

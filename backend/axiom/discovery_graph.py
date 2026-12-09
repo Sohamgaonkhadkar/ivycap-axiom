@@ -36,17 +36,22 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None, max
     model = model or Model()
     max_queries = max_rounds or query_budget()
     deadline = monotonic() + 75
+    constraints = {key: value for key, value in parsed.items() if key not in {"queries", "interpretation_mode"}}
+    search_style = ("Use a search-engine query targeted at official websites and published deals. "
+                    if constraints.get("search_provider") == "Tavily" else
+                    "Use a short Wikipedia article title or a two- to six-word topic naming institutions. "
+                    "Omit rupee amounts, cheque thresholds and long criteria from the query. ")
 
     def plan(state):
         if cancelled() or monotonic() >= deadline:
             return {"stopping": "Cancelled or research planning deadline reached"}
         try:
             proposal = model.generate(
-                "Interpret the investor brief and propose one targeted public web search for first-party evidence. "
-                "For Wikimedia, use short encyclopedic search terms or a plausible institution name; long criteria lists hurt retrieval. "
-                "Use an allowed category. Adapt to earlier queries and candidate domains. "
+                "Propose one search to find previously unseen organisations for this sourcing brief. "
+                + search_style + "Copy exactly one value from allowed_categories into category. Pick a new topic "
+                "or institution after a low-yield search. Describe the evidence sought briefly. "
                 "Use an empty clarification unless the brief has an essential unresolved constraint.",
-                {"brief": brief, "constraints": parsed, "allowed_categories": list(categories),
+                {"brief": brief, "constraints": constraints, "allowed_categories": list(categories),
                  "queries_tried": [*prior_queries, *state["history"]], "found_domains": sorted(state["domains"])[:40]}, Plan)
         except ModelUnavailable as exc:
             return {"stopping": str(exc)}

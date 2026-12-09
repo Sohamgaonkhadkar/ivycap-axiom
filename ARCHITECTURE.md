@@ -12,6 +12,8 @@ A research checkpoint contains the acquisition plan, completed source labels, ve
 
 Draft generation and critique run outside database transactions. The writer has no delivery tools. Research Assistant generation uses only scoped retrieved claims; citation IDs and quotes are validated before display. Voice model assistance operates only after a provider-specific disclosure and consent, then rechecks session state before persisting the interpreted turn.
 
+The local endpoint uses OpenAI-compatible structured generation over loopback with per-request and per-stage deadlines. Hosted provider budgets keep their existing defaults. Citation review receives separate, explicit statement numbers and evidence claim IDs. First-party deal pages can supplement verified seed entry points and receive earlier semantic review. The qualification rules still require distinct evidence for current capacity and mandate.
+
 ## Overall system
 
 ```mermaid

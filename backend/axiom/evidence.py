@@ -222,7 +222,7 @@ CLOSURE = re.compile(r"\b(?:has ceased operations|was dissolved|no longer operat
 ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?|currently invests?|have taken venture debt from us|extending venture debt)\b", re.I)
 INVESTING = re.compile(
     r"\b(?:we (?:invest|lend|finance|provide|manage)|our (?:funds|investments|portfolio|loans|strategy)|"
-    r"invest(?:ed|s|ing) in|(?:fund|investment|lending) strategy|investment team|portfolio companies|"
+    r"invest(?:ed|s|ing)? (?:in|up to)|(?:fund|investment|lending) strategy|investment team|portfolio companies|"
     r"(?:backed|provided|deployed|financed|acquired|committed|raised)\b|have taken venture debt from us)\b", re.I,
 )
 INVESTMENT_GEOGRAPHY = re.compile(
@@ -230,6 +230,10 @@ INVESTMENT_GEOGRAPHY = re.compile(
 )
 OWN_FUNDS = re.compile(r"\b(?:our (?:credit |debt |venture |investment )?funds?|we manage\b.{0,55}\bfunds?|"
                        r"launched (?:a|its|our)\b.{0,55}\bfund)\b", re.I)
+ALLOCATION_PASSAGE = re.compile(
+    r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invest(?:ed|s|ing)? (?:in|up to)|"
+    r"mandate|we invest|investment strategy|distribut\w*|venture debt|private (?:credit|debt))\b", re.I,
+)
 NON_MANDATE = re.compile(r"\b(?:does not|do not|don.t|never|unrelated|glossary|definition|what is|learn about|"
                          r"investment opportunities discussed by|no exposure to)\b", re.I)
 
@@ -267,7 +271,9 @@ def verify_official(client, candidate, sector_terms=()):
     identity = next((element for element in target.elements if len(element) <= 430 and matches_name(element, candidate)), None)
     if not identity:
         return None, "identity not supported"
-    pages = [target]
+    supplemental = [source for url in candidate.evidence_urls[:2] if (source := page(client, url, host))
+                    and source.url != target.url and any(matches_name(line, candidate) for line in source.elements)]
+    pages = [target, *supplemental]
     role = CATEGORY_PATTERNS[candidate.category]
 
     def supported(element):
@@ -275,7 +281,9 @@ def verify_official(client, candidate, sector_terms=()):
 
     def extract(pattern, predicate=lambda _: True):
         for source in pages:
-            elements = [element for element in source.elements if not NON_MANDATE.search(element) and predicate(element)]
+            elements = [element for element in source.elements
+                        if not NON_MANDATE.search(element) and predicate(element)
+                        and (source not in supplemental or matches_name(element, candidate))]
             excerpt = best_excerpt(elements, pattern)
             if excerpt:
                 return source, excerpt
@@ -331,19 +339,22 @@ def verify_official(client, candidate, sector_terms=()):
                 claims.append(claim("Contact route", "Public organisational contact page", contact, summary))
                 break
     passages = []
-    for source in pages:
-        for i, line in enumerate(source.elements):
-            if len(line) <= 1000 and re.search(r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invested in|mandate|we invest|investment strategy|distribut\w*)\b", line, re.I):
-                number = source.locations[i] if source.locations else None
-                passages.append({"text": mask(line), "title": source.title, "date": source.date, "digest": source.digest,
-                                 "url": source.url.split("#")[0] + f"#page={number}" if number else source.url})
-            if len(passages) >= 10:
-                break
-        if len(passages) >= 10:
+    seen_passages = set()
+    for source in [*supplemental, *[p for p in pages if p not in supplemental]]:
+        lines = [(i, line) for i, line in enumerate(source.elements)
+                 if 18 <= len(line) <= 1000 and ALLOCATION_PASSAGE.search(line) and line not in seen_passages]
+        lines.sort(key=lambda item: (not matches_name(item[1], candidate), not INVESTING.search(item[1])))
+        for i, line in lines[:min(4, 8 - len(passages))]:
+            number = source.locations[i] if source.locations else None
+            passages.append({"text": source_excerpt(line), "title": source.title, "date": source.date, "digest": source.digest,
+                             "url": f"{source.url.split('#')[0]}#page={number}" if number else source.url})
+            seen_passages.add(line)
+        if len(passages) >= 8:
             break
     region = "India-linked" if any(c["type"] == "India connection" for c in claims) else "Unverified"
     return {"name": candidate.name, "domain": host, "category": verified_category, "region": region,
-            "website": target.url, "passages": passages, "claims": claims, "origin": "official-site"}, None
+            "website": target.url, "passages": passages, "claims": claims, "origin": "official-site",
+            "supplemental_evidence": bool(supplemental)}, None
 
 
 def clean_registry_name(text):

@@ -39,7 +39,7 @@ flowchart TD
 
 ## Agent-assisted workflows
 
-With an OpenAI or Gemini server credential, the brief preview records the model used and flags essential ambiguity. The worker uses LangGraph for adaptive search. Public results are leads. Official-page checks, exact quotes and a second model assessment support the recorded claims. Historical LP commitments contribute to investment experience. Current eligibility and capacity remain diligence questions unless independently established.
+With a configured OpenAI, Gemini or local model, the brief preview records the model used and flags essential ambiguity. Explicit India-and-global scope survives model interpretation. The worker uses LangGraph for adaptive search. Public results are leads. Official-page checks, exact quotes and a second model assessment support the recorded claims. Historical LP commitments contribute to investment experience. Current eligibility and capacity remain diligence questions unless independently established.
 
 ```mermaid
 flowchart TD
@@ -238,12 +238,35 @@ The first start creates the fictional fund and team. Run a new brief to collect 
 | `BLOB_READ_WRITE_TOKEN` · `AXIOM_BLOB_PATH` · `CRON_SECRET` | Configure private hosted storage and authenticate the Vercel maintenance request. A separate Blob path isolates a hosted test workspace. |
 | `TAVILY_API_KEY` | Optional bonus discovery channel. The evaluator used public HTTP and did not configure the paid provider. |
 | `OPENAI_API_KEY` or `GEMINI_API_KEY` | Server-only credential for model-assisted workflows. `AXIOM_MODEL` and `AXIOM_FALLBACK_MODEL` select the model. |
+| `AXIOM_LOCAL_MODEL_URL` | Optional loopback OpenAI-compatible HTTP endpoint with a port and `/v1` path. When set, it selects local inference over cloud credentials. |
+| `AXIOM_LOCAL_MODEL_TIMEOUT` | Local request limit in seconds, 45 by default and clamped to 15–90. Stage deadlines scale with the local request budget. |
 | `AXIOM_SEARCH_ROUNDS` | Maximum adaptive query rounds, including a reserved gap search when possible. Default 3, maximum 8. |
 | `AXIOM_STAGE_TOKEN_LIMIT` | Token budget per model stage. Optional dollar ceilings and an operator-supplied maximum price are documented in .env.example. |
 | `AXIOM_VOICE_MODEL` | Enables offering provider-assisted dialogue to new practice participants. Default false. |
 | `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
 
 [Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
+
+### Local open-weight research
+
+Start llama.cpp with a Qwen2.5-3B-Instruct Q4_K_M GGUF and a loopback listener. This is an optional CPU-based evaluation path. Use the standard setup above for the default demo.
+
+```bash
+llama-server --model /path/to/qwen2.5-3b-instruct-q4_k_m.gguf \
+  --alias qwen2.5-3b-instruct-q4_k_m --host 127.0.0.1 --port 8089 \
+  --threads 4 --ctx-size 8192 --parallel 1
+```
+
+In a second terminal, run the research verification with isolated SQLite data.
+
+```bash
+AXIOM_LOCAL_MODEL_URL=http://127.0.0.1:8089/v1 \
+AXIOM_MODEL=qwen2.5-3b-instruct-q4_k_m \
+AXIOM_LOCAL_MODEL_TIMEOUT=90 \
+python -m scripts.verify_research /tmp/axiom-qwen --live-model
+```
+
+The script signs in and launches each brief through the product API. It saves the event stream, claims, rejected source checks, draft pairs and citation-checked answers. Local generation incurs zero provider fees. CPU, electricity and operator time are unmeasured.
 
 ## Product screenshots
 
@@ -270,7 +293,7 @@ npm run build --prefix frontend
 
 ## Limitations
 
-Public websites establish only the specific facts cited. Access failures, undated language, attribution across related organisations and weak public cheque-size evidence reduce shortlist coverage. Model-assisted discovery requires a server-side provider. Research without a provider uses the catalogue and regulator workflow. Neither mode can establish a current commitment from AUM or historical deals alone. Local transcription requires FFmpeg and an installed model. Browser recognition requires a compatible on-device speech pack.
+Public websites establish only the specific facts cited. Access failures, undated language, attribution across related organisations and weak public cheque-size evidence reduce shortlist coverage. Research without a provider uses the catalogue and regulator workflow. Current commitment needs explicit evidence beyond AUM or historical deals. Local transcription requires FFmpeg and an installed model. Browser recognition requires a compatible on-device speech pack.
 
 ## Live demo
 

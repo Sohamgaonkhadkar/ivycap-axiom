@@ -89,7 +89,7 @@ def start(db, action_id, user):
     transcript = [entry("Assistant", f"Hello, I’m an AI assistant for {facts['manager']}, a fictional fund manager in this practice exercise. "
                                     "May we have a brief practice conversation and save a text transcript?")]
     model = Model()
-    provider = ("Gemini" if model.gemini else "OpenAI") if model.key and os.getenv("AXIOM_VOICE_MODEL") == "true" else None
+    provider = model.provider if model.available and os.getenv("AXIOM_VOICE_MODEL") == "true" else None
     if provider:
         transcript[0]["text"] += (f" With your consent, {provider} will process your typed or transcribed replies "
                                   "to help interpret this practice conversation.")
@@ -228,7 +228,7 @@ def privacy_requests(text):
 def model_turn_allowed(session, text):
     provider = session["outcome"].get("model_provider")
     model = Model()
-    if (not model.key or os.getenv("AXIOM_VOICE_MODEL") != "true" or provider != ("Gemini" if model.gemini else "OpenAI")
+    if (not model.available or os.getenv("AXIOM_VOICE_MODEL") != "true" or provider != model.provider
             or not session["consent"] or session["status"] != "conversation" or len(session["transcript"]) >= 42):
         return False
     guards = (WITHDRAW, END, NO, outreach.OPT_OUT_REQUEST, outreach.RETURNS_QUESTION, outreach.INJECTION,

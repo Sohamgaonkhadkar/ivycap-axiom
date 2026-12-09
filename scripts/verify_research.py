@@ -17,6 +17,7 @@ import httpx
 from backend.axiom import evidence, outreach, store
 from backend.axiom.main import app
 from backend.axiom.research import DEFAULT_BRIEF, WEIGHTS
+from backend.axiom.model import Model
 
 
 CASES = (
@@ -44,26 +45,38 @@ def verify_links(urls):
         return dict(pool.map(one, sorted(urls)))
 
 
-def research_cases(client, directory):
+def write_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def research_cases(client, directory, live_model, cases):
     summaries = {}
     links = set()
-    for name, brief, exclusions, target in CASES:
+    for name, brief, exclusions, target in cases:
         payload = {"brief": brief, "exclusions": exclusions, "target": target}
         response = client.post("/api/research/runs", json=payload)
         response.raise_for_status()
         run_id = response.json()["id"]
-        deadline = time.monotonic() + 240
+        deadline = time.monotonic() + (720 if live_model else 240)
+        observed_events = 0
         while True:
-            result = client.get(f"/api/research/runs/{run_id}").json()
+            status = client.get(f"/api/research/runs/{run_id}")
+            status.raise_for_status()
+            result = status.json()
+            if len(result["events"]) != observed_events:
+                write_json(directory / f"{name}-events.json", result)
+                for event in result["events"][observed_events:]:
+                    print(name, event["stage"], event["detail"], flush=True)
+                observed_events = len(result["events"])
             if result["status"] not in {"queued", "running"}:
                 break
             if time.monotonic() >= deadline:
-                raise TimeoutError(f"{name} did not finish within four minutes")
+                raise TimeoutError(f"{name} exceeded the polling deadline. See {name}-events.json.")
             time.sleep(0.5)
         data = client.get(f"/api/research/runs/{run_id}/export?format=json")
         data.raise_for_status()
         snapshot = data.json()
-        directory.joinpath(f"{name}-research.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n")
+        write_json(directory / f"{name}-research.json", snapshot)
         prospect_rows = [record for record in snapshot["investors"] if record["organisation"]["position"] is not None]
         compiled = []
         for row in prospect_rows:
@@ -88,10 +101,31 @@ def research_cases(client, directory):
         assert [row["organisation"]["score"] for row in prospect_rows] == sorted(
             (row["organisation"]["score"] for row in prospect_rows), reverse=True)
         links.update(claim["url"] for row in snapshot["investors"] for claim in row["claims"])
-        summaries[name] = {"status": result["status"], "scope": result["parsed"]["scope"],
-                           "categories": result["parsed"]["categories"], "exclusions": result["parsed"]["exclusions"],
-                           "counts": result["counts"], "draft_checks": compiled}
-        print(name, result["status"], result["counts"], flush=True)
+        by_domain = {row["organisation"]["domain"]: row for row in snapshot["investors"]}
+        evaluated_leads = []
+        for lead in result["counts"].get("search_leads", []):
+            domain = evidence.official_domain(lead["url"])
+            match = by_domain.get(domain)
+            evaluated_leads.append({"lead": lead, "verified_record": match, "retrieval_failure":
+                                    result["counts"].get("source_failures", {}).get(lead["name"])})
+        summaries[name] = {"status": result["status"], "brief": brief, "interpretation": result["parsed"],
+                           "counts": result["counts"], "draft_checks": compiled, "new_leads": evaluated_leads}
+        if live_model and snapshot["investors"]:
+            question_org = (next((row["verified_record"] for row in evaluated_leads if row["verified_record"]), None)
+                            or next(iter(prospect_rows), None) or snapshot["investors"][0])["organisation"]["name"]
+            question = f"What sources show {question_org}?"
+            answer = client.get("/api/research/assistant", params={"q": question})
+            answer.raise_for_status()
+            response = answer.json()
+            assert response["run_id"] == run_id
+            claims = {claim["id"]: claim for row in snapshot["investors"] for claim in row["claims"]}
+            for statement in response["answers"]:
+                claim = claims[statement["claim_id"]]
+                assert statement["quote"] in claim["excerpt"] and statement["url"] == claim["url"]
+            summaries[name]["assistant"] = {"question": question, "mode": response["mode"], "answers": response["answers"]}
+        write_json(directory / f"{name}-summary.json", summaries[name])
+        counts = result["counts"]
+        print(name, result["status"], {key: counts.get(key, 0) for key in ("candidates", "verified", "ranked", "reviewed_draft_pairs")}, flush=True)
     return summaries, links
 
 
@@ -113,25 +147,29 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--archived", type=Path, help="Also recheck links from an earlier evidence export")
     parser.add_argument("--live-model", action="store_true", help="Use the configured model with Tavily or Wikimedia")
+    parser.add_argument("--case", choices=[case[0] for case in CASES], help="Run only the selected brief")
     args = parser.parse_args()
-    if args.live_model and not (os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY")):
-        parser.error("--live-model requires OPENAI_API_KEY or GEMINI_API_KEY")
+    if args.live_model and not Model().available:
+        parser.error("--live-model requires OPENAI_API_KEY, GEMINI_API_KEY or AXIOM_LOCAL_MODEL_URL")
     args.output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="axiom-research-evaluation-") as data:
         os.environ.update(AXIOM_DATABASE=str(Path(data) / "evaluation.sqlite"), AXIOM_DEMO_MODE="true", AXIOM_STORAGE="sqlite")
         if not args.live_model:
-            for variable in ("TAVILY_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"):
+            for variable in ("TAVILY_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "AXIOM_LOCAL_MODEL_URL"):
                 os.environ.pop(variable, None)
         with TestClient(app) as client:
             client.post("/api/auth/login", json={"username": "admin", "password": "axiom-demo"}).raise_for_status()
-            summaries, links = research_cases(client, args.output)
+            cases = [case for case in CASES if args.case is None or case[0] == args.case]
+            summaries, links = research_cases(client, args.output, args.live_model, cases)
     if args.archived:
         links.update(claim["url"] for row in json.loads(args.archived.read_text())["investors"] for claim in row["claims"])
     status = verify_links(links)
-    payload = {"measured_at_utc": datetime.now(UTC).isoformat(), "provider": "Configured live model" if args.live_model else "Public HTTP and regulator sources, no paid requests",
-               "arcadia_reference": reference_metrics(json.loads((args.output / "arcadia-research.json").read_text())),
+    payload = {"measured_at_utc": datetime.now(UTC).isoformat(),
+               "provider": Model().provider if args.live_model else "Public HTTP and regulator sources, no paid requests",
                "runs": summaries, "source_link_status": status}
-    args.output.joinpath("research-metrics.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    if "arcadia" in summaries:
+        payload["arcadia_reference"] = reference_metrics(json.loads((args.output / "arcadia-research.json").read_text()))
+    write_json(args.output / "research-metrics.json", payload)
     print(f"Source links responding successfully: {sum(isinstance(value, int) and 200 <= value < 300 for value in status.values())}/{len(status)}")
 
 

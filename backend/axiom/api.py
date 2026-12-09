@@ -841,7 +841,7 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
     model = Model(max_calls=4, seconds=22)
     phrases = []
     mode = "Evidence search"
-    if model.key and q.strip():
+    if model.available and q.strip():
         try:
             phrases = rag.expand(model, q)
             mode = f"Semantic retrieval · {model.version}"
@@ -876,7 +876,7 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
         results.sort(key=lambda match: (-match[0], -match[1]["score"], match[1]["name"]))
     selected = [result for _, result in results[:12]]
     answers = []
-    if model.key and selected:
+    if model.available and selected:
         try:
             answers = rag.answer(model, q, selected)
             mode = f"Cited synthesis · {model.version}" if answers else "Insufficient support for a generated answer"

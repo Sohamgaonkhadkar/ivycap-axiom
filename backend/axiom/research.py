@@ -475,7 +475,7 @@ def run_workflow(run_id):
             registries, counts = saved["registries"], saved["counts"]
             event(run_id, "Restore acquisition", f"Restored {len(saved['records'])} records and {len(saved['done'])} completed checks.")
         else:
-            if model.key:
+            if model.available:
                 paid = bool(os.getenv("TAVILY_API_KEY"))
                 provider = "Tavily" if paid else "Wikimedia"
                 parsed["search_provider"] = provider
@@ -491,11 +491,8 @@ def run_workflow(run_id):
                     finish(run_id, "partial", state["stopping"], counts)
                     return
             else:
-                missing = []
-                if not model.key:
-                    missing.append("OPENAI_API_KEY or GEMINI_API_KEY")
                 counts.update(execution_mode="Deterministic discovery", model_requests=0)
-                event(run_id, "Discovery mode", "Deterministic sourcing. Adaptive search needs " + " and ".join(missing) + ".")
+                event(run_id, "Discovery mode", "Deterministic sourcing. Adaptive search needs a configured model.")
                 domains, attempted, successes = tavily_discovery(parsed)
             counts.update(search_requests=attempted, search_successes=successes,
                           paid_search_requests=attempted if os.getenv("TAVILY_API_KEY") else 0,
@@ -516,6 +513,8 @@ def run_workflow(run_id):
             discovered = [candidate for domain, candidate in domains.items() if candidate and domain not in known_domains][:8]
             relevant.extend(discovered)
             counts["dynamic_search_leads"] = len(discovered)
+            if model.available:
+                counts["search_leads"] = [asdict(candidate) for candidate in discovered]
             counts["candidates"] = len(relevant)
         event(run_id, "Retrieve and verify sources", f"Checking {len(relevant)} organisation entry points and "
               f"{len(registries)} regulator directories.", counts)
@@ -580,7 +579,7 @@ def run_workflow(run_id):
                 else:
                     counts["source_failures"][f"Website for {candidate.name}"] = failure
         history = counts.get("planner_queries", [])
-        if (model.key and len(history) < discovery_graph.query_budget() and not counts.get("gap_search_done")
+        if (model.available and len(history) < discovery_graph.query_budget() and not counts.get("gap_search_done")
                 and not is_cancelled(run_id) and sum(not qualification(r, parsed)[1] for r in records) < min(run["target"], 15)):
             gaps = {}
             for record in records:
@@ -603,6 +602,7 @@ def run_workflow(run_id):
                 counts["paid_search_successes"] += retry["successes"]
             checked = {c.domain for c in relevant} | {r["domain"] for r in records}
             new = [c for domain,c in retry["domains"].items() if c and domain not in checked][:4]
+            counts.setdefault("search_leads", []).extend(asdict(candidate) for candidate in new)
             with evidence.client() as client:
                 for c in new:
                     if is_cancelled(run_id):
@@ -620,11 +620,15 @@ def run_workflow(run_id):
             return
         # Stable tie-breaking and deterministic merging regardless of network completion order.
         records.sort(key=lambda r: (r["origin"] != "official-site", r["name"].casefold(), r["domain"]))
-        if model.key:
+        if model.available:
             reviewer = Model(max_calls=12, seconds=45)
             reviewed = 0
-            for record in sorted(records, key=lambda r: -len(r.get("passages", []))):
-                if not record.get("passages") or is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls:
+            review_queue = sorted((r for r in records if r.get("passages")),
+                                  key=lambda r: (not r.get("supplemental_evidence"),
+                                                 not (value_for(r, "Experience") and value_for(r, "Investment geography")),
+                                                 -len(r["passages"])))
+            for record in review_queue:
+                if is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls:
                     break
                 try:
                     record["claims"].extend(claim_review.enrich(record, reviewer, parsed))
@@ -638,7 +642,7 @@ def run_workflow(run_id):
         event(run_id, "Deduplicate and rank", f"{len(records)} supported records ready for relevance and eligibility review.", counts)
         event(run_id, "Generate outreach", "Writing a first email and follow-up for each ranked prospect.", counts)
         prepared = None
-        if model.key:
+        if model.available:
             prepared = {}
             writer = Model(max_calls=60, seconds=50)
             weights = store.decode(run["fund_snapshot"]).get("score_weights", WEIGHTS)
