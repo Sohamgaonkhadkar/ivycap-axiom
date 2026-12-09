@@ -33,3 +33,10 @@ The separate run excluded LIC Pension Fund Limited and returned a different pros
 The installed FastAPI TestClient and AnyIO plugin emitted upstream deprecation warnings. No test failed in the final unit and API run.
 
 See [the one-page evaluation summary](docs/evaluation-summary.md) for the three principal remaining weaknesses.
+
+## Frontend redesign regression checks
+
+- Vite and TypeScript production build passed. All 20 FastAPI application and logic tests passed.
+- Chromium opened 16 workspace routes. It checked the entry image, command search and investor detail links, directory pagination and sorting, Reports downloads, Settings, the outreach editor, pipeline board, and 390 px mobile navigation. Password sign-in and HR restrictions were verified.
+- The browser workflow passed individual approval, sandbox delivery, voice consent, audio playback, microphone transcription with a generated test input, transcript export, opt-out and analytics filters. Practice testing used an isolated database.
+- The Vercel configuration loaded locally with a test HTTPS origin and generated API and SPA rewrites. A Vercel deployment still requires the live backend origin.

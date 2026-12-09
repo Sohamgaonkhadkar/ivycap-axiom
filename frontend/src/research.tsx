@@ -13,10 +13,10 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
   const [exclusions, setExclusions] = useState('')
   const [target, setTarget] = useState(30)
   const [scope, setScope] = useState('')
-  const [runId, setRunId] = useState('')
+  const [runId, setRunId] = useState(() => new URLSearchParams(window.location.search).get('run') ?? '')
   const [parsed, setParsed] = useState<ParsedBrief>()
   const [busy, setBusy] = useState('')
-  const canRun = actor.role !== 'relations'
+  const canRun = ['admin','manager','analyst'].includes(actor.role)
   const history = useData<Run[]>('/research/runs?' + query({ fund_id: fundId }), 4500)
   const active = history.data?.find(run => ['queued','running'].includes(run.status))
   const selected = runId || active?.id || history.data?.[0]?.id
@@ -47,7 +47,7 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
     catch (error) { notify(messageOf(error), true) }
   }
   return <>
-    <Header label="Investments" title="AI Discovery" detail="Turn a sourcing brief into a shortlist supported by public records." />
+    <Header label="Investments" title="AI discovery" detail="Turn a sourcing brief into a shortlist supported by public records." />
     <ErrorBox message={history.error || run.error} />
     <div className="workflow-grid">
       <Card className="form-card"><div className="section-heading"><div><h2>Sourcing brief</h2><p>Describe the organisations and investment criteria you want to assess.</p></div>
@@ -64,7 +64,7 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
         </div></div>}
         <div className="form-actions"><button className="button primary" disabled={!!busy || !!active}><Sparkles size={17} />{busy === 'launch' ? 'Starting…' : 'Start live research'}</button>
           <button className="button secondary" type="button" disabled={!!busy} onClick={() => void interpret()}>{busy === 'interpret' ? 'Interpreting…' : 'Preview brief'}</button></div>
-      </form> : <Empty title="Research monitoring" detail="An analyst or fund manager can start a new run." />}
+      </form> : <Empty title="Research monitoring" detail="Administrators, analysts and fund managers can start research." />}
       </Card>
       <Card className="progress-card"><div className="section-heading"><div><h2>Research progress</h2><p>{run.data ? 'Started ' + dateLabel(run.data.created_at, true) : 'No research run selected'}</p></div>
         {run.data && <Status value={run.data.status} />}</div>
@@ -95,7 +95,7 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
 
 export function EvidenceList({ claims }: { claims: Claim[] }) {
   return <div className="evidence-list">{claims.map(claim => <div className="evidence-item" key={claim.id}>
-    <div className="inline-between"><div><span className="eyebrow">{claim.type}</span><h3>{claim.value}</h3></div><Pill tone={claim.status === 'verified' ? 'green' : 'amber'}>{claim.status}</Pill></div>
+    <div className="inline-between"><div><span className="eyebrow">{claim.type}</span><h3>{claim.value}</h3></div><Pill tone={claim.status === 'verified' ? 'green' : 'amber'}>{claim.status === 'verified' ? 'Verified fact' : claim.status === 'supported' ? 'Evidence-supported assessment' : pretty(claim.status)}</Pill></div>
     <blockquote>{claim.excerpt}</blockquote><a href={claim.url} target="_blank" rel="noopener noreferrer">{claim.title || 'Open source'} <ExternalLink size={13} /></a>
     <small>{claim.reliability} · {claim.confidence} confidence · Retrieved {dateLabel(claim.retrieved_at)}{claim.published_at && ' · Published ' + dateLabel(claim.published_at)}</small>
   </div>)}</div>
@@ -107,13 +107,13 @@ function InvestorDetail({ investor, notify, actor, navigate, reload }: { investo
   const [tab, setTab] = useState('Evidence')
   const canAct = ['admin','manager','relations'].includes(actor.role)
   async function optOut() {
-    if (!window.confirm(`Record a permanent practice opt-out for ${investor.name}?`)) return
+    if (!window.confirm(`Record a permanent opt-out for ${investor.name} across all funds?`)) return
     setBusy(true)
     try { await api('/safety/opted_out','POST',{ org_id: investor.id, reason: 'Manually recorded opt-out' }); notify('Permanent opt-out recorded'); reload() }
     catch (error) { notify(messageOf(error), true) } finally { setBusy(false) }
   }
   return <>
-    <div className="chips"><Pill tone="green"><ShieldCheck size={13} />Verified identity</Pill><Pill>{investor.kind}</Pill>
+    <div className="chips"><Pill tone="green"><ShieldCheck size={13} />Identity verified</Pill><Pill>{investor.kind}</Pill>
       {investor.block && <Pill tone="red">{pretty(investor.block)}</Pill>}</div>
     <p className="muted">{investor.category} · {investor.region} · {investor.activity_status}</p>
     <div className="tabs">{['Evidence','Ranking','Outreach'].map(value => <button key={value} className={value === tab ? 'active' : ''} onClick={() => setTab(value)}>{value}</button>)}</div>
@@ -136,16 +136,30 @@ function InvestorDetail({ investor, notify, actor, navigate, reload }: { investo
 }
 
 export function Investors({ fundId, actor, notify, navigate, rankOnly = false }: AppProps & { rankOnly?: boolean }) {
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q')?.slice(0,120) ?? '')
   const [category, setCategory] = useState('')
   const [runId, setRunId] = useState(() => new URLSearchParams(window.location.search).get('run') ?? '')
-  const [current, setCurrent] = useState<Investor>()
+  const [current, setCurrent] = useState(() => new URLSearchParams(window.location.search).get('org') ?? '')
+  const [sort, setSort] = useState('default')
+  const [page, setPage] = useState(0)
   const history = useData<Run[]>('/research/runs?' + query({ fund_id: fundId }))
   const all = useData<{ run_id: string; items: Investor[]; categories: string[] }>('/investors?' + query({
     fund_id: fundId, run_id: runId, q, category, ranked: rankOnly,
   }))
-  const displayed = all.data?.items ?? []
-  const active = current && (displayed.find(item => item.id === current.id) ?? current)
+  const displayed = [...(all.data?.items ?? [])]
+  if (sort === 'name') displayed.sort((a,b) => a.name.localeCompare(b.name))
+  if (sort === 'score') displayed.sort((a,b) => b.score - a.score || a.name.localeCompare(b.name))
+  const pageSize = 15
+  const pageCount = Math.max(1, Math.ceil(displayed.length / pageSize))
+  const pageIndex = Math.min(page,pageCount - 1)
+  const active = displayed.find(item => item.id === current)
+  function closeDetail() {
+    setCurrent('')
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('org')) {
+      url.searchParams.delete('org'); window.history.replaceState({}, '', url)
+    }
+  }
   return <>
     <Header label="Investments" title={rankOnly ? 'Investor ranking' : 'Investor directory'}
       detail={rankOnly ? 'Review the leading candidates, supporting evidence, and points requiring diligence.' :
@@ -153,27 +167,34 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
       actions={all.data?.run_id && <Download href={`/api/research/runs/${all.data.run_id}/export`}>Export evidence</Download>} />
     <ErrorBox message={all.error} />
     <div className="toolbar">
-      <label className="searchbox"><Search size={17} /><input aria-label="Search investors" placeholder="Search organisation or category" value={q} onChange={e => setQ(e.target.value)} /></label>
-      <select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
+      <label className="searchbox"><Search size={17} /><input aria-label="Search investors" placeholder="Search organisation or category" value={q} maxLength={120} onChange={e => {setQ(e.target.value); setPage(0)}} /></label>
+      <select aria-label="Investor category" value={category} onChange={e => {setCategory(e.target.value); setPage(0)}}><option value="">All categories</option>
         {all.data?.categories.map(item => <option key={item}>{item}</option>)}</select>
-      <select aria-label="Research run" value={runId} onChange={e => setRunId(e.target.value)}><option value="">Latest completed run</option>
+      <select aria-label="Research run" value={runId} onChange={e => {setRunId(e.target.value); setPage(0); closeDetail()}}><option value="">Latest completed run</option>
         {history.data?.filter(run => ['completed','partial'].includes(run.status)).map(run => <option key={run.id} value={run.id}>{dateLabel(run.created_at,true)} · {run.counts.verified ?? 0} verified</option>)}</select>
+    <select aria-label="Sort investors" value={sort} onChange={e => {setSort(e.target.value); setPage(0)}}>
+        <option value="default">{rankOnly ? 'Rank order' : 'Research order'}</option><option value="name">Organisation A–Z</option><option value="score">Fit score</option>
+      </select>
     </div>
     <Card><div className="section-heading padded list-heading"><div><h2>{rankOnly ? 'Ranked shortlist' : 'Verified organisations'}</h2><p>{displayed.length} {displayed.length === 1 ? 'organisation' : 'organisations'}</p></div>
       {rankOnly && <Pill tone="amber">Eligibility requires human review</Pill>}</div>
       {displayed.length ? <div className="table-wrap"><table><thead><tr>{rankOnly && <th>Rank</th>}<th>Organisation</th><th>Category</th>
         <th>{rankOnly ? 'Fit score' : 'Evidence'}</th><th>{rankOnly ? 'Channel' : 'Prospect type'}</th><th></th></tr></thead>
-        <tbody>{displayed.map(item => <tr key={item.id}>
-          {rankOnly && <td><span className="rank-chip">{item.position}</span></td>}<td><button className="table-name" onClick={() => setCurrent(item)}>
+        <tbody>{displayed.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize).map(item => <tr key={item.id}>
+          {rankOnly && <td><span className="rank-chip">{item.position}</span></td>}<td><button className="table-name" onClick={() => setCurrent(item.id)}>
             <span className="avatar small">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.region}</small></span></button></td>
-          <td>{item.category}</td><td>{rankOnly ? <strong className="score">{item.score}<small> / 100</small></strong> :
+          <td>{item.category}</td><td>{rankOnly ? <div className="index-score"><strong className="score">{item.score}<small> / 100</small></strong>
+            <progress max={100} value={item.score} aria-label={`Fit score for ${item.name}`} /></div> :
             item.block ? <Pill tone="red">{pretty(item.block)}</Pill> : <Pill tone={item.activity_status === "Operating status unverified" ? "amber" : "green"}>{item.activity_status}</Pill>}</td>
-          <td>{rankOnly ? item.strategy.channel : item.kind}</td><td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item)}><ChevronRight size={18} /></button></td>
+          <td>{rankOnly ? item.strategy.channel : item.kind}</td><td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item.id)}><ChevronRight size={18} /></button></td>
         </tr>)}</tbody></table></div> : <Empty title={all.loading ? 'Loading investor data' : 'No matching organisations'}
           detail={all.data?.run_id ? 'Change the category or search terms.' : 'Run live research to populate the directory.'} loading={all.loading}
           action={!all.data?.run_id && !all.loading && <button className="button secondary" onClick={() => navigate('/discovery')}>Open discovery</button>} />}
+    {pageCount > 1 && <div className="pagination"><span>{pageIndex * pageSize + 1}–{Math.min(displayed.length,(pageIndex + 1) * pageSize)} of {displayed.length}</span>
+      <div><button className="button secondary" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>Previous</button>
+        <button className="button secondary" disabled={pageIndex + 1 >= pageCount} onClick={() => setPage(pageIndex + 1)}>Next</button></div></div>}
     </Card>
-    {active && <Drawer title={active.name} close={() => setCurrent(undefined)}><InvestorDetail investor={active} actor={actor} notify={notify} navigate={navigate} reload={() => {all.reload(); setCurrent(undefined)}} /></Drawer>}
+    {active && <Drawer title={active.name} close={closeDetail}><InvestorDetail investor={active} actor={actor} notify={notify} navigate={navigate} reload={() => {all.reload(); closeDetail()}} /></Drawer>}
   </>
 }
 

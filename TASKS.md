@@ -33,4 +33,5 @@
 - [x] Local Git repository, owner-only Cloud preview, and authenticated source archive
 - [x] README, architecture note, test report, evidence and ranking exports, and demo script
 - [ ] Validate against the original assignment PDF after it is provided
-- [ ] GitHub synchronisation deferred at the user's request
+- [x] Redesign and Vercel routing configuration
+- [ ] Deploy the frontend to Vercel with a persistent HTTPS FastAPI backend

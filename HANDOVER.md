@@ -4,7 +4,7 @@ The objective is a runnable independent IvyCap Ventures assignment demo. Arcadia
 
 ## Current checkpoint
 
-- Git branch is `main`. Latest synchronised commit is none. The user asked to defer pushing. The account created a public repository named `Sohamgaonkhadkar/ivycap-axiom`. Confirm private visibility before pushing the local branch. Use `git log -1 --oneline` for the newest local checkpoint.
+- The user designated the public `Sohamgaonkhadkar/ivycap-axiom` repository. The redesign is built in a separate checkout so the original local frontend remains available. Use `git log -1 --oneline` for the current checkpoint.
 - SQLite version 1 and WAL are active. Runtime databases are excluded from the archive and Git. The default preview database contains live run `4b036bcd8c33abc868`, with 66 identities, 238 claims, 15 rankings, and 30 drafts. The alternate brief ran in a separate evaluation database with 10 verified organisations.
 - Review `TEST_REPORT.md` and `docs/evaluation-summary.md` for observed results. The local application passed 20 automated tests, TypeScript and Ruff checks, and desktop, mobile and consented-audio workflow testing with synthetic test audio.
 - The user's genuine practice transcripts and assignment PDF remain pending. Participants can complete two separately approved sessions in the preview. Export each as Markdown. Confirm any PDF-specific requirements after receiving the original.
@@ -22,10 +22,10 @@ The objective is a runnable independent IvyCap Ventures assignment demo. Arcadia
 | `frontend/src/` | TypeScript UI, navigation, role-specific screens and API integration |
 | `outputs/`, `docs/` | Recorded live evidence, scored shortlist and assignment reports |
 
-React serves via FastAPI. A single worker serialises research jobs and uses a bounded source pool. Research run events and final citations persist, while interrupted research requires a new run. Business safety lives in transactional database services. OpenAPI at `/docs` lists auth, funds, research, evidence, outreach, approval, sandbox, voice, relationships, analytics, team and submission routes.
+FastAPI serves the React build locally. The Vercel configuration supports a separate frontend connected to a persistent FastAPI backend. The attached mock provider was a design reference. Workspace data and actions use the existing API. A single worker serialises research jobs and uses a bounded source pool. Research run events and final citations persist, while interrupted research requires a new run. Business safety lives in transactional database services. OpenAPI at `/docs` lists auth, funds, research, evidence, outreach, approval, sandbox, voice, relationships, analytics, team and submission routes.
 
 ## Run and continue
 
 Use the install and startup commands in README.md. Run `python -m pytest -q` and `npm run build --prefix frontend`. Configure the optional offline provider with FFmpeg and `bash scripts/install-speech.sh`. The only optional search credential is `TAVILY_API_KEY`. `.env.example` documents all runtime variables, including the local database and optional authenticated source archive.
 
-Next priority is conducting the two human practice sessions and checking the original PDF. Generate the final submission bundle from a verified commit. When the user resumes GitHub sync, confirm private repository access and push the stable branch without force. Live research can be rerun from AI Discovery after local setup.
+Next priority is conducting the two human practice sessions and checking the original PDF. Generate the final submission bundle from a verified commit. Deploy to Vercel after a persistent HTTPS FastAPI backend is configured using the README steps. Live research can be rerun from AI Discovery after local setup.

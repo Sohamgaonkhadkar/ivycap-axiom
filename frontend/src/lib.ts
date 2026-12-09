@@ -8,6 +8,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     params.headers = { 'Content-Type': 'application/json' }
   }
   const response = await fetch('/api' + path, params)
+  if (!response.headers.get('Content-Type')?.includes('application/json')) {
+    throw new Error('The Axiom service did not return an API response. Check the backend connection.')
+  }
   const data = await response.json()
   if (!response.ok) {
     const detail = data.detail
@@ -17,30 +20,30 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 }
 
 export function useData<T>(path: string | null, poll?: number) {
-  const [data, setData] = useState<T>()
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(Boolean(path))
+  const [view, setView] = useState<{path:string; data?:T; error?:string; loading:boolean}>()
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision(value => value + 1), [])
   useEffect(() => {
     if (!path) return
     let current = true
+    let inFlight = false
     const refresh = async (showLoading: boolean) => {
-      if (showLoading) setLoading(true)
+      if (inFlight) return
+      inFlight = true
+      if (showLoading) setView(previous => ({ ...(previous?.path === path ? previous : {}), path, loading:true }))
       try {
         const result = await api<T>(path)
-        if (current) { setData(result); setError('') }
+        if (current) setView({path,data:result,loading:false})
       } catch (failure) {
-        if (current) setError(messageOf(failure))
-      } finally {
-        if (current) setLoading(false)
-      }
+        if (current) setView(previous => ({ ...(previous?.path === path ? previous : {}), path, error:messageOf(failure), loading:false }))
+      } finally { inFlight = false }
     }
     void refresh(true)
     const timer = poll ? window.setInterval(() => void refresh(false), poll) : undefined
     return () => { current = false; window.clearInterval(timer) }
   }, [path, revision, poll])
-  return { data, error, loading, reload, setData }
+  const visible = view?.path === path ? view : undefined
+  return {data:visible?.data, error:visible?.error ?? '', loading:Boolean(path) && (visible?.loading ?? true), reload}
 }
 
 export const messageOf = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.'
@@ -86,3 +89,31 @@ export type Session = { id: string; organisation: string; action_id: string; sta
   outcome: { interest: string; summary?: string; commitment?: string; timeline?: string; objections: string[]; next_action?: string; meeting: boolean; follow_up: boolean }
 }
 export type AppProps = { fundId: string; fund?: Fund; actor: Actor; notify: (message: string, error?: boolean) => void; navigate: (path: string) => void }
+
+export type Analytics = {
+  status: Record<string, number>;
+  series: { period: string; value: number }[];
+  metric: string;
+  provenance: 'synthetic' | 'live' | 'practice';
+  start: string;
+  end: string;
+  totals: Record<string, number | Record<string, number>>;
+}
+
+export function reportingLabel(value: string) {
+  return ({organisations_contacted: 'Organisations represented in practice', response_rate: 'Simulated reply rate',
+    meeting_rate: 'Practice meeting rate'} as Record<string,string>)[value] ?? pretty(value)
+}
+
+export function exportOperations(data: Analytics) {
+  const report = ['# IvyCap Axiom operations report', '', `Period ${dateLabel(data.start)} to ${dateLabel(data.end)} IST`,
+    `Data source ${data.provenance}`, '', ...Object.entries(data.totals).filter(([, value]) => typeof value === 'number')
+      .map(([key, value]) => `- ${reportingLabel(key)}: ${value}${key.endsWith('rate') ? '%' : ''}`),
+    '', `## ${data.metric}`, ...data.series.map(point => `- ${point.period}: ${point.value}`)].join('\n')
+  const url = URL.createObjectURL(new Blob([report], {type:'text/markdown;charset=utf-8'}))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `axiom-${data.provenance}-${data.start}-${data.end}.md`
+  anchor.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

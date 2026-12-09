@@ -1,13 +1,10 @@
-import { Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, CheckCircle2, ClipboardCheck,
-  Globe2, Layers3, MessageSquareText, Plus, Search, ShieldCheck, UsersRound } from 'lucide-react'
+import { ArrowDownToLine, CheckCircle2, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
-import type { AppProps, Fund, FundFacts } from './lib'
-import { Card, Empty, ErrorBox, Header, LinkButton, Pill } from './ui'
+import { api, dateLabel, exportOperations, fmt, initials, messageOf, reportingLabel, query, useData } from './lib'
+import type { Analytics, AppProps, Fund, FundFacts } from './lib'
+import { Card, Empty, ErrorBox, Header, Pill } from './ui'
 
-type Analytics = { status: Record<string, number>; series: { period: string; value: number }[]; metric: string; provenance: string;
-  start: string; end: string; totals: Record<string, number>; recent: { action: string; detail: string; created_at: string; provenance: string; name: string }[] }
 const options = [1, 2, 3, 4, 6, 12]
 
 function Chart({ data }: { data: Analytics }) {
@@ -50,7 +47,7 @@ type TeamData = { staff: { id: string; name: string; department: string; role: s
   tasks: { id: string; employee_id: string; title: string; priority: string; status: string; due_at: string; name: string }[];
   departments: string[] }
 
-export function Dashboard({ fundId, fund, actor, navigate, analyticsOnly = false }: AppProps & { analyticsOnly?: boolean }) {
+export function HistoricalAnalytics({ fundId, actor }: AppProps) {
   const [months, setMonths] = useState(6)
   const [provenance, setProvenance] = useState('synthetic')
   const [useCustom, setUseCustom] = useState(false)
@@ -60,87 +57,55 @@ export function Dashboard({ fundId, fund, actor, navigate, analyticsOnly = false
   const [employee, setEmployee] = useState('')
   const [channel, setChannel] = useState('')
   const [category, setCategory] = useState('')
-  const team = useData<TeamData>(analyticsOnly && ['admin', 'hr', 'manager'].includes(actor.role) ? '/operations/team' : null)
-  const analytics = useData<Analytics>('/analytics/overview?' + query({
+  const hr = actor.role === 'hr'
+  const team = useData<TeamData>(['admin', 'hr', 'manager'].includes(actor.role) ? '/operations/team' : null)
+  const categories = useData<{categories:string[]}>(!hr && provenance !== 'synthetic' ? '/investors?' + query({fund_id:fundId}) : null)
+  const datesReady = !useCustom || (!!start && !!end && end >= start)
+  const analytics = useData<Analytics>(datesReady ? '/analytics/overview?' + query({
     fund_id: fundId, months, provenance, start: useCustom ? start : '', end: useCustom ? end : '',
     department: provenance === 'synthetic' ? department : '', employee: provenance === 'synthetic' ? employee : '',
     category: provenance !== 'synthetic' ? category : '', channel: provenance === 'practice' ? channel : '',
-  }))
-  const data = analytics.data
-  const hr = actor.role === 'hr'
-  const metrics = [
-    { label: 'Verified organisations', number: data?.status.verified, title: 'Live evidence', link: '/investors', icon: Globe2 },
-    { label: 'Ranked prospects', number: data?.status.ranked, title: 'Reviewable shortlist', link: '/ranking', icon: Layers3 },
-    { label: 'Pending approvals', number: data?.status.approvals, title: 'Practice actions', link: '/approvals', icon: ClipboardCheck },
-    { label: 'Tracked relationships', number: data?.status.relationships, title: 'Fund workspace', link: '/relationships', icon: UsersRound },
-  ]
-  function downloadReport() {
-    if (!data) return
-    const report = [`# IvyCap Axiom operations report`, '', `Period: ${dateLabel(data.start)} to ${dateLabel(data.end)} IST`,
-      `Provenance: ${data.provenance}`, '', ...Object.entries(data.totals).filter(([, v]) => typeof v === 'number')
-        .map(([key, value]) => `- ${pretty(key)}: ${value}`), '', `## ${data.metric}`,
-      ...data.series.map(point => `- ${point.period}: ${point.value}`)].join('\n')
-    const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'axiom-operations-report.md'
-    anchor.click()
-    URL.revokeObjectURL(url)
-  }
+  }) : null)
+  const data = datesReady && !analytics.error ? analytics.data : undefined
   return <>
-    <Header label={analyticsOnly ? 'Operations' : 'Fund workspace'} title={analyticsOnly ? 'Historical analytics' : 'Executive overview'}
-      detail={analyticsOnly ? 'Review operational activity across a selected period and data source.' :
-        hr ? 'Track fictional team workload and investment operations activity.' : `Investment research and operations for ${fund?.facts.name ?? 'your selected fund'}.`}
-      actions={analyticsOnly ? <button className="button secondary" disabled={!data} onClick={downloadReport}><ArrowDownToLine size={16} />Export report</button> :
-        !hr && actor.role !== 'relations' && <button className="button primary" onClick={() => navigate('/discovery')}><Plus size={17} /> New research run</button>} />
-    <ErrorBox message={analytics.error} />
-    {!hr && !analyticsOnly && <div className="metrics-grid">{metrics.map(metric => <button className="metric-card" key={metric.label} onClick={() => navigate(metric.link)}>
-      <div className="metric-top"><span className="metric-icon"><metric.icon size={19} strokeWidth={1.7} /></span><ArrowUpRight size={16} /></div>
-      <div className="metric-number">{metric.number ?? '—'}</div><div className="metric-label">{metric.label}</div><div className="metric-sub">{metric.title}</div>
-    </button>)}</div>}
-    <div className={analyticsOnly || hr ? 'dashboard-grid full' : 'dashboard-grid'}>
-      <Card className="chart-card"><div className="section-heading">
-        <div><h2>Operations activity</h2><p>{analyticsOnly ? 'Monthly activity in the selected period' : 'Organisation reviews across the selected period'}</p></div>
+    <Header label="Operations" title="Historical analytics" detail="Review operational activity by period and data source."
+      actions={<button className="button secondary" disabled={!data || analytics.loading}
+        onClick={() => {if (data) exportOperations(data)}}><ArrowDownToLine size={16} />Export report</button>} />
+    <ErrorBox message={datesReady ? analytics.error || team.error || categories.error : ''} />
+    <Card className="chart-card">
+      <div className="section-heading">
+        <div><h2>{data?.metric ?? 'Operations activity'}</h2><p>Monthly activity in the selected period</p></div>
         <select aria-label="Activity period" value={useCustom ? 'custom' : months} onChange={event => {
           setUseCustom(event.target.value === 'custom')
           if (event.target.value !== 'custom') setMonths(Number(event.target.value))
-        }}>{options.map(n => <option value={n} key={n}>Last {n} {n === 1 ? 'month' : 'months'}</option>)}<option value="custom">Custom dates</option></select>
+        }}>{options.map(n => <option value={n} key={n}>Last {n} {n === 1 ? 'month' : 'months'}</option>)}
+        <option value="custom">Custom dates</option></select>
       </div>
-      {(analyticsOnly || useCustom) && <div className="filter-grid">
-        {analyticsOnly && !hr && <label>Data source<select value={provenance} onChange={e => setProvenance(e.target.value)}>
-          <option value="synthetic">Synthetic operations</option><option value="live">Live research</option><option value="practice">Practice outreach</option></select></label>}
-        {analyticsOnly && provenance === 'synthetic' && team.data && <>
+      <div className="filter-grid">
+        {!hr && <label>Data source<select value={provenance} onChange={e => setProvenance(e.target.value)}>
+          <option value="synthetic">Synthetic operations</option><option value="live">Live research</option>
+          <option value="practice">Practice outreach</option></select></label>}
+        {provenance === 'synthetic' && team.data && <>
           <label>Department<select value={department} onChange={e => {setDepartment(e.target.value); setEmployee('')}}><option value="">All departments</option>
             {team.data.departments.map(d => <option key={d}>{d}</option>)}</select></label>
           <label>Employee<select value={employee} onChange={e => setEmployee(e.target.value)}><option value="">All employees</option>
             {team.data.staff.filter(person => !department || person.department === department).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label></>}
-        {analyticsOnly && provenance !== 'synthetic' && <label>Investor category<input value={category} onChange={e => setCategory(e.target.value)} placeholder="All categories" /></label>}
-        {analyticsOnly && provenance === 'practice' && <label>Channel<select value={channel} onChange={e => setChannel(e.target.value)}>
+        {!hr && provenance !== 'synthetic' && <label>Investor category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
+          {categories.data?.categories.map(value => <option key={value}>{value}</option>)}</select></label>}
+        {provenance === 'practice' && <label>Channel<select value={channel} onChange={e => setChannel(e.target.value)}>
           <option value="">All channels</option><option value="email">Email</option><option value="voice">Voice</option></select></label>}
-        {useCustom && <><label>Start date<input type="date" value={start} onChange={e => setStart(e.target.value)} /></label>
-          <label>End date<input type="date" value={end} onChange={e => setEnd(e.target.value)} /></label></>}
-      </div>}
-      {data ? <Chart data={data} /> : <Empty title={analytics.loading ? 'Loading activity' : 'No activity'} loading={analytics.loading} />}
-      <div className="section-foot"><Pill tone={provenance === 'synthetic' ? 'amber' : 'green'}>{provenance === 'synthetic' ? 'Synthetic operations data' : pretty(provenance) + ' data'}</Pill>
+        {useCustom && <><label>Start date<input type="date" max={end || undefined} value={start} onChange={e => setStart(e.target.value)} /></label>
+          <label>End date<input type="date" min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} /></label></>}
+      </div>
+      {!datesReady ? <Empty title="Choose a start date and an end date" detail="The end date must fall on or after the start date." /> :
+        data ? <Chart data={data} /> : <Empty title={analytics.loading ? 'Loading activity' : 'No activity'} loading={analytics.loading} />}
+      <div className="section-foot"><Pill tone={provenance === 'synthetic' ? 'amber' : 'green'}>
+        {provenance === 'synthetic' ? 'Synthetic operations data' : provenance === 'live' ? 'Live research data' : 'Practice outreach data'}</Pill>
         {data && <span>{dateLabel(data.start)} – {dateLabel(data.end)} · IST</span>}</div>
-      </Card>
-      {!analyticsOnly && !hr && <Card className="activity-card"><div className="section-heading"><div>
-        <h2>Recent activity</h2><p>Updates in this fund workspace</p></div><div className="simple-icon"><Activity size={18} /></div></div>
-        {data?.recent.length ? <ul className="activity-list">{data.recent.map((entry, index) =>
-          <li key={`${entry.created_at}-${entry.name}-${index}`}>
-            <span className="activity-icon">{entry.provenance === 'live' ? <ShieldCheck size={16} /> : <MessageSquareText size={16} />}</span>
-            <span><strong>{entry.name}</strong><small>{entry.action}</small></span>
-            <time dateTime={entry.created_at}>{dateLabel(entry.created_at).replace(/ \d{4}$/, '')}</time>
-          </li>)}</ul> : <Empty title="No activity recorded" detail="Start a research run to populate the workspace." />}
-        <div className="section-foot"><LinkButton onClick={() => navigate('/relationships')}>View relationships</LinkButton></div>
-      </Card>}
-    </div>
-    {analyticsOnly && data && <div className="metrics-grid short">{Object.entries(data.totals).filter(([, value]) => typeof value === 'number')
-      .map(([key, number]) => <Card className="metric-card" key={key}><div className="metric-label">{pretty(key)}</div>
-        <div className="metric-number">{fmt(number)}{key.endsWith('rate') ? '%' : ''}</div></Card>)}</div>}
-    {!analyticsOnly && !hr && <section className="workspace-callout"><div className="callout-icon"><Search size={21} /></div>
-      <div><h2>Research a new investor universe</h2><p>Use a sourcing brief and optional exclusions to build a shortlist from public evidence.</p></div>
-      <button className="button light" onClick={() => navigate('/discovery')}>Open AI Discovery <ArrowRight size={16} /></button></section>}
+    </Card>
+    {data && <div className="metrics-grid short">{Object.entries(data.totals).filter(([, value]) => typeof value === 'number')
+      .map(([key, number]) => <Card className="metric-card" key={key}><div className="metric-label">{reportingLabel(key)}</div>
+        <div className="metric-number">{fmt(number as number)}{key.endsWith('rate') ? '%' : ''}</div></Card>)}</div>}
   </>
 }
 

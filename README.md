@@ -25,7 +25,7 @@ The SQLite database starts with the fictional Arcadia profile and labelled synth
 2. Open **Investor ranking**, select a prospect, and inspect its evidence, fit components, missing information, and outreach strategy. **Evaluation** exports the run and provides assignment documents.
 3. Open **Approval centre**, select an initial email, verify its source excerpts, and approve the exact action. Deliver it to the in-app sandbox. An approved follow-up can be scheduled after initial delivery. Recording a simulated reply stops the follow-up.
 4. Open **AI voice practice**, request a voice action for a verified organisation, approve it, then start the browser session. Have the participant decide whether to consent to the practice conversation and text transcript. Use the microphone or type replies, and export the transcript at the end. Obtain separate approval for each new practice session.
-5. Open **Relationship tracker** for the practice outcome and **Safety & audit** for suppressions. Use **Historical analytics** to filter date ranges and data provenance. **Team & workload** manages fictional employee tasks.
+5. Open the **Relationship tracker** table or pipeline board for the practice outcome and **Safety & audit** for suppressions. **Historical analytics** filters periods and data provenance, **Reports** exports the results, and **Team & workload** manages fictional employee tasks.
 
 ### Speech
 
@@ -36,6 +36,14 @@ bash scripts/install-speech.sh
 ```
 
 Set the model path printed by the installer in `.env` and restart. Microphone access needs HTTPS or localhost. The app displays the transcript for review before the participant turn is submitted. Audio is processed in memory. The saved export contains text and the practice outcome.
+
+## Deploy the frontend to Vercel
+
+1. Run FastAPI on an HTTPS host with a persistent disk for `AXIOM_DATABASE` and a single Uvicorn worker. The service holds sessions, research jobs, the sandbox scheduler and optional speech models. The Vercel static frontend can connect to this service once its public HTTPS endpoint is available.
+2. Import the GitHub repository into Vercel and set the Root Directory to `frontend`. Select the Vite preset and Node.js 22 or later.
+3. Set `AXIOM_BACKEND_ORIGIN` to the FastAPI HTTPS origin in Vercel, for example `https://axiom-api.example.com`. The Vercel config passes same-origin `/api` requests through to FastAPI and supports direct links to workspace pages.
+4. Set `AXIOM_COOKIE_SECURE=true` on the backend behind HTTPS. For restricted access, set `AXIOM_DEMO_MODE=false` and provide `AXIOM_ADMIN_PASSWORD` in the backend environment. Leave demo mode enabled only when you intend to give visitors access to the practice workspace.
+5. After deployment, check `/health`, sign in, open `/reports` directly, and download an evidence export. If you enable offline voice, also test microphone input on the deployed URL.
 
 ## Review and test
 

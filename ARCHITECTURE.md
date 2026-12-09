@@ -2,11 +2,11 @@
 
 ## Application and storage
 
-The browser runs a React and TypeScript SPA. Vite builds its static bundle. FastAPI serves the bundle, authenticated REST endpoints, and generated exports on one origin. SQLite in WAL mode stores funds and immutable run snapshots, users and expiring sessions, research jobs and events, organisations and citations, rankings, outreach actions and approval versions, sandbox deliveries, voice sessions, suppressions, relationship history, and operations activity. Foreign keys and uniqueness constraints protect relationships, candidate identities, delivery idempotency, and action scope.
+The browser runs a React and TypeScript SPA. Vite builds its static bundle. FastAPI serves the bundle, authenticated REST endpoints, and generated exports on one origin locally. Vercel can serve the static frontend and rewrite API requests to a long-running HTTPS FastAPI service. SQLite in WAL mode stores funds and immutable run snapshots, users and expiring sessions, research jobs and events, organisations and citations, rankings, outreach actions and approval versions, sandbox deliveries, voice sessions, suppressions, relationship history, and operations activity. Foreign keys and uniqueness constraints protect relationships, candidate identities, delivery idempotency, and action scope.
 
 | Area | Implementation |
 |---|---|
-| Workspace, evidence, outreach, and operations screens | `frontend/src/main.tsx`, `dashboard.tsx`, `research.tsx`, `communications.tsx` |
+| Workspace, evidence, outreach, and operations screens | `frontend/src/shell.tsx`, `overview.tsx`, `dashboard.tsx`, `research.tsx`, `communications.tsx`, `operations.tsx` |
 | Runtime and HTTP routes | `backend/axiom/main.py`, `api.py`, `schemas.py` |
 | Persistence and synthetic operations | `backend/axiom/store.py` |
 | Collection and evidence checks | `backend/axiom/sources.py`, `evidence.py` |

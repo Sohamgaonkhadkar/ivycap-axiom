@@ -16,8 +16,9 @@ const stages = ['Verified','Draft ready','Approval pending','Approved','Test con
 const writeRoles = ['admin','manager','relations']
 const approveRoles = ['admin','manager']
 const editable = ['pending','approved','rejected','revision_requested','scheduled']
+const actionLabel = (value: string) => ({initial:'Initial email', follow_up:'Follow-up email', voice:'Voice practice'} as Record<string,string>)[value] ?? pretty(value)
 
-function ActionDetail({ action, props, refresh }: { action: Action; props: AppProps; refresh: () => void }) {
+function ActionDetail({ action, props, refresh, showStrategy = true }: { action: Action; props: AppProps; refresh: () => void; showStrategy?: boolean }) {
   const [subject, setSubject] = useState(action.subject)
   const [body, setBody] = useState(action.body)
   const [note, setNote] = useState('')
@@ -39,14 +40,14 @@ function ActionDetail({ action, props, refresh }: { action: Action; props: AppPr
   }
   return <div className="stack">
     <ErrorBox message={failure} />
-    <div className="chips"><Status value={action.status} /><Pill>{pretty(action.action)}</Pill><Pill>Version {action.version}</Pill>
+    <div className="chips"><Status value={action.status} /><Pill>{actionLabel(action.action)}</Pill><Pill>Version {action.version}</Pill>
       {action.block && <Pill tone="red">{pretty(action.block)}</Pill>}</div>
     <div className="tabs">{['Message','Evidence'].map(value => <button className={value === tab ? 'active' : ''} key={value} onClick={() => setTab(value)}>{value}</button>)}</div>
     {tab === 'Evidence' ? <><ErrorBox message={evidence.error} />{evidence.data ? <EvidenceList claims={evidence.data} /> : <Empty title="Loading evidence" loading />}</> : <>
       <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} readOnly={!edit} maxLength={260} /></label>
       <label>Practice message<textarea value={body} onChange={e => setBody(e.target.value)} readOnly={!edit} rows={10} maxLength={3500} /></label>
-      {action.strategy && <div className="notice neutral"><div><strong>{action.strategy.channel} · {action.strategy.role}</strong><p>{action.strategy.rationale}</p></div></div>}
-      <dl className="facts-list"><div><dt>Execution destination</dt><dd>{action.approved_destination ??
+      {showStrategy && action.strategy && <div className="notice neutral"><div><strong>{action.strategy.channel} · {action.strategy.role}</strong><p>{action.strategy.rationale}</p></div></div>}
+      <dl className="facts-list"><div><dt>Practice destination</dt><dd>{action.approved_destination ??
         (action.channel === 'email' ? 'reviewer@axiom.test · local inbox' : 'Consenting browser participant')}</dd></div>
         {action.approved_at && <div><dt>Approved by</dt><dd>{action.approved_by} · {dateLabel(action.approved_at,true)}</dd></div>}
         {action.due_at && <div><dt>Follow-up due</dt><dd>{dateLabel(action.due_at,true)}</dd></div>}
@@ -81,9 +82,11 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
   const runId = new URLSearchParams(window.location.search).get('run') ?? ''
   const execution = useData<Action[]>('/outreach/actions?' + query({ fund_id: fundId, run_id: runId }), 10_000)
   const inbox = useData<Delivery[]>(tab === 'Sandbox inbox' ? '/sandbox/inbox?' + query({ fund_id: fundId }) : null)
-  const selected = execution.data?.find(action => action.id === current)
+  const reviewTabs: Record<string,string[]> = {'Pending review':['pending','revision_requested'], Approved:['approved','scheduled'],
+    Revisions:['revision_requested'], Rejected:['rejected']}
   const values = execution.data?.filter(item => (!filter || item.action === filter) && item.name.toLowerCase().includes(q.toLowerCase())
-    && (tab !== 'Pending review' || ['pending','revision_requested'].includes(item.status))) ?? []
+    && (approvals ? !reviewTabs[tab] || reviewTabs[tab].includes(item.status) : item.channel === 'email')) ?? []
+  const selected = approvals ? execution.data?.find(action => action.id === current) : values.find(action => action.id === current) ?? values[0]
   function refresh() { execution.reload(); inbox.reload() }
   async function simulate(event: FormEvent) {
     event.preventDefault()
@@ -96,26 +99,38 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
       detail={approvals ? 'Review each practice action before it can be executed.' : 'Review personalised messages, manage follow-ups, and inspect the local practice inbox.'}
       actions={<Pill tone="amber"><ShieldCheck size={14} />Sandbox only</Pill>} />
     <ErrorBox message={execution.error || inbox.error} />
-    <div className="tabs page-tabs">{(approvals ? ['Pending review','All actions'] : ['Drafts','Sandbox inbox']).map(value =>
+    <div className="tabs page-tabs">{(approvals ? ['Pending review','Approved','Revisions','Rejected','All actions'] : ['Drafts','Sandbox inbox']).map(value =>
       <button className={value === tab ? 'active' : ''} key={value} onClick={() => setTab(value)}>{value}</button>)}</div>
     {tab !== 'Sandbox inbox' ? <>
       <div className="toolbar"><label className="searchbox"><Search size={17} /><input aria-label="Search outreach organisations" placeholder="Search organisation" value={q} onChange={e => setQ(e.target.value)} /></label>
         <select aria-label="Action type" value={filter} onChange={e => setFilter(e.target.value)}><option value="">All action types</option>
-          <option value="initial">Initial email</option><option value="follow_up">Follow-up email</option><option value="voice">Practice voice</option></select></div>
-      <Card>{values.length ? <div className="table-wrap"><table><thead><tr><th>Organisation and action</th><th>Type</th><th>Status</th><th>Updated from</th><th></th></tr></thead>
+          <option value="initial">Initial email</option><option value="follow_up">Follow-up email</option>{approvals && <option value="voice">Practice voice</option>}</select></div>
+      {!approvals && values.length && selected ? <div className="studio-layout">
+        <Card className="studio-list"><div className="section-heading"><div><h2>Practice messages</h2><p>{values.length} actions</p></div></div>
+          <ul>{values.map(item => <li key={item.id}><button aria-pressed={item.id === selected.id} onClick={() => setCurrent(item.id)}>
+            <span><strong>{item.name}</strong><small>{actionLabel(item.action)}</small></span><Status value={item.status} />
+          </button></li>)}</ul></Card>
+        <Card className="studio-editor"><div className="section-heading"><div><h2>{selected.name}</h2><p>{actionLabel(selected.action)}</p></div></div>
+          <ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} showStrategy={false} /></Card>
+        <Card className="studio-context"><div className="section-heading"><div><h2>Outreach context</h2><p>Practice only</p></div></div>
+          {selected.strategy && <dl className="studio-facts"><dt>Suggested channel</dt><dd>{selected.strategy.channel}</dd>
+            <dt>Role</dt><dd>{selected.strategy.role}</dd><dt>Rationale</dt><dd>{selected.strategy.rationale}</dd></dl>}
+          <Pill tone="amber"><ShieldCheck size={13} />Approval required</Pill>
+        </Card>
+      </div> : <Card>{values.length ? <div className="table-wrap"><table><thead><tr><th>Organisation and action</th><th>Type</th><th>Status</th><th>Created</th><th></th></tr></thead>
         <tbody>{values.map(item => <tr key={item.id}><td><button className="table-name" onClick={() => setCurrent(item.id)}>
           <span className="avatar small">{item.channel === 'email' ? <Mail size={17} /> : <Mic size={17} />}</span>
-          <span><strong>{item.name}</strong><small>{item.subject}</small></span></button></td><td>{pretty(item.action)}</td>
+          <span><strong>{item.name}</strong><small>{item.subject}</small></span></button></td><td>{actionLabel(item.action)}</td>
           <td><Status value={item.status} /></td><td>{dateLabel(item.created_at)}</td>
           <td><button className="icon-button" aria-label={`Review ${item.action} for ${item.name}`} onClick={() => setCurrent(item.id)}><ChevronRight size={18} /></button></td></tr>)}</tbody>
       </table></div> : <Empty title={execution.loading ? 'Loading actions' : 'No matching outreach actions'}
-        detail="A completed research run creates an initial message and a follow-up for each ranked prospect." loading={execution.loading} />}</Card>
+        detail="A completed research run creates an initial message and a follow-up for each ranked prospect." loading={execution.loading} />}</Card>}
     </> : <Card>{inbox.data?.length ? <div className="table-wrap"><table><thead><tr><th>Subject</th><th>Organisation</th><th>Practice destination</th><th>Delivered</th><th></th></tr></thead>
         <tbody>{inbox.data.map(item => <tr key={item.id}><td><strong>{item.subject}</strong></td><td>{item.name}</td><td>{item.destination}</td><td>{dateLabel(item.created_at,true)}</td>
           <td><button className="icon-button" aria-label={`Open sandbox message for ${item.name}`} onClick={() => {setDelivery(item); setReply('')}}><ChevronRight size={18} /></button></td></tr>)}</tbody>
       </table></div> : <Empty title={inbox.loading ? 'Loading sandbox inbox' : 'Sandbox inbox is empty'}
         detail="Approved practice emails are delivered here." loading={inbox.loading} />}</Card>}
-    {selected && <Drawer title={selected.name} close={() => setCurrent(undefined)}><ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} /></Drawer>}
+    {approvals && selected && <Drawer title={selected.name} close={() => setCurrent(undefined)}><ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} /></Drawer>}
     {delivery && <Drawer title="Sandbox message" close={() => setDelivery(undefined)}><div className="stack">
       <Pill tone="amber">Local delivery</Pill><h3>{delivery.subject}</h3><p className="muted">To {delivery.destination} · {dateLabel(delivery.created_at,true)}</p>
       <pre className="message-text">{delivery.body}</pre>
@@ -305,7 +320,10 @@ export function Voice(props: AppProps) {
               {line.speaker === 'Assistant' && <button className="icon-button" aria-label="Play assistant voice" onClick={() => void play(active,index)}><Volume2 size={17} /></button>}
             </div>)}<div ref={transcriptEnd} />
           </div>
-          <div className="voice-controls"><label className="check-label"><input type="checkbox" checked={audioOn} onChange={e => {setAudioOn(e.target.checked); if (!e.target.checked) interrupt()}} />Speak responses</label>
+          <div className="voice-controls"><span className="voice-indicator" role="status">
+            <span aria-hidden="true" className={`voice-bars ${recording || audioBusy ? 'is-active' : ''}`}><i /><i /><i /><i /><i /></span>
+            {recording ? 'Listening' : audioBusy ? 'Playing audio' : busy === 'transcribe' ? 'Transcribing' : 'Audio idle'}
+          </span><label className="check-label"><input type="checkbox" checked={audioOn} onChange={e => {setAudioOn(e.target.checked); if (!e.target.checked) interrupt()}} />Speak responses</label>
             {audioBusy && <button className="button secondary" onClick={interrupt}><Square size={14} />Interrupt</button>}
             {!terminal && canWrite && <>
               {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
@@ -375,20 +393,36 @@ export function Relationships(props: AppProps) {
   const [q, setQ] = useState('')
   const [stage, setStage] = useState('')
   const [selected, setSelected] = useState('')
+  const [view, setView] = useState('Table')
   const data = useData<Relation[]>('/relationships?' + query({fund_id:fundId,q,stage}))
   const current = data.data?.find(item => item.org_id === selected)
+  const groups = new Map<string,Relation[]>()
+  for (const item of data.data ?? []) {
+    const group = groups.get(item.stage) ?? []
+    group.push(item)
+    groups.set(item.stage,group)
+  }
   return <>
     <Header label="Relationships" title="Relationship tracker" detail="Review research activity, practice engagement, and follow-up decisions."
       actions={<Pill tone="amber">Practice activity is labelled</Pill>} />
     <ErrorBox message={data.error} />
     <div className="toolbar"><label className="searchbox"><Search size={17} /><input aria-label="Search relationships" value={q} onChange={e => setQ(e.target.value)} placeholder="Search organisation" /></label>
       <select aria-label="Relationship stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">All stages</option>{stages.map(v => <option key={v}>{v}</option>)}</select></div>
-    <Card>{data.data?.length ? <div className="table-wrap"><table><thead><tr><th>Organisation</th><th>Stage</th><th>Practice interest</th><th>Assigned analyst</th><th>Updated</th><th></th></tr></thead>
+    <div className="tabs page-tabs" aria-label="Relationship view">{['Table','Pipeline board'].map(option =>
+      <button key={option} className={view === option ? 'active' : ''} aria-pressed={view === option} onClick={() => setView(option)}>{option}</button>)}</div>
+    {view === 'Pipeline board' && data.data?.length ? <div className="relationship-board">
+      {stages.filter(value => (!stage || value === stage) && groups.has(value)).map(value => <section className="board-column" key={value}>
+        <div><h2>{value === 'Test contacted' ? 'Practice contact recorded' : value}</h2><span>{groups.get(value)?.length}</span></div>
+        <ul>{(groups.get(value) ?? []).map(item => <li key={item.org_id}><button onClick={() => setSelected(item.org_id)}>
+          <strong>{item.name}</strong><small>{item.category}</small>
+          {item.next_action && <p>{item.next_action}</p>}
+        </button></li>)}</ul></section>)}
+    </div> : <Card>{data.data?.length ? <div className="table-wrap"><table><thead><tr><th>Organisation</th><th>Stage</th><th>Practice interest</th><th>Assigned analyst</th><th>Updated</th><th></th></tr></thead>
       <tbody>{data.data.map(item => <tr key={item.org_id}><td><button className="table-name" onClick={() => setSelected(item.org_id)}>
         <span className="avatar small">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.category}</small></span></button></td>
         <td><Status value={item.stage} /></td><td>{item.interest}</td><td>{item.owner || '—'}</td><td>{dateLabel(item.updated_at)}</td>
         <td><button className="icon-button" aria-label={`Open relationship for ${item.name}`} onClick={() => setSelected(item.org_id)}><ChevronRight size={18} /></button></td></tr>)}
-      </tbody></table></div> : <Empty title={data.loading ? 'Loading relationships' : 'No relationships match your filters'} loading={data.loading} />}</Card>
+      </tbody></table></div> : <Empty title={data.loading ? 'Loading relationships' : 'No relationships match your filters'} loading={data.loading} />}</Card>}
     {current && <Drawer title={current.name} close={() => setSelected('')}><RelationshipDetail key={current.org_id} record={current} props={props} refresh={data.reload} /></Drawer>}
   </>
 }
