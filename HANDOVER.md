@@ -47,3 +47,9 @@ Chromium passed all 80 role and route combinations on that public release, inclu
 ## Supplemental shortlist
 
 The [public-evidence shortlist](outputs/arcadia-top-15-diligence.md) and [CSV](outputs/arcadia-top-15-diligence.csv) cover 13 institutional prospects and two distribution channels. They distinguish actual investments, sanctions, disclosed limits, and fund financing. All 25 evidence links and 13 organisational routes were reachable on recheck. The Calvert Impact Capital and DEG routes require another check. The 30 practice drafts passed the application’s message guard and 53 backend tests passed. The shortlist was researched separately from the automated benchmark. Use the published next diligence steps to verify legal eligibility and current allocation mandates. The two genuine practice calls remain pending.
+
+## Adaptive discovery milestone
+
+Branch `feat/evidence-research-graph` starts from main `e0d014a`. The normal research worker can use an OpenAI-compatible structured generation call (OpenAI or Gemini) to plan and revise Tavily queries from observed domain coverage. Each query and result count enters the existing run event log. Without provider credentials the existing workflow explicitly reports deterministic mode. Candidate identity, ranking, approvals and sandbox delivery still use their existing checks.
+
+Backend baseline: 53 tests passed. Three new offline graph/provider checks passed. Neither a live model call nor a Tavily query was verified here. Configure the server variables in .env.example to run those checks. The separate gemini-preview branch contains a fictional voice rehearsal. No preview or production deployment was changed by this milestone. Remaining work includes claim-level semantic review, durable graph resumption, dynamic outreach, conversational voice, RAG and comparative evaluation.

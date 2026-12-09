@@ -7,7 +7,8 @@ import re
 
 import httpx
 
-from . import evidence, store
+from . import discovery_graph, evidence, store
+from .model import Model
 from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
 
 DEFAULT_BRIEF = ("Find Indian and global institutional investors that could commit at least INR 25 crore "
@@ -376,7 +377,26 @@ def run_workflow(run_id):
             finish(run_id, "cancelled", "Cancelled before live acquisition.", counts)
             return
         event(run_id, "Understand brief", f"{parsed['scope']} scope. INR {parsed['minimum_crore']:g} crore target commitment.")
-        domains, attempted, successes = tavily_discovery(parsed)
+        model = Model()
+        if model.key and os.getenv("TAVILY_API_KEY"):
+            state = discovery_graph.discover(run["brief"], parsed, parsed["categories"] or list(CATEGORY_TERMS),
+                                             tavily_discovery, lambda stage, detail: event(run_id, stage, detail),
+                                             lambda: is_cancelled(run_id), model)
+            domains, attempted, successes = state["domains"], state["attempts"], state["successes"]
+            counts.update(model_requests=model.calls, model_tokens=model.tokens, model=model.version,
+                          execution_mode="LLM search planning" if state["history"] else "Planner unavailable")
+            if state["stopping"].startswith("Clarification required"):
+                finish(run_id, "partial", state["stopping"], counts)
+                return
+        else:
+            missing = []
+            if not model.key:
+                missing.append("OPENAI_API_KEY or GEMINI_API_KEY")
+            if not os.getenv("TAVILY_API_KEY"):
+                missing.append("TAVILY_API_KEY")
+            counts.update(execution_mode="Deterministic discovery", model_requests=0)
+            event(run_id, "Discovery mode", "Deterministic sourcing. Adaptive search needs " + " and ".join(missing) + ".")
+            domains, attempted, successes = tavily_discovery(parsed)
         counts.update(paid_search_requests=attempted, paid_search_successes=successes)
         event(run_id, "Discover organisations", "Checking regulator directories and official source leads.")
         relevant = [s for s in SOURCES if (parsed["scope"] == "Both" or s.scope == parsed["scope"])
