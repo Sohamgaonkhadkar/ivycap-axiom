@@ -431,8 +431,18 @@ def get_voice(session_id: str, user=Depends(permit("voice.read"))):
 
 @router.post("/voice/sessions/{session_id}/turn")
 def voice_turn(session_id: str, body: s.VoiceTurn, user=Depends(permit("voice.execute"))):
+    normalised = body.text.strip().replace("’", "'")
+    with store.connect() as db:
+        session = voice.retrieve(db, session_id)
+        expected = len(session["transcript"])
+        if body.expected_entries is not None and expected != body.expected_entries:
+            error(409, "The transcript changed. Refresh before continuing.")
+        allowed = voice.model_turn_allowed(session, normalised)
+        if allowed:
+            outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
+    interpretation = voice.voice_agent.interpret(evidence.mask(normalised), session["outcome"]) if allowed else None
     with store.connect(write=True) as db:
-        return voice.turn(db, session_id, user["id"], body.text, body.expected_entries)
+        return voice.turn(db, session_id, user["id"], normalised, expected, interpretation)
 
 
 @router.post("/voice/sessions/{session_id}/end")
@@ -784,6 +794,17 @@ def search_words(value):
 
 @router.get("/research/assistant")
 def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user=Depends(permit("investor.read"))):
+    from . import assistant as rag
+    from .model import Model, ModelUnavailable
+    model = Model(max_calls=4, seconds=22)
+    phrases = []
+    mode = "Evidence search"
+    if model.key and q.strip():
+        try:
+            phrases = rag.expand(model, q)
+            mode = f"Semantic retrieval · {model.version}"
+        except ModelUnavailable as exc:
+            mode = f"Evidence search · {exc}"
     with store.connect() as db:
         run_id = resolve_run(db, "", fund_id)
         run = store.one(db, "SELECT finished_at FROM runs WHERE id=?", (run_id,))
@@ -792,6 +813,7 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
                 WHERE run_id=? AND status IN ('verified','supported') ORDER BY id""", (run_id,)):
             claims_by_org[claim["org_id"]].append(dict(claim))
         groups = [search_words(part) for part in re.split(r"\s+(?:and|or)\s+", q, flags=re.I)]
+        groups.extend(search_words(phrase) for phrase in phrases)
         groups = [group for group in groups if group]
         results = []
         for row in investor_rows(db, run_id, False):
@@ -807,11 +829,20 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
                                        -len(terms & search_words(c["excerpt"])), c["type"] != "Identity"))
             relevance = len(terms) + 2 * len(terms & profile)
             results.append((relevance, {"id": row["id"], "name": row["name"], "category": row["category"],
-                                        "score": row["score"], "reason": row["explanation"], "evidence": claims[:4]}))
+                                        "score": row["score"], "reason": row["explanation"], "position": row["position"],
+                                        "missing": row["missing"], "evidence": claims[:4]}))
         results.sort(key=lambda match: (-match[0], -match[1]["score"], match[1]["name"]))
+    selected = [result for _, result in results[:12]]
+    answers = []
+    if model.key and selected:
+        try:
+            answers = rag.answer(model, q, selected)
+            mode = f"Cited synthesis · {model.version}" if answers else "Insufficient support for a generated answer"
+        except ModelUnavailable as exc:
+            mode = f"Evidence search · {exc}"
     return {"run_id": run_id, "finished_at": run["finished_at"] if run else None,
             "has_evidence": bool(claims_by_org), "has_search_terms": bool(groups),
-            "results": [result for _, result in results[:12]], "mode": "Evidence search"}
+            "results": selected, "answers": answers, "mode": mode}
 
 
 @router.get("/submission/{file}")

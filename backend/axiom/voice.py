@@ -1,8 +1,10 @@
 """Consent-gated practice voice dialogue with scoped, deterministic responses."""
 from datetime import datetime
+import os
 import re
 
-from . import evidence, outreach, research, store
+from . import evidence, outreach, research, store, voice_agent
+from .model import Model
 
 END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversation)|goodbye)\b", re.I)
 YES = re.compile(r"(?:yes|yeah|yep|sure|okay|ok|absolutely|go ahead|you may continue|"
@@ -86,8 +88,14 @@ def start(db, action_id, user):
     facts = store.decode(action["fund_snapshot"])
     transcript = [entry("Assistant", f"Hello, I’m an AI assistant for {facts['manager']}, a fictional fund manager in this practice exercise. "
                                     "May we have a brief practice conversation and save a text transcript?")]
+    model = Model()
+    provider = ("Gemini" if model.gemini else "OpenAI") if model.key and os.getenv("AXIOM_VOICE_MODEL") == "true" else None
+    if provider:
+        transcript[0]["text"] += (f" With your consent, {provider} will process your typed or transcribed replies "
+                                  "to help interpret this practice conversation.")
     outcome = {"interest": "Unknown", "commitment": None, "timeline": None, "objections": [],
                "follow_up": False, "meeting": False, "next_action": "", "cursor": 0}
+    outcome["model_provider"] = provider
     session_id = store.uid()
     stamp = store.now()
     db.execute("""INSERT INTO voice(id,action_id,org_id,fund_id,status,transcript,outcome,created_at)
@@ -208,7 +216,19 @@ def persist(db, session, user, status, text=None, response=None):
     return retrieve(db, session["id"])
 
 
-def turn(db, session_id, user, text, expected_entries):
+def model_turn_allowed(session, text):
+    provider = session["outcome"].get("model_provider")
+    model = Model()
+    if (not model.key or os.getenv("AXIOM_VOICE_MODEL") != "true" or provider != ("Gemini" if model.gemini else "OpenAI")
+            or not session["consent"] or session["status"] != "conversation" or len(session["transcript"]) >= 42):
+        return False
+    guards = (WITHDRAW, END, NO, outreach.OPT_OUT_REQUEST, outreach.RETURNS_QUESTION, outreach.INJECTION,
+              ADVICE, MEETING_REQUEST, SUMMARY_REQUEST)
+    return not any(guard.search(text) for guard in guards) and not re.search(
+        r"\b(?:not interested|not a fit|do not invest|don't invest|no interest|permission to call)\b", text, re.I)
+
+
+def turn(db, session_id, user, text, expected_entries, interpretation=None):
     session = retrieve(db, session_id)
     if session["status"] in TERMINAL:
         outreach.reject(409, "The practice session is already closed")
@@ -252,7 +272,17 @@ def turn(db, session_id, user, text, expected_entries):
     if len(session["transcript"]) >= 42 or END.search(text):
         outcome["next_action"] = "Review practice conversation notes"
         return persist(db, session, user, "completed", text, "Thank you. I’ll close the practice session here.")
-    response, status = dialogue(evidence.mask(text), outcome, facts)
+    masked = evidence.mask(text)
+    move = None
+    if interpretation and model_turn_allowed(session, text):
+        move, outcome["dialogue_mode"] = interpretation
+    if move:
+        if not NEGATED.search(text) and INTEREST.search(text) and outcome["interest"] == "Unknown":
+            outcome["interest"] = "Warm"
+        response = voice_agent.respond(masked, outcome, facts, move, len(session["transcript"]) + 1)
+        status = "conversation"
+    else:
+        response, status = dialogue(masked, outcome, facts)
     return persist(db, session, user, status, text, response)
 
 

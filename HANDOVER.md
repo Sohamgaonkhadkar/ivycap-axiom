@@ -61,3 +61,7 @@ Public HTML retrieval now also recognises text PDFs, with isolated extraction, b
 ### Brief interpretation and outreach review
 
 The preview and launch routes share structured model interpretation. Explicit exclusions are preserved and INR crore/lakh/million thresholds are converted before applying the fund minimum. Foreign currencies request clarification. Model calls run outside write transactions. Reviewed outreach uses generated email pairs, a separate semantic critique, bounded revision and deterministic message checks. Provider or validation failure leaves a human drafting requirement. No model has access to delivery tools. Fixture checks cover preserved thresholds/exclusions and draft revision with a missing contact route.
+
+### Research Assistant and practice conversation
+
+The Research Assistant expands queries and generates answers from claims selected within the requested fund's research run. The backend rejects unknown IDs and non-verbatim quotes and asks a separate model pass to assess support. Without model credentials, scoped recorded-evidence search still works. Practice voice can interpret multiple fact questions and exact qualification phrases. Server-controlled fund answers, consent, meeting intent, opt-outs and suppression still govern the session. Set AXIOM_VOICE_MODEL=true to offer model-assisted practice; disclosure names the provider and applies only to new sessions. The write transaction rechecks transcript version, terminal status, consent and suppression after inference. Voice audio is not sent to the language model.

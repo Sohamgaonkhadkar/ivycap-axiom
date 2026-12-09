@@ -205,7 +205,7 @@ type SearchResult = { id: string; name: string; category: string; score: number;
 export function Assistant({ fundId, navigate }: AppProps) {
   const [input, setInput] = useState('')
   const [q, setQ] = useState('')
-  const search = useData<{ finished_at: string | null; has_evidence: boolean; has_search_terms: boolean; results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
+  const search = useData<{ finished_at: string | null; has_evidence: boolean; has_search_terms: boolean; results: SearchResult[]; mode: string; answers?: {claim_id:number; answer:string; quote:string; url:string; organisation:string}[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
   const suggestions = ['Which organisations mention private credit?', 'Which pension funds or insurers appear?', 'Which development finance institutions appear?', 'Which family offices or wealth managers appear?']
   function submit(value: string) {
     const term = value.trim()
@@ -229,6 +229,10 @@ export function Assistant({ fundId, navigate }: AppProps) {
       : search.error ? <Card className="spaced"><Empty title="Search could not be completed" detail="Retry the request or check the service connection." action={<button className="button secondary" onClick={search.reload}>Retry search</button>} /></Card>
       : search.data?.results.length ? <>
         <div className="section-heading research-results-heading"><div><h2>{search.data.results.length} matching organisations</h2><p>Saved evidence for “{q}” · discovery run completed {dateLabel(search.data.finished_at)}</p></div></div>
+        <p>{search.data.mode}</p>
+        {!!search.data.answers?.length && <Card className="form-card"><h2>Answer from saved evidence</h2>
+          {search.data.answers.map((a,i) => <div key={i}><p>{a.answer}</p><blockquote>{a.quote}</blockquote>
+            <a className="source-link" href={a.url} target="_blank" rel="noopener noreferrer">{a.organisation} · claim {a.claim_id}</a></div>)}</Card>}
         <div className="results-grid">{search.data.results.map(result => <Card key={result.id} className="form-card research-result">
           <div className="inline-between"><h2>{result.name}</h2><Pill>{result.score} / 100 fit</Pill></div>
           <p>{result.category} · {result.reason}</p><div className="stack compact">{result.evidence.slice(0,2).map(claim => <div className="evidence-item" key={claim.id}>
