@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 import asyncio
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -46,7 +47,7 @@ async def apply_headers(request: Request, call_next):
     if request.method in ("POST", "PATCH", "PUT", "DELETE") and request.headers.get("sec-fetch-site") == "cross-site":
         return JSONResponse({"detail": "Cross-site mutations are blocked"}, status_code=403)
     needs_database = request.url.path in {"/api/auth/login", "/api/ready", "/ready"} or request.cookies.get(api.SESSION)
-    if store.uses_blob() and needs_database:
+    if (store.uses_blob() or os.getenv("VERCEL_ENV") == "preview") and needs_database:
         try:
             await run_in_threadpool(store.ensure_blob_ready)
         except (StorageUnavailable, WriteConflict):

@@ -36,6 +36,7 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None):
         try:
             proposal = model.generate(
                 "Interpret the investor brief and propose one targeted public web search for first-party evidence. "
+                "For Wikimedia, use short encyclopedic search terms or a plausible institution name; long criteria lists hurt retrieval. "
                 "Use an allowed category. Adapt to earlier queries and candidate domains. "
                 "Use an empty clarification unless the brief has an essential unresolved constraint.",
                 {"brief": brief, "constraints": parsed, "allowed_categories": list(categories),

@@ -788,3 +788,20 @@ def test_outreach_tracker_export_and_role_boundaries(campaign):
     assert client.get(base + "/export").status_code == 403
     assert client.get(base, params={"channel": "email"}).status_code == 403
     assert "call_summary" not in client.get(base).json()[0]
+
+
+def test_resume_from_checkpoint_does_not_repeat_finished_source(client, monkeypatch):
+    log_in(client)
+    parsed = research.interpret(BRIEF, 25, target=1)
+    with store.connect(write=True) as db:
+        run_id = research.queue(db, "arcadia", "admin", BRIEF, parsed)
+        db.execute("UPDATE runs SET status='interrupted' WHERE id=?", (run_id,))
+    counts = dict(candidates=1, rejected=0, duplicates=0, possible_duplicates=0, blocked=0, source_failures={})
+    lead = Candidate(ORG, C, "India", "https://fixture.example")
+    research.checkpoint(run_id, [lead], [], {ORG}, [fixture_org()], counts, True)
+    monkeypatch.setattr(evidence, "verify_official", lambda *args: pytest.fail("Repeated completed source"))
+    monkeypatch.setattr(research.EXECUTOR, "submit", lambda fn, arg: fn(arg))
+    assert client.post(f"/api/research/runs/{run_id}/resume").status_code == 202
+    result = client.get(f"/api/research/runs/{run_id}").json()
+    assert result["counts"]["verified"] == 1 and result["status"] == "completed"
+    assert client.post(f"/api/research/runs/{run_id}/resume").status_code == 409

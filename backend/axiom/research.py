@@ -1,5 +1,6 @@
 """Explicit, evidence-first sourcing workflow and deterministic ranking."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 import os
@@ -7,7 +8,7 @@ import re
 
 import httpx
 
-from . import claim_review, discovery_graph, draft_agent, evidence, store
+from . import claim_review, discovery_graph, draft_agent, evidence, public_search, store
 from .model import Model, ModelUnavailable
 from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
 
@@ -389,7 +390,17 @@ def save_research(run, records, counts, prepared=None):
         )
         counts["operating_evidence"] = store.one(db, """SELECT COUNT(DISTINCT org_id) n FROM claims
             WHERE run_id=? AND type IN ('Operating presence', 'Registry listing')""", (run["id"],))["n"]
+        db.execute("DELETE FROM research_checkpoints WHERE run_id=?", (run["id"],))
+        db.execute("UPDATE runs SET counts=? WHERE id=?", (store.encode(counts), run["id"]))
         return True
+
+
+def checkpoint(run_id, relevant, registries, done, records, counts, acquired):
+    payload = {"leads": [asdict(c) for c in relevant], "registries": registries, "done": sorted(done),
+               "records": records, "counts": counts, "acquired": acquired}
+    with store.connect(write=True) as db:
+        db.execute("""INSERT INTO research_checkpoints(run_id,payload) VALUES (?,?)
+                   ON CONFLICT(run_id) DO UPDATE SET payload=excluded.payload""", (run_id, store.encode(payload)))
 
 
 def run_workflow(run_id):
@@ -398,6 +409,8 @@ def run_workflow(run_id):
               "duplicates": 0, "possible_duplicates": 0, "blocked": 0, "source_failures": {}}
     with store.connect() as db:
         run = dict(store.one(db, "SELECT * FROM runs WHERE id=?", (run_id,)))
+        saved = store.one(db, "SELECT payload FROM research_checkpoints WHERE run_id=?", (run_id,))
+        saved = store.decode(saved["payload"]) if saved else None
     parsed = store.decode(run["parsed"])
     try:
         if is_cancelled(run_id):
@@ -405,51 +418,64 @@ def run_workflow(run_id):
             return
         event(run_id, "Understand brief", f"{parsed['scope']} scope. INR {parsed['minimum_crore']:g} crore target commitment.")
         model = Model()
-        if model.key and os.getenv("TAVILY_API_KEY"):
-            state = discovery_graph.discover(run["brief"], parsed, parsed["categories"] or list(CATEGORY_TERMS),
-                                             tavily_discovery, lambda stage, detail: event(run_id, stage, detail),
-                                             lambda: is_cancelled(run_id), model)
-            domains, attempted, successes = state["domains"], state["attempts"], state["successes"]
-            counts.update(model_requests=model.calls, model_tokens=model.tokens, model=model.version,
-                          execution_mode="LLM search planning" if state["history"] else "Planner unavailable")
-            if state["stopping"].startswith("Clarification required"):
-                finish(run_id, "partial", state["stopping"], counts)
-                return
+        if saved:
+            relevant = [Candidate(**c) for c in saved["leads"]]
+            registries, counts = saved["registries"], saved["counts"]
+            event(run_id, "Restore acquisition", f"Restored {len(saved['records'])} records and {len(saved['done'])} completed checks.")
         else:
-            missing = []
-            if not model.key:
-                missing.append("OPENAI_API_KEY or GEMINI_API_KEY")
-            if not os.getenv("TAVILY_API_KEY"):
-                missing.append("TAVILY_API_KEY")
-            counts.update(execution_mode="Deterministic discovery", model_requests=0)
-            event(run_id, "Discovery mode", "Deterministic sourcing. Adaptive search needs " + " and ".join(missing) + ".")
-            domains, attempted, successes = tavily_discovery(parsed)
-        counts.update(paid_search_requests=attempted, paid_search_successes=successes)
-        event(run_id, "Discover organisations", "Checking regulator directories and official source leads.")
-        relevant = [s for s in SOURCES if (parsed["scope"] == "Both" or s.scope == parsed["scope"])
-                    and (not parsed["categories"] or s.category in parsed["categories"])]
-        relevant.sort(key=lambda s: (s.domain not in domains, s.category not in {C, F, D}))
-        if parsed["scope"] == "Both" and len(relevant) > 48:
-            domestic = [s for s in relevant if s.scope == "India"][:26]
-            international = [s for s in relevant if s.scope == "Global"][:24]
-            relevant = domestic + international
-        else:
-            relevant = relevant[:55]
-        registries = [key for key in evidence.REGISTRIES if parsed["scope"] != "Global"
-                      and (not parsed["categories"] or key in parsed["categories"])]
-        known_domains = {candidate.domain for candidate in SOURCES}
-        discovered = [candidate for domain, candidate in domains.items() if candidate and domain not in known_domains][:8]
-        relevant.extend(discovered)
-        counts["dynamic_search_leads"] = len(discovered)
-        counts["candidates"] = len(relevant)
+            if model.key:
+                paid = bool(os.getenv("TAVILY_API_KEY"))
+                provider = "Tavily" if paid else "Wikimedia"
+                parsed["search_provider"] = provider
+                search_tool = tavily_discovery if paid else public_search.wikimedia
+                event(run_id, "Search provider", f"Adaptive public discovery using {provider}.")
+                state = discovery_graph.discover(run["brief"], parsed, parsed["categories"] or list(CATEGORY_TERMS),
+                                                 search_tool, lambda stage, detail: event(run_id, stage, detail),
+                                                 lambda: is_cancelled(run_id), model)
+                domains, attempted, successes = state["domains"], state["attempts"], state["successes"]
+                counts.update(model_requests=model.calls, model_tokens=model.tokens, model=model.version,
+                              execution_mode="LLM search planning" if state["history"] else "Planner unavailable")
+                if state["stopping"].startswith("Clarification required"):
+                    finish(run_id, "partial", state["stopping"], counts)
+                    return
+            else:
+                missing = []
+                if not model.key:
+                    missing.append("OPENAI_API_KEY or GEMINI_API_KEY")
+                counts.update(execution_mode="Deterministic discovery", model_requests=0)
+                event(run_id, "Discovery mode", "Deterministic sourcing. Adaptive search needs " + " and ".join(missing) + ".")
+                domains, attempted, successes = tavily_discovery(parsed)
+            counts.update(search_requests=attempted, search_successes=successes,
+                          paid_search_requests=attempted if os.getenv("TAVILY_API_KEY") else 0,
+                          paid_search_successes=successes if os.getenv("TAVILY_API_KEY") else 0)
+            event(run_id, "Discover organisations", "Checking regulator directories and official source leads.")
+            relevant = [s for s in SOURCES if (parsed["scope"] == "Both" or s.scope == parsed["scope"])
+                        and (not parsed["categories"] or s.category in parsed["categories"])]
+            relevant.sort(key=lambda s: (s.domain not in domains, s.category not in {C, F, D}))
+            if parsed["scope"] == "Both" and len(relevant) > 48:
+                domestic = [s for s in relevant if s.scope == "India"][:26]
+                international = [s for s in relevant if s.scope == "Global"][:24]
+                relevant = domestic + international
+            else:
+                relevant = relevant[:55]
+            registries = [key for key in evidence.REGISTRIES if parsed["scope"] != "Global"
+                          and (not parsed["categories"] or key in parsed["categories"])]
+            known_domains = {candidate.domain for candidate in SOURCES}
+            discovered = [candidate for domain, candidate in domains.items() if candidate and domain not in known_domains][:8]
+            relevant.extend(discovered)
+            counts["dynamic_search_leads"] = len(discovered)
+            counts["candidates"] = len(relevant)
         event(run_id, "Retrieve and verify sources", f"Checking {len(relevant)} organisation entry points and "
               f"{len(registries)} regulator directories.", counts)
-        records = []
+        records = list(saved["records"]) if saved else []
+        done = set(saved["done"]) if saved else set()
+        if not saved:
+            checkpoint(run_id, relevant, registries, done, records, counts, False)
         with evidence.client() as client, ThreadPoolExecutor(max_workers=8) as pool:
             pending = {pool.submit(evidence.verify_official, client, candidate, parsed["sectors"]): candidate.name
-                       for candidate in relevant}
+                       for candidate in relevant if candidate.name not in done}
             pending.update({pool.submit(evidence.registry_records, client, category, 10 if len(relevant) > 25 else 28): category
-                            for category in registries})
+                            for category in registries if category not in done})
             processed = 0
             for task in as_completed(pending):
                 if is_cancelled(run_id):
@@ -477,8 +503,10 @@ def run_workflow(run_id):
                     else:
                         counts["rejected"] += 1
                         counts["source_failures"][label] = failure
+                done.add(label)
                 processed += 1
                 if processed % 7 == 0:
+                    checkpoint(run_id, relevant, registries, done, records, counts, False)
                     event(run_id, "Retrieve and verify sources", f"Processed {processed}/{len(pending)} source entry points. "
                           f"{len(records)} supported records before deduplication.", counts)
             # Resolve linked regulator entrants on their own sites instead of treating registration as a mandate.
@@ -489,8 +517,9 @@ def run_workflow(run_id):
                 if (record["origin"] == "registry" and domain not in checked
                         and evidence.official_domain(record["website"]) == domain):
                     directory_leads[domain] = Candidate(record["name"], record["category"], "India", record["website"])
-            leads = list(directory_leads.values())[:10] if not is_cancelled(run_id) else []
-            counts["dynamic_registry_checks"] = len(leads)
+            leads = list(directory_leads.values())[:10] if not is_cancelled(run_id) and not (saved and saved["acquired"]) else []
+            if leads or not saved:
+                counts["dynamic_registry_checks"] = len(leads)
             for candidate, (record, failure) in zip(
                 leads, pool.map(lambda candidate: evidence.verify_official(client, candidate, parsed["sectors"]), leads), strict=True,
             ):
@@ -498,6 +527,7 @@ def run_workflow(run_id):
                     records.append(record)
                 else:
                     counts["source_failures"][f"Website for {candidate.name}"] = failure
+        checkpoint(run_id, relevant, registries, done, records, counts, not is_cancelled(run_id))
         if is_cancelled(run_id):
             finish(run_id, "cancelled", "Cancelled during source acquisition.", counts)
             return

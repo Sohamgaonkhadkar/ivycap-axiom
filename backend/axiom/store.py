@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS organisations (
   verified_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS organisations_name ON organisations(canonical_name);
+CREATE TABLE IF NOT EXISTS research_checkpoints (
+  run_id TEXT PRIMARY KEY REFERENCES runs(id), payload TEXT NOT NULL, resumes INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS claims (
   id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
   org_id TEXT NOT NULL REFERENCES organisations(id), type TEXT NOT NULL, value TEXT NOT NULL,
@@ -212,14 +215,14 @@ def connect(write=False):
 def migrate_claims(db):
     if "document_sha256" not in {row[1] for row in db.execute("PRAGMA table_info(claims)")}:
         db.execute("ALTER TABLE claims ADD COLUMN document_sha256 TEXT")
-    db.execute("PRAGMA user_version=2")
+    db.execute("PRAGMA user_version=3")
     db.commit()
 
 
 def initialise():
     if uses_blob():
         with connect(write=True) as db:
-            if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+            if db.execute("PRAGMA user_version").fetchone()[0] < 3:
                 db.executescript(SCHEMA)
                 migrate_claims(db)
             seed_workspace(db)
@@ -284,7 +287,7 @@ def ensure_blob_ready():
 def recover_interrupted_runs(*, older_than=None):
     with connect(write=True) as db:
         for row in many(db, """SELECT id FROM runs WHERE status IN ('queued','running')
-                            AND (? IS NULL OR created_at<?)""", (older_than, older_than)):
+                            AND (? IS NULL OR COALESCE((SELECT MAX(created_at) FROM run_events WHERE run_id=runs.id),created_at)<?)""", (older_than, older_than)):
             db.execute("UPDATE runs SET status='interrupted',stage='Interrupted',finished_at=? WHERE id=?",
                        (now(), row["id"]))
             db.execute("INSERT INTO run_events(run_id,stage,detail,created_at) VALUES (?,?,?,?)",

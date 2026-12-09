@@ -186,7 +186,11 @@ def new_run(body: s.Brief, background_tasks: BackgroundTasks, user=Depends(permi
         if facts != current_facts(db, body.fund_id):
             error(409, "Fund facts changed during interpretation. Review and retry.")
         run_id = research.queue(db, body.fund_id, user["id"], body.brief, parsed)
-    if store.uses_blob():
+    return dispatch_research(run_id, background_tasks)
+
+
+def dispatch_research(run_id, background_tasks):
+    if store.uses_blob() or os.getenv("VERCEL_ENV") == "preview":
         # ASGI keeps the invocation open for this task after the response body is sent.
         background_tasks.add_task(research.run_workflow, run_id)
     else:
@@ -213,8 +217,34 @@ def get_run(run_id: str, user=Depends(permit("research.read"))):
         if not run:
             error(404, "Research run was not found")
         data = run_result(run)
+        data["can_resume"] = (not run["cancel"] and run["status"] in {"failed", "interrupted"} and
+                              bool(store.one(db,"SELECT 1 FROM research_checkpoints WHERE run_id=? AND resumes<2",(run_id,))))
         data["events"] = store.many(db, "SELECT stage,detail,created_at FROM run_events WHERE run_id=? ORDER BY id", (run_id,))
         return data
+
+
+@router.post("/research/runs/{run_id}/resume", status_code=202)
+def resume_run(run_id: str, background_tasks: BackgroundTasks, user=Depends(permit("research.run"))):
+    if store.uses_blob():
+        recover_expired_runs()
+    with store.connect(write=True) as db:
+        run = store.one(db, "SELECT user_id,status,cancel FROM runs WHERE id=?", (run_id,))
+        if not run:
+            error(404, "Research run was not found")
+        if run["user_id"] != user["id"] and not access.allows(user, "research.cancel_any"):
+            error(403, "Only the run owner or a manager can resume")
+        if run["cancel"] or run["status"] not in {"interrupted", "failed"}:
+            error(409, "Only interrupted or failed acquisitions can resume")
+        if store.one(db, "SELECT 1 FROM runs WHERE status IN ('queued','running')"):
+            error(409, "A research run is already active")
+        changed = db.execute("UPDATE research_checkpoints SET resumes=resumes+1 WHERE run_id=? AND resumes<2", (run_id,))
+        if not changed.rowcount:
+            error(409, "No resumable checkpoint or recovery budget remains")
+        db.execute("UPDATE runs SET status='queued',stage='Resuming',finished_at=NULL WHERE id=?", (run_id,))
+        db.execute("INSERT INTO run_events(run_id,stage,detail,created_at) VALUES (?,?,?,?)",
+                   (run_id,"Resuming","Requested recovery from the saved acquisition checkpoint.",store.now()))
+        store.audit(db,user["id"],"research.resumed",run_id)
+    return dispatch_research(run_id, background_tasks)
 
 
 @router.post("/research/runs/{run_id}/cancel")

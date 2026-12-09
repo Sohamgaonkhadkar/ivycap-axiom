@@ -81,6 +81,12 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
             <ul>{run.data.events.map((event,index) => <li key={index}>{event.detail}</li>)}</ul></details> : null}
           <div className="form-actions">
             {canRun && (run.data.user_id === actor.id || can(actor, 'research.cancel_any')) && ['queued','running'].includes(run.data.status) && <button className="button secondary" onClick={() => void cancel()}>Cancel run</button>}
+            {canRun && run.data.can_resume && (run.data.user_id === actor.id || can(actor, 'research.cancel_any')) &&
+              <button className="button secondary" disabled={!!active || !!busy} onClick={async () => {
+                setBusy('resume')
+                try { await api('/research/runs/' + selected + '/resume','POST'); run.reload(); history.reload() }
+                catch (error) { notify(messageOf(error), true) } finally { setBusy('') }
+              }}>Resume research</button>}
             {complete && !!run.data.counts.verified && <button className="button secondary" onClick={() => navigate('/investors?run=' + run.data?.id)}>View verified results <ArrowRight size={16} /></button>}
           </div>
         </> : <Empty title={run.loading ? 'Loading run' : 'Ready for research'} detail="Progress and source verification appear here after a run starts." loading={run.loading} />}

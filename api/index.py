@@ -3,7 +3,12 @@ import os
 import re
 from urllib.parse import parse_qsl, urlencode
 
-os.environ.setdefault("AXIOM_STORAGE", "vercel")
+if os.getenv("VERCEL_ENV") == "preview":
+    # Preview checks must never mutate the production Blob snapshot.
+    os.environ["AXIOM_STORAGE"] = "sqlite"
+    os.environ["AXIOM_DATABASE"] = "/tmp/axiom-preview.sqlite"
+else:
+    os.environ.setdefault("AXIOM_STORAGE", "vercel")
 os.environ.setdefault("AXIOM_COOKIE_SECURE", "true")
 
 from backend.axiom.main import app as axiom  # noqa: E402
