@@ -1,6 +1,30 @@
 # Test report
 
-## Final verification
+## Retest on 10 December 2026 IST
+
+Implementation `8fb0cf32fc2bf04c86ba31f5fd7d0314fb85a767` was reproduced from branch checkpoint `f97364a55e0e56f2cc09d589f8bd65063b915cd1`. Three public-HTTP briefs ran through the authenticated launch route using fresh SQLite. Arcadia assessed 70 candidates, verified 55 identities and retained 245 claims. Fifty identities had a regulator listing or operating evidence. Five qualified for further diligence, including one direct prospect, three potential competing managers and one distribution channel. Across the three runs, 80 of 85 distinct cited URLs responded with HTTP success. [Run metrics](outputs/agent-evaluation/public-http-retest-metrics.json) · [Arcadia export](outputs/agent-evaluation/arcadia-http-retest.json)
+
+The new direct diligence prospect was IFC. The first-party disclosure records an India-domiciled fund, an approved limit of up to US$25 million equivalent and investment status. The press release describes IFC's investment in Trifecta Venture Debt Fund IV and the Series A and later borrower focus. The actual amount drawn, current cheque capacity, Arcadia-specific willingness and legal eligibility remain unknown. [IFC disclosure](https://disclosures.ifc.org/project-detail/SII/50841/trifecta-iv) · [IFC announcement](https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g)
+
+The separately researched shortlist has 15 diligence entries and 30 practice drafts. Recheck reached 23 of 25 evidence URLs and 12 of 15 organisational routes. The M&G evidence endpoints, Calvert contact, M&G contact and DEG office page were unavailable to this run. These are access results. [Independent shortlist](outputs/arcadia-top-15-diligence.md) · [Link recheck](outputs/agent-evaluation/independent-shortlist-link-recheck.json)
+
+### Authenticated local model retest
+
+`scripts.verify_research` signed in to the product API against fresh SQLite and ran Qwen2.5-3B-Instruct Q4_K_M via llama.cpp b6635, with four CPU threads, an 8,192-token context and a bounded 90-second request limit. The GGUF SHA-256 was `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`. The model returned Both with India and Global in the Arcadia interpretation. An evidence call completed in 53.4 seconds, exceeding the former 15-second request limit. [Local reproduction](README.md#local-open-weight-research)
+
+Arcadia completed with a partial result in 385.7 seconds of worker time. The run assessed 81 candidates, verified 69 identities and saved 296 claims. Sixty-three identities had a regulator listing or operating signal. Two Wikimedia HTTP requests succeeded. The sole new candidate, China–Pakistan Economic Corridor, failed official retrieval. The planner stopped on a repeated query or invalid category, including on the gap-planning attempt. Four candidates completed semantic review before the stage stopped. No rank or draft pair passed the live workflow. [Arcadia event stream](outputs/agent-evaluation/qwen-retest/arcadia-events.json) · [Run summary](outputs/agent-evaluation/qwen-retest/arcadia-summary.json)
+
+Research Assistant answered “What sources show 360 ONE Asset?” with two statements citing saved claims 2 and 5. The test checked quote containment, URL equality and run scope. The underlying source describes 360 ONE’s asset management services and lists its registered business address. This verifies the numbered-statement review path with the local model. [Official source](https://www.360.one/asset)
+
+Manual review identified a false `Mandate conflict` classification on IFC's announcement of a positive investment in Trifecta. Its exact quote supports historical diligence. The classification is retained in the historical experiment as a known error. Follow-up code at `ddf86d8f5c619e932aa35dc4e74eae40e3373b94` rejects this category when the quoted passage lacks explicit restriction language.
+
+### Browser and sandbox verification
+
+All 76 backend tests passed. Regression coverage includes the loopback timeout and credential boundary, dual-scope interpretation, quote and statement review, attribution of a public transaction, and rejection of unsupported conflict labels. Frontend lint and build passed on Node 24. Chromium passed all 80 desktop role and route checks and all 16 administrator routes at 390 px without page overflow. The synthetic microphone path passed with Faster Whisper and Flite. An isolated fund-to-tracker check recorded an approved sandbox delivery, reply suppression, an approved and consented synthetic meeting request and a scoped CSV export. [Workflow metrics](outputs/agent-evaluation/workflow-retest-metrics.json) · [Practice tracker CSV](outputs/agent-evaluation/outreach-tracker-retest.csv)
+
+Public Vercel health returned revision `87a8fee07604254a2f0636e808e0b2d37672535a`. The authenticated Vercel metadata for the supplied Gemini preview recorded READY and source revision `e2f72bf2740e121a71b09928d894afc0819a186f`. The preview runtime health path returned an authentication redirect. The public readiness and anonymous tracker checks were read-only. [Health](https://ivycap-axiom.vercel.app/api/health) · [Historical preview](https://vercel.com/gaonkhadkarsoham2006-5043/ivycap-axiom/7M1X94kRTd2hPVLD1gT1gShFHY2h)
+
+## Earlier final verification
 
 See the [one-page report](docs/evaluation-summary.md) for the current results and the [requirement matrix](docs/assignment-compliance.md) for scope. The previous verification entries below describe historical builds and datasets.
 

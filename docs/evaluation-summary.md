@@ -1,19 +1,19 @@
 # IvyCap Axiom · Evaluation
 
-Three briefs ran against public websites using isolated SQLite and deterministic sourcing. These measurements exercise acquisition and qualification. Model-assisted output requires a separate provider run.
+Authenticated research runs used isolated SQLite and live public sites. The public-HTTP retest and Qwen workflow are measured separately. Arcadia Venture Debt Fund I is fictional.
 
-| Brief | Candidates | Verified identities | Operating or registry evidence | Ranked for diligence | Time |
+| Public-HTTP brief | Assessed | Verified | Operating evidence | Diligence ranks | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Arcadia default | 70 | 55 | 50 | 4 | 59.1 s |
-| Domestic pensions | 12 | 10 | 10 | 0 | 18.2 s |
-| Global development finance | 7 | 3 | 3 | 0 | 7.6 s |
+| Arcadia default | 70 | 55 | 50 | 5 | 45.2 s |
+| Domestic pensions | 12 | 10 | 10 | 0 | 18.9 s |
+| Global development finance | 7 | 3 | 3 | 1 | 3.7 s |
 
-**Comparison.** The historical default run also returned 55 identities and four diligence prospects from 70 candidates. The new public-HTTP run produced 241 claims and found zero direct public-fit prospects. Across all three briefs, 80 of 85 distinct cited URLs returned HTTP success on recheck. URL reachability measures access only. No measurement establishes top-15 precision or an investor's legal eligibility.
+**Qualification.** Arcadia gained one diligence prospect over the four-prospect baseline. IFC's first-party disclosures support a past Trifecta Venture Debt Fund IV investment and a published limit of US$25 million. Current capacity, eligibility and willingness remain unknown. Across the public-HTTP runs, 80/85 cited URLs responded successfully. The independently sourced 15-prospect list had 23/25 reachable evidence URLs and 12/15 reachable contact routes.
 
-**New discovery.** A separate human-selected query for Nordic Investment Bank used MediaWiki and Wikidata and led to first-party identity evidence. Its domain was absent from the seed catalogue. This measures the public search tool independently of model query planning.
+**Live Qwen.** Arcadia retained India-and-global scope, verified 69/81 identities and recorded 63 operating signals. The single new search lead failed retrieval. Research Assistant returned two checked citations to 360 ONE Asset's official site. The strict mandate screen produced zero ranks and zero reviewed draft pairs. A false conflict on a positive IFC deal quote led to an explicit-restriction guard.
 
-**Integration.** All 80 combinations of five roles and 16 routes passed in Chromium. A synthetic browser microphone exercise covered local transcription, interruption, permission denial, session reload and transcript export. A separate fund-to-tracker exercise confirmed versioned approval, sandbox delivery, reply suppression and a consented synthetic meeting request.
+**Workflow.** 76 backend tests, frontend lint/build, 80 desktop role and route checks and all 16 pages at 390 px passed. The synthetic microphone test covered offline transcription, interruption, reload, permission denial and transcript export. The isolated tracker run verified approval and execution separation, reply suppression and a consented meeting proposal.
 
-**Evidence limits.** Offline model fixtures check control flow, citation integrity and validation. They supply no estimate of live generation accuracy or participant experience. The separately researched top-15 list and historical transcripts are not agent outputs. Two genuine practice calls and the candidate's recording remain outstanding.
+**Three limits.** The automatic shortlist remains below 15. Public access failures and incomplete evidence limit current mandate and cheque verification. Voice quality needs two genuine practice calls. The candidate also owns the demo recording.
 
-[Measured public runs and tracker export](../outputs/agent-evaluation/) · [Verification details](../TEST_REPORT.md)
+[Measured runs and tracker export](../outputs/agent-evaluation/) · [Detailed verification](../TEST_REPORT.md)

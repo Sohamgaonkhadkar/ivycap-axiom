@@ -276,7 +276,7 @@ The script signs in and launches each brief through the product API. It saves th
 
 ## Testing and evaluation
 
-The historical Arcadia export assessed 80 candidates, verified 66 identities and retained 15 exploratory ranks. The revised repeat run assessed 70 candidates and verified 55 identities, with 50 showing a first-party operating signal or a regulator listing. Four met the public-evidence prospecting threshold and required manager conflict review. Verification did not establish a direct allocator eligible for Arcadia or a ₹25 crore commitment.
+The public-HTTP Arcadia retest assessed 70 candidates and verified 55 identities. Fifty had a first-party operating signal or regulator listing. Five met the diligence threshold, up from four before targeted first-party retrieval. IFC's historical investment evidence supports an initial mandate review. Current Arcadia eligibility and commitment remain open. [Retest export](outputs/agent-evaluation/arcadia-http-retest.json) · [Independent 15-prospect diligence list](outputs/arcadia-top-15-diligence.md)
 
 A local 181.7-second synthetic practice run passed 12 labelled dialogue checks and four extraction checks. The local browser test used Chromium’s virtual microphone and the offline speech model. It exercised interruption, review before submission, reopening a session, a simulated microphone denial and transcript export. The latest suite covers permissions, versioned approvals, sandbox delivery, follow-up cancellation and durable workspace state.
 

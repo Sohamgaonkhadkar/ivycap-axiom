@@ -4,11 +4,13 @@ A sourcing brief becomes a supervised investor research run for a fictional fund
 
 | Decision | Implementation |
 | --- | --- |
-| Interpret and plan | Pydantic validates structured model output. LangGraph alternates planning and public search until coverage, repetition, cancellation or budget ends the loop. Tavily and Wikimedia are selectable acquisition paths. |
-| Retrieve and verify | HTTPX retrieves bounded public sources. HTML and text PDFs produce attributable excerpts, content hashes and PDF page links. The verifier checks quoted text against the retrieved passage and independently reviews the proposed classification. |
+| Interpret and plan | Pydantic validates the brief and preserves explicit India-and-global scope. LangGraph alternates model planning and public search, with a reserved search for evidence gaps. Wikimedia or Tavily supplies public leads. |
+| Retrieve and verify | HTTPX fetches bounded HTML and text PDFs. SQLite retains excerpts, hashes and PDF page links. First-party transaction pages supplement discovery. A second model pass reviews exact quotes and proposed classifications. |
 | Qualify and rank | Server rules apply exclusions and six configurable scoring weights. Missing evidence remains visible. Historical LP commitments can support experience. Current cheque capacity and legal eligibility require separate evidence. |
-| Prepare outreach | A model drafts an initial email and follow-up with a source-backed rationale. A critic and deterministic checks can request revision. Approved actions are bound to their version and destination. Suppression is checked again before sandbox delivery. |
-| Answer and converse | The Research Assistant retrieves claims within the authorised fund scope, verifies citation IDs and quotations, and displays sources. New practice sessions can disclose an optional external text model. Consent, transcript versions and fund answers stay under server control. |
+| Prepare outreach | A model drafts and critiques an evidence-linked pair. Deterministic checks protect the approved facts. Approval binds to the draft version and destination. Execution rechecks suppression and writes only to the sandbox. |
+| Answer and converse | Research Assistant expands terms and synthesises from retrieved fund claims. It checks claim IDs and quotes, then reviews explicitly numbered statements. Browser voice discloses AI and records consent before interpreting each eligible turn. |
 | Persist and recover | SQLite holds acquisition checkpoints, events, claims, rankings, actions and relationships. Production uses ETag-conditional private Blob snapshots. Checkpoint recovery skips completed checks. Preview uses disposable per-instance storage. |
 
-The frontend shows backend events and provider modes. A missing credential selects an explicit local path. Model-assisted qualification, outreach and voice quality require separate live evaluation. Browser practice does not place external calls.
+**Model and cost.** The CPU retest uses Qwen2.5-3B-Instruct Q4_K_M through llama.cpp with bounded inference. Hosted Gemini and OpenAI are optional. The local model, Wikimedia, sandbox emails and browser practice incur ₹0 in provider fees per worked prospect. Compute and reviewer time were unmeasured. The exercise made zero real investor contacts.
+
+The split keeps judgement in the model and eligibility, permissions, financial rules and side effects in auditable code. React shows persisted decisions and source links for review.

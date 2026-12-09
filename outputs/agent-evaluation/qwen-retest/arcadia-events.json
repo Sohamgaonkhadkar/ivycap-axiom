@@ -1,0 +1,235 @@
+{
+  "id": "bf9462d04aff1e92a4",
+  "fund_id": "arcadia",
+  "user_id": "admin",
+  "brief": "Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.",
+  "parsed": {
+    "scope": "Both",
+    "categories": [
+      "Bank",
+      "Insurer",
+      "Private credit manager",
+      "Development finance",
+      "Fund of funds",
+      "NBFC",
+      "Family office",
+      "Pension investor",
+      "Wealth channel",
+      "Corporate treasury",
+      "Alternatives manager"
+    ],
+    "minimum_crore": 25.0,
+    "sectors": [],
+    "exclusions": [],
+    "target": 30,
+    "queries": [
+      "India and global Bank institutional investment mandate ",
+      "India and global Insurer institutional investment mandate ",
+      "India and global Private credit manager institutional investment mandate ",
+      "India and global Development finance institutional investment mandate ",
+      "India and global Fund of funds institutional investment mandate ",
+      "India and global NBFC institutional investment mandate ",
+      "India and global Family office institutional investment mandate ",
+      "India and global Pension investor institutional investment mandate "
+    ],
+    "geographies": [
+      "India",
+      "Global"
+    ],
+    "asset_classes": [
+      "Venture debt"
+    ],
+    "mandate": "Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.",
+    "evidence_requirements": [
+      "Commitment letter",
+      "Financial statements",
+      "Investor profile",
+      "Past investment performance",
+      "Due diligence report",
+      "Legal documentation",
+      "Regulatory approvals",
+      "Board approval"
+    ],
+    "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+  },
+  "status": "partial",
+  "stage": "Complete · partial result",
+  "target": 30,
+  "counts": {
+    "candidates": 81,
+    "verified": 69,
+    "ranked": 0,
+    "claims": 296,
+    "sources": 96,
+    "rejected": 12,
+    "duplicates": 3,
+    "possible_duplicates": 0,
+    "blocked": 0,
+    "source_failures": {
+      "Edelweiss Alternatives": "unavailable",
+      "Kotak Alternate Asset Managers": "unavailable",
+      "InCred Alternative Investments": "unavailable",
+      "BlackSoil": "unavailable",
+      "Neo Asset Management": "unavailable",
+      "Stride Ventures": "unavailable",
+      "Proparco": "unavailable",
+      "DEG": "unavailable",
+      "Ares Management": "unavailable",
+      "NABARD": "unavailable",
+      "StepStone Group": "unavailable",
+      "China–Pakistan Economic Corridor": "unavailable",
+      "Website for Acko General Insurance Limited": "identity not supported",
+      "Website for Axis Pension Fund Management Limited": "identity not supported",
+      "Website for ( ) Bajaj General Insurance Limited (formerly knowns as Bajaj Allianz General Insurance Company Limited)": "identity not supported",
+      "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+      "Website for Generali Central Insurance Company Limited": "unavailable",
+      "Website for Go Digit General Insurance Limited": "identity not supported",
+      "Website for HDFC ERGO General Insurance Company Limited": "unavailable"
+    },
+    "planner_queries": [
+      "Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund"
+    ],
+    "model_requests": 3,
+    "model_tokens": 2390,
+    "model": "qwen2.5-3b-instruct-q4_k_m",
+    "execution_mode": "LLM search planning",
+    "search_requests": 2,
+    "search_successes": 2,
+    "paid_search_requests": 0,
+    "paid_search_successes": 0,
+    "dynamic_search_leads": 1,
+    "search_leads": [
+      {
+        "name": "China–Pakistan Economic Corridor",
+        "category": "Bank",
+        "scope": "Both",
+        "url": "https://cpec.gov.pk",
+        "aliases": [],
+        "evidence_urls": []
+      }
+    ],
+    "dynamic_registry_checks": 10,
+    "gap_search_done": true,
+    "semantic_review_records": 4,
+    "verification_model_requests": 8,
+    "verification_model_tokens": 7836,
+    "draft_model_requests": 0,
+    "draft_model_tokens": 0,
+    "reviewed_draft_pairs": 0,
+    "ambiguous_shared_domains": 0,
+    "qualified_direct_public_fit": 0,
+    "operating_evidence": 63,
+    "elapsed_seconds": 385.7
+  },
+  "created_at": "2026-12-09T20:41:00+00:00",
+  "finished_at": "2026-12-09T20:47:26+00:00",
+  "cancel": 0,
+  "can_resume": false,
+  "events": [
+    {
+      "stage": "Understand brief",
+      "detail": "Both scope. INR 25 crore target commitment.",
+      "created_at": "2026-12-09T20:41:00+00:00"
+    },
+    {
+      "stage": "Search provider",
+      "detail": "Adaptive public discovery using Wikimedia.",
+      "created_at": "2026-12-09T20:41:00+00:00"
+    },
+    {
+      "stage": "Search public sources",
+      "detail": "Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund · Evidence sought: Find private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners that have committed at least INR 25 crore to Indian venture debt fund",
+      "created_at": "2026-12-09T20:41:32+00:00"
+    },
+    {
+      "stage": "Review discovery",
+      "detail": "1 result domains; 1 candidate leads across searches.",
+      "created_at": "2026-12-09T20:41:43+00:00"
+    },
+    {
+      "stage": "Discovery graph",
+      "detail": "Planner repeated a query or returned an unsupported category. Model qwen2.5-3b-instruct-q4_k_m, 2 requests, 1384 reported tokens.",
+      "created_at": "2026-12-09T20:41:50+00:00"
+    },
+    {
+      "stage": "Discover organisations",
+      "detail": "Checking regulator directories and official source leads.",
+      "created_at": "2026-12-09T20:41:50+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Checking 51 organisation entry points and 3 regulator directories.",
+      "created_at": "2026-12-09T20:41:50+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 7/54 source entry points. 5 supported records before deduplication.",
+      "created_at": "2026-12-09T20:41:58+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 14/54 source entry points. 8 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:03+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 21/54 source entry points. 15 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:06+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 28/54 source entry points. 22 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:09+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 35/54 source entry points. 26 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:11+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 42/54 source entry points. 31 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:15+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Processed 49/54 source entry points. 56 supported records before deduplication.",
+      "created_at": "2026-12-09T20:42:21+00:00"
+    },
+    {
+      "stage": "Investigate evidence gaps",
+      "detail": "Targeted search after 72 retrieved records. Missing criteria: {'Evidence for the requested geographic and investment mandate': 72, 'Published investment experience': 58, 'Investor category and scope': 17, 'Operating-status evidence': 9}.",
+      "created_at": "2026-12-09T20:42:35+00:00"
+    },
+    {
+      "stage": "Discovery graph",
+      "detail": "Planner repeated a query or returned an unsupported category. Model qwen2.5-3b-instruct-q4_k_m, 1 requests, 1006 reported tokens.",
+      "created_at": "2026-12-09T20:42:55+00:00"
+    },
+    {
+      "stage": "Verify claims",
+      "detail": "Stopped semantic review: Model timeout, connection failure or invalid structured response. Retaining extractive evidence.",
+      "created_at": "2026-12-09T20:47:26+00:00"
+    },
+    {
+      "stage": "Verify claims",
+      "detail": "Reviewed public passages for 4 candidate records.",
+      "created_at": "2026-12-09T20:47:26+00:00"
+    },
+    {
+      "stage": "Deduplicate and rank",
+      "detail": "72 supported records ready for relevance and eligibility review.",
+      "created_at": "2026-12-09T20:47:26+00:00"
+    },
+    {
+      "stage": "Generate outreach",
+      "detail": "Writing a first email and follow-up for each ranked prospect.",
+      "created_at": "2026-12-09T20:47:26+00:00"
+    },
+    {
+      "stage": "Complete · partial result",
+      "detail": "Verified 69 organisations against a target of 30; ranked 0.",
+      "created_at": "2026-12-09T20:47:26+00:00"
+    }
+  ]
+}

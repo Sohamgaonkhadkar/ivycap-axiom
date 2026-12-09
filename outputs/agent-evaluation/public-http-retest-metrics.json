@@ -1,0 +1,358 @@
+{
+  "measured_at_utc": "2026-12-09T20:41:07.813074+00:00",
+  "provider": "Public HTTP and regulator sources, no paid requests",
+  "runs": {
+    "arcadia": {
+      "status": "partial",
+      "brief": "Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.",
+      "interpretation": {
+        "scope": "Both",
+        "categories": [
+          "Bank",
+          "Insurer",
+          "Private credit manager",
+          "Development finance",
+          "Fund of funds",
+          "NBFC",
+          "Family office",
+          "Pension investor",
+          "Wealth channel"
+        ],
+        "minimum_crore": 25.0,
+        "sectors": [],
+        "exclusions": [],
+        "target": 30,
+        "queries": [
+          "India and global Bank institutional investment mandate ",
+          "India and global Insurer institutional investment mandate ",
+          "India and global Private credit manager institutional investment mandate ",
+          "India and global Development finance institutional investment mandate ",
+          "India and global Fund of funds institutional investment mandate ",
+          "India and global NBFC institutional investment mandate ",
+          "India and global Family office institutional investment mandate ",
+          "India and global Pension investor institutional investment mandate "
+        ],
+        "interpretation_mode": "Rule-based · no model configured"
+      },
+      "counts": {
+        "candidates": 70,
+        "verified": 55,
+        "ranked": 5,
+        "claims": 245,
+        "sources": 83,
+        "rejected": 15,
+        "duplicates": 1,
+        "possible_duplicates": 0,
+        "blocked": 0,
+        "source_failures": {
+          "BlackSoil": "unavailable",
+          "Edelweiss Alternatives": "unavailable",
+          "Kotak Alternate Asset Managers": "unavailable",
+          "InCred Alternative Investments": "unavailable",
+          "Neo Asset Management": "unavailable",
+          "NABARD": "unavailable",
+          "ASK Private Wealth": "unavailable",
+          "Stride Ventures": "unavailable",
+          "Tata Capital": "unavailable",
+          "Nuvama Wealth": "unavailable",
+          "Proparco": "unavailable",
+          "Ares Management": "unavailable",
+          "DEG": "unavailable",
+          "StepStone Group": "unavailable",
+          "CPP Investments": "unavailable",
+          "Insurer": "No directory rows available",
+          "Website for Axis Pension Fund Management Limited": "identity not supported",
+          "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+          "Website for HDFC Pension Management Co. Ltd": "identity not supported",
+          "Website for ICICI Pension Fund Management Limited": "unavailable",
+          "Website for Kotak Mahindra Pension Fund Ltd": "unavailable",
+          "Website for LIC Pension Fund Ltd": "unavailable",
+          "Website for Aditya Birla Sun Life Pension Management Ltd": "identity not supported",
+          "Website for SBI Pension Funds (P) Ltd": "unavailable",
+          "Website for UTI Pension Fund Limited": "identity not supported"
+        },
+        "execution_mode": "Deterministic discovery",
+        "model_requests": 0,
+        "search_requests": 0,
+        "search_successes": 0,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 0,
+        "dynamic_registry_checks": 10,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 1,
+        "operating_evidence": 50,
+        "elapsed_seconds": 45.2
+      },
+      "draft_checks": [
+        {
+          "organisation": "Alteria Capital",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "Alteria Capital",
+          "action": "initial",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "Anicut Capital",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "Anicut Capital",
+          "action": "initial",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "IFC",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "IFC",
+          "action": "initial",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "InnoVen Capital",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "InnoVen Capital",
+          "action": "initial",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "Waterfield Advisors",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "Waterfield Advisors",
+          "action": "initial",
+          "guardrail": "pass"
+        }
+      ],
+      "new_leads": []
+    },
+    "domestic-pension": {
+      "status": "partial",
+      "brief": "Find only Indian pension investors that can consider INR 25 crore.",
+      "interpretation": {
+        "scope": "India",
+        "categories": [
+          "Pension investor"
+        ],
+        "minimum_crore": 25.0,
+        "sectors": [],
+        "exclusions": [
+          "HDFC Pension Management Co. Ltd.",
+          "sbipensionfunds.com"
+        ],
+        "target": 10,
+        "queries": [
+          "India Pension investor institutional investment mandate "
+        ],
+        "interpretation_mode": "Rule-based · no model configured"
+      },
+      "counts": {
+        "candidates": 12,
+        "verified": 10,
+        "ranked": 0,
+        "claims": 40,
+        "sources": 5,
+        "rejected": 1,
+        "duplicates": 2,
+        "possible_duplicates": 0,
+        "blocked": 1,
+        "source_failures": {
+          "Employees' Provident Fund Organisation": "unavailable",
+          "Website for Axis Pension Fund Management Limited": "identity not supported",
+          "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+          "Website for HDFC Pension Management Co. Ltd": "identity not supported",
+          "Website for ICICI Pension Fund Management Limited": "unavailable",
+          "Website for Kotak Mahindra Pension Fund Ltd": "unavailable",
+          "Website for LIC Pension Fund Ltd": "unavailable",
+          "Website for Aditya Birla Sun Life Pension Management Ltd": "identity not supported",
+          "Website for SBI Pension Funds (P) Ltd": "unavailable"
+        },
+        "execution_mode": "Deterministic discovery",
+        "model_requests": 0,
+        "search_requests": 0,
+        "search_successes": 0,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 0,
+        "dynamic_registry_checks": 10,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 0,
+        "operating_evidence": 10,
+        "elapsed_seconds": 18.9
+      },
+      "draft_checks": [],
+      "new_leads": []
+    },
+    "global-dfi": {
+      "status": "partial",
+      "brief": "Find international development finance institutions with healthcare or climate investment experience.",
+      "interpretation": {
+        "scope": "Global",
+        "categories": [
+          "Development finance"
+        ],
+        "minimum_crore": 25,
+        "sectors": [
+          "climate",
+          "healthcare"
+        ],
+        "exclusions": [
+          "British International Investment",
+          "adb.org"
+        ],
+        "target": 8,
+        "queries": [
+          "Global Development finance institutional investment mandate "
+        ],
+        "interpretation_mode": "Rule-based · no model configured"
+      },
+      "counts": {
+        "candidates": 7,
+        "verified": 3,
+        "ranked": 1,
+        "claims": 17,
+        "sources": 8,
+        "rejected": 2,
+        "duplicates": 0,
+        "possible_duplicates": 0,
+        "blocked": 2,
+        "source_failures": {
+          "DEG": "unavailable",
+          "Proparco": "unavailable"
+        },
+        "execution_mode": "Deterministic discovery",
+        "model_requests": 0,
+        "search_requests": 0,
+        "search_successes": 0,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 0,
+        "dynamic_registry_checks": 0,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 1,
+        "operating_evidence": 3,
+        "elapsed_seconds": 3.7
+      },
+      "draft_checks": [
+        {
+          "organisation": "IFC",
+          "action": "follow_up",
+          "guardrail": "pass"
+        },
+        {
+          "organisation": "IFC",
+          "action": "initial",
+          "guardrail": "pass"
+        }
+      ],
+      "new_leads": []
+    }
+  },
+  "source_link_status": {
+    "https://alphaalternatives.in": 200,
+    "https://alphaalternatives.in/contact-us/": 200,
+    "https://alteriacapital.com": 200,
+    "https://alteriacapital.com/contact/": 200,
+    "https://catamaran.in/": 200,
+    "https://catamaran.in/about-us/": 200,
+    "https://ir.apollo.com/": 200,
+    "https://ninetyone.com/en/international/": 200,
+    "https://ninetyone.com/en/international/funds-strategies": 200,
+    "https://ninetyone.com/en/international/investor-relations": 200,
+    "https://pension.ppfas.com": 200,
+    "https://pension.ppfas.com/contact/": 200,
+    "https://tatapensionfund.com/": 200,
+    "https://tatapensionfund.com/contact-us": 200,
+    "https://waterfieldadvisors.com": 200,
+    "https://waterfieldadvisors.com/about/overview": 200,
+    "https://waterfieldadvisors.com/contact": 200,
+    "https://www.adb.org/what-we-do/private-sector-financing": 200,
+    "https://www.adb.org/work-with-us": 200,
+    "https://www.anandrathiwealth.in": 200,
+    "https://www.anicutcapital.com": 200,
+    "https://www.anicutcapital.com/about-us/": 200,
+    "https://www.anicutcapital.com/contact/": 200,
+    "https://www.apollo.com/insights-news/insights/2026/11/convergence-reimagining-mult-asset-credit-allocations-in-a-converging-market": 200,
+    "https://www.apollo.com/insights-news/insights/podcast/the-allocation/2026/11/2026-the-year-credit-markets-rewired": 200,
+    "https://www.apollo.com/strategies/asset-management/credit": 200,
+    "https://www.avendus.com/": 200,
+    "https://www.avendus.com/about": 200,
+    "https://www.avendus.com/about/contact-us": 200,
+    "https://www.bajajfinserv.in": 200,
+    "https://www.bii.co.uk/en/": 200,
+    "https://www.bii.co.uk/en/contact/": 200,
+    "https://www.blackstone.com/jp/credit-and-insurance-bxci/": 200,
+    "https://www.blueowl.com": 200,
+    "https://www.blueowl.com/about-us": 200,
+    "https://www.blueowl.com/contact": 200,
+    "https://www.brookfield.com/about-us/capabilities/credit": 200,
+    "https://www.brookfield.com/contact-us": 200,
+    "https://www.carlyle.com/": 200,
+    "https://www.dfc.gov": 200,
+    "https://www.dfc.gov/who-we-are/contact": 200,
+    "https://www.fmo.nl": 200,
+    "https://www.fmo.nl/contact": 200,
+    "https://www.fmo.nl/world-map": 200,
+    "https://www.hamiltonlane.com": 200,
+    "https://www.hamiltonlane.com/en-us/about": 200,
+    "https://www.icgam.com": 403,
+    "https://www.icgam.com/contact/": 403,
+    "https://www.icgam.com/who-we-are/": 403,
+    "https://www.ifc.org/en/about/funding-and-investor-relations": 200,
+    "https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g": 200,
+    "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions": 200,
+    "https://www.iifcl.in": 200,
+    "https://www.innovencapital.com": 200,
+    "https://www.innovencapital.com/Contactus_in?lang=in": 200,
+    "https://www.kkr.com/contact": 200,
+    "https://www.kkr.com/invest/credit": 200,
+    "https://www.kkr.com/locations": 200,
+    "https://www.macquarie.com/in/en.html": 200,
+    "https://www.macquarie.com/in/en/careers/contact-our-team.html": 200,
+    "https://www.mandg.com/": 200,
+    "https://www.mandg.com/existing/care-and-support/contact-us": 200,
+    "https://www.niifindia.in/": 200,
+    "https://www.niifindia.in/get-in-touch/": 200,
+    "https://www.northernarc.com": 200,
+    "https://www.northernarc.com/investmentmanagers": 200,
+    "https://www.oaktreecapital.com/contact-us": 200,
+    "https://www.oaktreecapital.com/strategies/credit": 200,
+    "https://www.partnersgroup.com/": 403,
+    "https://www.partnersgroup.com/en/shareholders/contact-us": 403,
+    "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds": 200,
+    "https://www.pimco.com/gbl/en": 200,
+    "https://www.pimco.com/gbl/en/about-us": 200,
+    "https://www.pimco.com/gbl/en/about-us/contact-us": 200,
+    "https://www.pimco.com/gbl/en/insights/charting-the-year-ahead-investment-ideas-for-2027": 200,
+    "https://www.premjiinvest.com": 200,
+    "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657": 200,
+    "https://www.sidbi.in/blog/startup-institutional-investment-sidbi-fund-of-funds": 200,
+    "https://www.sidbi.in/en/": 200,
+    "https://www.sidbi.in/en/contact-us": 200,
+    "https://www.trifectacapital.in": 200,
+    "https://www.trifectacapital.in/contact-us": 200,
+    "https://www.vivritiamc.com/": 200,
+    "https://www.vivritiamc.com/about": 200,
+    "https://www.vivritiamc.com/contact": 200
+  },
+  "arcadia_reference": {
+    "reference_provenance": "Six previously reviewed historical roles. Direct prospect means diligence only.",
+    "reference_size": 6,
+    "reference_present": 6,
+    "role_matches": 6,
+    "claims_total": 245,
+    "claims_with_excerpt_and_url": 245
+  }
+}
