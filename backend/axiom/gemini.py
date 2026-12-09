@@ -7,7 +7,7 @@ import httpx
 
 
 log = logging.getLogger(__name__)
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.5-flash-lite"
 QUESTIONS = {
     "strategy": "What is the strategy?",
     "duration": "What is the loan duration?",
