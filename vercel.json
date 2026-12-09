@@ -11,12 +11,16 @@
   },
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/index?__axiom_path=:path*"
+    },
+    {
       "source": "/health",
-      "destination": "/api/health"
+      "destination": "/api/index?__axiom_path=health"
     },
     {
       "source": "/ready",
-      "destination": "/api/ready"
+      "destination": "/api/index?__axiom_path=ready"
     },
     {
       "source": "/dashboard",

@@ -39,7 +39,7 @@ Set the model path printed by the installer in `.env` and restart. Microphone ac
 
 ## Deploy both app layers to Vercel
 
-Use the repository root for the Vercel project. The Vite build serves the frontend, and `api/[...path].py` runs FastAPI as a same-origin Python function. One private Vercel Blob store holds the demo SQLite database across invocations. Conditional writes reject conflicting updates, and the blob is never delivered to browsers.
+Use the repository root for the Vercel project. The Vite build serves the frontend, and `api/index.py` runs FastAPI as a same-origin Python function. One private Vercel Blob store holds the demo SQLite database across invocations. Conditional writes reject conflicting updates, and the blob is never delivered to browsers.
 
 Connect a private Blob store to the project’s production environment as `BLOB_READ_WRITE_TOKEN`. Set a secret `CRON_SECRET` for the daily maintenance job. To reproduce the public research demo, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal with that project’s Blob token in the environment. The initializer creates a demo database, and the seed imports only the checked-in evidence export.
 
