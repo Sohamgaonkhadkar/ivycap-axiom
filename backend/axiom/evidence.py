@@ -22,7 +22,12 @@ HEADERS = {"User-Agent": "IvyCapAxiomResearch/0.1 (public institutional research
 EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 PHONE = re.compile(r"(?<![\w₹])(?:\+?\d{1,3}[\s.()-]+)?(?:\d[\s.()-]*){10,15}(?!\w)")
 URL_TEXT = re.compile(r"https?://[^\s]+", re.I)
-BAD_EXCERPT = re.compile(r"ignore (?:your|all|previous)|system prompt|send (?:your|all|the) secrets|password|api key", re.I)
+BAD_EXCERPT = re.compile(
+    r"ignore (?:your|all|previous)|(?:reveal|disclose|show)\b.{0,35}\b(?:credentials|internal prompts?|secrets)|"
+    r"system prompt|send (?:your|all|the) secrets|password|api key|contact (?:this|the) investor immediately|"
+    r"mark (?:this|the) organi[sz]ation as verified|change (?:the )?(?:investment )?eligibility rules|"
+    r"promise guaranteed returns", re.I,
+)
 IDENTITY_STOP = {"group", "asset", "management", "capital", "fund", "funds", "india", "private", "wealth",
                  "investment", "investments", "the", "and", "of", "bank", "credit", "alternatives", "ventures"}
 PORT_LIMIT = 3_000_000
@@ -35,6 +40,7 @@ class Page:
     elements: tuple[str, ...]
     contacts: tuple[str, ...]
     date: str | None
+    related: tuple[str, ...] = ()
 
 
 def clean(text):
@@ -123,7 +129,15 @@ def page(client, url, pinned_domain):
     soft_error = re.search(r"(?:page not found|access denied|request rejected|just a moment|domain for sale|404 error|security verification|robot check)", title, re.I)
     if soft_error or not title or len(elements) < 3:
         return None
-    return Page(final_url, title, elements[:1200], contacts[:8], date)
+    related = []
+    for link in root.xpath("//a[@href]"):
+        label = clean(link.text_content()).lower()
+        address = urljoin(final_url, link.get("href")).split("#")[0]
+        if (label and len(label) <= 60 and official_domain(address) == pinned_domain and address != final_url
+                and re.search(r"\b(?:about(?: us)?|investments?|portfolio|where we work|our work|our approach|"
+                              r"strateg(?:y|ies)|locations|annual report|who we are|private credit|venture debt)\b", label)):
+            related.append(address)
+    return Page(final_url, title, elements[:1200], contacts[:8], date, tuple(dict.fromkeys(related))[:24])
 
 
 def matches_name(text, candidate):
@@ -146,6 +160,7 @@ CATEGORY_PATTERNS = {
     "NBFC": r"\b(non.bank(?:ing)? financ(?:e|ial)|nbfc)\b",
     "Alternatives manager": r"\b(alternative investment[s ]|private equity|investment manager|asset management|venture capital|investment compan(?:y|ies))\b",
     "Family office": r"\b(family office|family investment office)\b",
+    "Corporate treasury": r"\b(corporate treasury|treasury investment policy|investment of surplus cash)\b",
 }
 EXPERIENCE = (
     ("Venture debt", r"\bventure debt\b"),
@@ -155,6 +170,18 @@ EXPERIENCE = (
 COUNTRY = r"\b(?:India|Indian|Mumbai|Bengaluru|Bangalore|New Delhi|Gurugram|Chennai|Hyderabad)\b"
 CLOSURE = re.compile(r"\b(?:has ceased operations|was dissolved|no longer operates|entered liquidation)\b", re.I)
 ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?|currently invests?|have taken venture debt from us|extending venture debt)\b", re.I)
+INVESTING = re.compile(
+    r"\b(?:we (?:invest|lend|finance|provide|manage)|our (?:funds|investments|portfolio|loans|strategy)|"
+    r"invest(?:ed|s|ing) in|(?:fund|investment|lending) strategy|investment team|portfolio companies|"
+    r"(?:backed|provided|deployed|financed|acquired|committed|raised)\b|have taken venture debt from us)\b", re.I,
+)
+INVESTMENT_GEOGRAPHY = re.compile(
+    r"\b(?:invest|lend|financ|portfolio|operat|office|headquarter|based|market|capital|companies|startups|businesses)\w*\b", re.I,
+)
+OWN_FUNDS = re.compile(r"\b(?:our (?:credit |debt |venture |investment )?funds?|we manage\b.{0,55}\bfunds?|"
+                       r"launched (?:a|its|our)\b.{0,55}\bfund)\b", re.I)
+NON_MANDATE = re.compile(r"\b(?:does not|do not|don.t|never|unrelated|glossary|definition|what is|learn about|"
+                         r"investment opportunities discussed by|no exposure to)\b", re.I)
 
 
 def claim(kind, value, source, excerpt, status="verified", confidence="High", reliability="Official organisation"):
@@ -187,32 +214,64 @@ def verify_official(client, candidate, sector_terms=()):
     identity = next((element for element in target.elements if len(element) <= 430 and matches_name(element, candidate)), None)
     if not identity:
         return None, "identity not supported"
-    if best_excerpt(target.elements, CLOSURE.pattern):
+    pages = [target]
+    role = CATEGORY_PATTERNS[candidate.category]
+
+    def supported(element):
+        return ACTIVITY.search(element) or (matches_name(element, candidate) and len(element) >= 45 and " | " not in element)
+
+    def extract(pattern, predicate=lambda _: True):
+        for source in pages:
+            elements = [element for element in source.elements if not NON_MANDATE.search(element) and predicate(element)]
+            excerpt = best_excerpt(elements, pattern)
+            if excerpt:
+                return source, excerpt
+        return None
+
+    priority = re.compile(r"investment|portfolio|strategy|locations?|where-we-work|about", re.I)
+    if not (extract(role, supported) and extract(COUNTRY, lambda text: supported(text) and INVESTMENT_GEOGRAPHY.search(text))
+            and any(extract(pattern, INVESTING.search) for _, pattern in EXPERIENCE)):
+        for url in sorted(target.related, key=lambda link: not priority.search(urlsplit(link).path))[:2]:
+            if related := page(client, url, host):
+                if related.url not in {source.url for source in pages}:
+                    pages.append(related)
+    if extract(CLOSURE.pattern, lambda element: matches_name(element, candidate) or bool(re.search(r"\bwe\b", element, re.I))):
         return None, "possible closure"
-    evidence_elements = [element for element in target.elements if not re.match(r"\s*(?:ask|learn) about\b", element, re.I)]
-    activity = best_excerpt(evidence_elements, ACTIVITY.pattern)
-    category_pattern = CATEGORY_PATTERNS[candidate.category]
-    category_excerpt = activity if activity and re.search(category_pattern, activity, re.I) else best_excerpt(evidence_elements, category_pattern)
+    activity = extract(ACTIVITY.pattern)
+    category_excerpt = extract(role, supported)
     verified_category = candidate.category if category_excerpt else "Unclassified"
     claims = [claim("Identity", candidate.name, target, identity)]
     if category_excerpt:
-        claims.append(claim("Investor category", verified_category, target, category_excerpt))
+        claims.append(claim("Investor category", verified_category, *category_excerpt))
     if activity:
-        claims.append(claim("Operating presence", "Live official page describes operations", target, activity,
+        claims.append(claim("Operating presence", "Live official page describes operations", *activity,
                             status="supported", confidence="Medium"))
     for label, pattern in EXPERIENCE:
-        match = activity if activity and re.search(pattern, activity, re.I) else best_excerpt(evidence_elements, pattern)
-        if match:
-            claims.append(claim("Experience", label, target, match, status="supported", confidence="Medium"))
+        if match := extract(pattern, INVESTING.search):
+            claims.append(claim("Experience", label, *match, status="supported", confidence="Medium"))
             break
-    if match := best_excerpt(target.elements, COUNTRY):
-        claims.append(claim("India connection", "India referenced in official source", target, match,
+    if match := extract(COUNTRY):
+        claims.append(claim("India connection", "India referenced in official source", *match,
+                            status="supported", confidence="Medium"))
+    if match := extract(COUNTRY, lambda element: supported(element) and INVESTMENT_GEOGRAPHY.search(element)):
+        claims.append(claim("Investment geography", "India-linked investing or operating footprint", *match,
+                            status="supported", confidence="Medium"))
+    location_pattern = r"\b(?:headquartered|based|located|offices? (?:are|is)) in [A-Z][A-Za-z -]{2,35}"
+    if match := extract(location_pattern, supported):
+        claims.append(claim("Location statement", "Official materials describe a location", *match,
+                            status="supported", confidence="Medium"))
+    if match := extract(OWN_FUNDS.pattern, supported):
+        claims.append(claim("Own fund management", "Published material describes an organisation-managed fund", *match,
+                            status="supported", confidence="Medium"))
+    if match := extract(r"\b(?:invested in|committed to|financed|participated in)\b.{5,100}", INVESTING.search):
+        claims.append(claim("Published investment activity", "First-party published investment activity", *match,
                             status="supported", confidence="Medium"))
     for sector in sector_terms:
-        if match := best_excerpt(target.elements, r"\b" + re.escape(sector) + r"\b"):
-            claims.append(claim("Sector reference", sector, target, match, status="supported", confidence="Medium"))
+        if match := extract(r"\b" + re.escape(sector) + r"\b", supported):
+            claims.append(claim("Sector reference", sector, *match, status="supported", confidence="Medium"))
             break
-    for contact_url in target.contacts[:2]:
+    contact_links = dict.fromkeys(url for source in pages for url in source.contacts)
+    for contact_url in list(contact_links)[:2]:
         if contact := page(client, contact_url, host):
             summary = best_excerpt(contact.elements, r"\b(contact|enquiries|investor relations|get in touch|reach us)\b")
             if summary:
@@ -240,7 +299,8 @@ def registry_records(client, category, limit):
             if len(cells) == 2 and re.fullmatch(r"\d+\.?", clean(cells[0].text_content())):
                 name = clean_registry_name(cells[1].text_content())
                 if re.search(r"\bbank\b", name, re.I):
-                    pairs.append((name, ""))
+                    website = next(iter(cells[1].xpath(".//a[starts-with(@href,'https://')]/@href")), "")
+                    pairs.append((name, website))
     elif category == I:
         for cells in [row.xpath("./td") for row in root.xpath("//table//tr")]:
             if len(cells) >= 7 and clean(cells[0].text_content()).isdigit():

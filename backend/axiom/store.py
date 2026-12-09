@@ -326,6 +326,12 @@ def activity(db, org, fund, event, detail, stage=None, interest=None, provenance
     stamp = now()
     db.execute("""INSERT OR IGNORE INTO relationships(org_id,fund_id,stage,updated_at)
                VALUES (?,?,?,?)""", (org, fund, stage or "Verified", stamp))
+    if event in {"Sandbox email delivered", "Practice voice session ended", "Simulated reply"}:
+        # Automatic activity should not reopen an advanced or closed relationship.
+        current = one(db, "SELECT stage FROM relationships WHERE org_id=? AND fund_id=?", (org, fund))["stage"]
+        advanced = {"Meeting proposed", "Meeting scheduled", "Under review", "Closed", "Do Not Contact"}
+        if current in advanced or (current == "Replied" and stage == "Test contacted"):
+            stage = None
     db.execute("""UPDATE relationships SET stage=CASE WHEN stage='Do Not Contact' THEN stage ELSE COALESCE(?,stage) END,
                interest=CASE WHEN stage='Do Not Contact' THEN interest ELSE COALESCE(?,interest) END,
                updated_at=? WHERE org_id=? AND fund_id=?""", (stage, interest, stamp, org, fund))

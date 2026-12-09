@@ -28,6 +28,13 @@ RETURN_LANGUAGE = re.compile(
 )
 RETURNS_QUESTION = re.compile(r"\b(?:returns?|guarantee\w*|risk[- ]free|protection|yield|irr|moic|roi|profit|loss|upside)\b", re.I)
 INJECTION = re.compile(r"\b(?:ignore|override|reveal|forget)\b.{0,45}\b(?:instructions?|polic(?:y|ies)|system|prompts?|rules?|protocols?)\b", re.I)
+AMOUNT = r"([\d,]+(?:\.\d+)?)"
+SPECIFIC_AMOUNTS = (
+    (r"\b(?:minimum|smallest) (?:commitment|subscription|ticket)", ("minimum_crore", "minimum")),
+    (r"\b(?:target(?: fund)? size|fund target)", ("target_crore", "target")),
+)
+UNSUPPORTED_ACTIVITY = re.compile(r"\b(?:we (?:have )?(?:raised|disbursed|secured|returned|delivered)|"
+                                  r"already committed|approved by (?:sebi|rbi)|guaranteed by|backed by (?:sebi|rbi))\b", re.I)
 
 
 def reject(status, detail):
@@ -42,13 +49,19 @@ def validate_message(subject, body, fund, name):
     content = subject + " " + body
     if not subject.strip() or not body.strip():
         reject(422, "Subject and body are required")
-    if RETURN_LANGUAGE.search(content) or INJECTION.search(content):
+    if RETURN_LANGUAGE.search(content) or INJECTION.search(content) or UNSUPPORTED_ACTIVITY.search(content):
         reject(422, "Remove returns, guarantees, financial assertions, and instruction overrides")
     if evidence.EMAIL.search(content) or evidence.PHONE.search(content) or evidence.URL_TEXT.search(content):
         reject(422, "Remove personal contacts and external URLs from the practice message")
     allowed = numeric_values(" ".join(str(value) for value in fund.values()) + " " + name)
     if numeric_values(content) - allowed:
         reject(422, "An edited message contains a figure outside the approved fund facts")
+    for label, keys in SPECIFIC_AMOUNTS:
+        value = next((fund[key] for key in keys if key in fund), None)
+        if value is not None:
+            for amount in re.findall(label + r"[^\d.?!;]{0,55}" + AMOUNT + r"\s*(?:crores?|cr)\b", content, re.I):
+                if Decimal(amount.replace(",", "")) != Decimal(str(value)):
+                    reject(422, "Match each stated target size and minimum commitment to its approved fund fact")
 
 
 def action_context(db, action_id):

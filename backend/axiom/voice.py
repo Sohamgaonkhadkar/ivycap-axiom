@@ -16,6 +16,8 @@ WITHDRAW = re.compile(r"\b(?:(?:withdraw|revoke) (?:my )?consent|do not consent|
                       r"(?:stop|don.t|do not) (?:record(?:ing)?|sav(?:e|ing) (?:the|my) (?:transcript|responses)))\b", re.I)
 INTEREST = re.compile(r"\b(?:not interested|not a fit|do not invest|don't invest|interested|would consider|would look|we invest)\b", re.I)
 QUESTION = re.compile(r"^(?:what|when|why|where|who|how|can you|could you|do you|does (?:your|the)|is (?:your|the)|are you)\b", re.I)
+ADVICE = re.compile(r"\b(?:investment advice|should (?:i|we) invest|recommend (?:that )?(?:i|we) invest|"
+                    r"is (?:this|it) (?:a good|the right) investment)\b", re.I)
 NEGATED = re.compile(r"\b(?:never|no|not|cannot|can.t|don.t|won.t|wouldn.t|couldn.t)\b", re.I)
 MEETING_REQUEST = re.compile(r"\b(?:i (?:want|would like)|we (?:want|would like)|can we|could we|please|let.s)\b.{0,55}"
                              r"\b(?:talk|speak|meet|schedule|arrange|book)\b.{0,50}\b(?:human|person|partner|representative|meeting)\b|"
@@ -100,6 +102,8 @@ def start(db, action_id, user):
 def fund_answer(text, facts):
     if outreach.RETURNS_QUESTION.search(text):
         return "Return information has not been provided. I can refer you to a human fund representative to discuss the available materials."
+    if ADVICE.search(text):
+        return "I can share the fictional case facts. A human representative can discuss the materials, and you should seek independent advice on suitability."
     if re.search(r"\b(?:minimum|min(?:imum)? ticket|commitment size|ticket size)\b", text, re.I):
         return f"The minimum commitment in the fictional case brief is INR {facts['minimum_crore']:g} crore."
     if re.search(r"\b(?:target size|fund size|how big|how large)\b", text, re.I):
@@ -146,8 +150,10 @@ def dialogue(text, state, facts):
         return "I’ve recorded your request for more information. Any practice follow-up will require a separate human approval. Thank you for your time.", "completed"
     if is_question:
         return fund_answer(text, facts), "conversation"
-    if not NEGATED.search(low) and INTEREST.search(low):
+    if not NEGATED.search(low) and INTEREST.search(low) and state["interest"] == "Unknown":
         state["interest"] = "Warm"
+    if not NEGATED.search(low) and re.search(r"\b(?:ready to (?:start diligence|review the materials)|highly interested)\b", low):
+        state["interest"] = "Hot"
     ticket = TICKET.search(text) if not NEGATED.search(low) else None
     timeline = TIME.search(text) if not NEGATED.search(low) else None
     if ticket:
@@ -160,6 +166,8 @@ def dialogue(text, state, facts):
     if answer:
         return answer, "conversation"
     cursor = state["cursor"]
+    while (cursor == 1 and state["commitment"]) or (cursor == 2 and state["timeline"]):
+        cursor += 1
     if cursor >= len(PROMPTS):
         if YES.fullmatch(low.strip()):
             return "Would you prefer a human partner, a written summary, or to close the practice session?", "conversation"

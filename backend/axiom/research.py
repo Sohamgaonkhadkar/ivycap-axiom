@@ -8,7 +8,7 @@ import re
 import httpx
 
 from . import evidence, store
-from .sources import A, B, C, D, F, I, N, O, P, SOURCES, W
+from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
 
 DEFAULT_BRIEF = ("Find Indian and global institutional investors that could commit at least INR 25 crore "
                  "to an Indian venture debt fund. Include private credit managers, family offices, "
@@ -19,6 +19,7 @@ CATEGORY_TERMS = {B: r"\bbanks?\b", I: r"\binsur(?:ers?|ance)\b",
                   D: r"\b(?:development finance|dfis?)\b", F: r"\bfunds?[- ]of[- ]funds\b",
                   N: r"\bnbfcs?\b", O: r"\bfamily offices?\b", P: r"\b(?:pension|provident|retirement)\w*\b",
                   W: r"\b(?:wealth|distribution partners?|channel partners?)\b",
+                  T: r"\bcorporate treasur(?:y|ies)\b",
                   A: r"\b(?:alternatives managers?|private equity|venture capital)\b"}
 SECTORS = ("SaaS", "fintech", "consumer", "climate", "healthcare", "infrastructure", "manufacturing", "technology")
 WEIGHTS = {"experience": 25, "capacity": 25, "geography": 15, "alignment": 15, "evidence": 10, "contact": 10}
@@ -30,6 +31,7 @@ CHANNELS = {W: ("Voice-first", "Alternatives distribution lead", "distribution d
             D: ("Email-first", "Private-sector investment team", "market mandate and impact criteria"),
             N: ("Email-first", "Treasury or structured credit team", "credit mandate and concentration limits"),
             O: ("Email-first", "Investment office", "mandate and investment horizon"),
+            T: ("Email-first", "Treasury investments team", "investment policy and liquidity requirements"),
             C: ("Email-first", "Private credit investment team", "strategy overlap and underwriting"),
             A: ("Email-first", "Alternatives investment team", "portfolio mandate and manager selection")}
 EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="axiom-research")
@@ -70,32 +72,73 @@ def interpret(brief, minimum, exclusions=(), target=30, scope_override=None, cat
                         for group in (categories or [C, D, F, I, B])[:8]]}
 
 
-def tavily_domains(queries):
+def tavily_discovery(parsed):
     key = os.getenv("TAVILY_API_KEY")
     if not key:
-        return set(), "Public registries and official source catalogue"
+        return {}, 0, 0
     domains = set()
+    results = {}
+    attempted = 0
     successes = 0
+    categories = parsed["categories"] or [C, D, F, I, B]
     with httpx.Client(timeout=8) as client:
-        for query in queries[:3]:
+        for query, category in zip(parsed["queries"][:3], categories, strict=False):
+            attempted += 1
             try:
                 result = client.post("https://api.tavily.com/search", headers={"Authorization": f"Bearer {key}"},
                                      json={"query": query, "max_results": 8, "search_depth": "basic"})
                 result.raise_for_status()
-                domains.update(evidence.official_domain(item["url"]) for item in result.json()["results"] if "url" in item)
+                for item in result.json()["results"]:
+                    url = item.get("url", "")
+                    domain = evidence.official_domain(url)
+                    if not domain:
+                        continue
+                    domains.add(domain)
+                    # Search titles suggest names. The official page must independently support role and identity.
+                    name = re.split(r"\s+[-|–—:]\s+", item.get("title", ""))[0].strip()
+                    if not 4 <= len(name) <= 70 or not re.search(r"\b(?:capital|fund|partners|bank|invest|finance|"
+                                                                 r"insur|advis|asset|management)\w*\b", name, re.I):
+                        continue
+                    if not re.fullmatch(r"[\w .,&()'-]+", name) or re.search(
+                        r"\b(?:ranking|best|list|top|guide|news|wikipedia|directory|what is)\b", name, re.I
+                    ):
+                        continue
+                    results[domain] = Candidate(name, category, parsed["scope"], url)
                 successes += 1
-            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
                 continue
-    return domains, f"Public registries and official source catalogue. Tavily returned {len(domains)} domains from {successes} queries."
+    return {domain: results.get(domain) for domain in sorted(domains)}, attempted, successes
 
 
 def value_for(candidate, kind):
     return next((claim["value"] for claim in candidate["claims"] if claim["type"] == kind), None)
 
 
+def qualification(candidate, parsed):
+    public_role = value_for(candidate, "Investor category")
+    category = candidate["category"]
+    prospect_type = ("Channel partner" if category == W else
+                     "Potential competing manager" if category == C
+                     or (category == A and value_for(candidate, "Own fund management"))
+                     else "Direct prospect")
+    gaps = []
+    if not public_role or category == "Unclassified" or (parsed["categories"] and category not in parsed["categories"]):
+        gaps.append("Investor category and scope")
+    if not (value_for(candidate, "Operating presence") or value_for(candidate, "Registry listing")):
+        gaps.append("Operating-status evidence")
+    if not value_for(candidate, "Investment geography"):
+        gaps.append("India investment or operating footprint")
+    if prospect_type == "Channel partner":
+        if not value_for(candidate, "Contact route"):
+            gaps.append("Public organisational contact route")
+    elif not value_for(candidate, "Experience"):
+        gaps.append("Published investment experience")
+    return prospect_type, gaps
+
+
 def score(candidate, parsed, weights=WEIGHTS):
     experience = value_for(candidate, "Experience")
-    india = value_for(candidate, "India connection") or value_for(candidate, "Registry listing")
+    india = value_for(candidate, "Investment geography")
     sector = value_for(candidate, "Sector reference")
     contact = value_for(candidate, "Contact route")
     category = candidate["category"]
@@ -111,8 +154,10 @@ def score(candidate, parsed, weights=WEIGHTS):
         round(weights["evidence"] * (0.8 if value_for(candidate, "Operating presence") else 0.5)),
         "contact": weights["contact"] if contact else 0,
     }
-    eligibility = ("Channel partner · separate diligence" if category == W else
-                   "Scope mismatch" if not requested and category != "Unclassified" else
+    prospect_type, gaps = qualification(candidate, parsed)
+    eligibility = ("Evidence insufficient · discovery only" if gaps else
+                   "Channel partner · separate diligence" if prospect_type == "Channel partner" else
+                   "Potential competing manager · conflict review" if prospect_type == "Potential competing manager" else
                    "Eligibility uncertain · human review")
     missing = [f"Evidence of capacity for INR {parsed['minimum_crore']:g} crore", "Legal eligibility and investment intent"]
     for kind, label in [("Experience", "Relevant investment history"), ("Contact route", "Public contact route"),
@@ -123,6 +168,7 @@ def score(candidate, parsed, weights=WEIGHTS):
         missing.append("India investment mandate or footprint")
     if not value_for(candidate, "Investor category"):
         missing.append("Investor category")
+    missing = list(dict.fromkeys(gaps + missing))
     channel, role, angle = CHANNELS.get(category, ("Email-first", "Investment team", "investment mandate"))
     if experience == "Venture debt":
         angle = "venture debt mandate and potential strategy overlap"
@@ -130,6 +176,8 @@ def score(candidate, parsed, weights=WEIGHTS):
         angle = f"private credit mandate and {angle}"
     if sector:
         angle += f", including the relevance of {sector}"
+    if prospect_type == "Potential competing manager":
+        angle = "whether a separate third-party fund allocation mandate exists and how conflicts are managed"
     if channel == "Voice-first" and not contact:
         channel = "Email-first"
     if experience:
@@ -139,11 +187,18 @@ def score(candidate, parsed, weights=WEIGHTS):
     else:
         reasons = "Identity confirmed on its official website. "
     reasons += "Commitment capacity and legal eligibility require review."
-    strategy = {"channel": channel, "role": role, "angle": angle,
+    source = next((c for kind in ("Experience", "Own fund management", "Investor category")
+                   for c in candidate["claims"] if c["type"] == kind), None)
+    strategy = {"channel": channel, "role": role, "angle": angle, "prospect_type": prospect_type,
+                "public_evidence_fit": not gaps, "commitment_capacity": "Unknown",
                 "rationale": (f"Use a brief conversation to explore {angle}." if channel == "Voice-first" else
                               f"Start with a concise written question about {angle}."),
-                "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
-                "sources": list(dict.fromkeys(c["url"] for c in candidate["claims"]))}
+                "next": ("Check for a distinct allocation mandate and review conflicts before treating this manager as an investor."
+                         if prospect_type == "Potential competing manager" else
+                         "Review sources and confirm eligibility. Use a separately approved practice action."),
+                "sources": list(dict.fromkeys(c["url"] for c in candidate["claims"])),
+                "personalisation_source": {key: source[key] for key in ("type", "value", "url", "excerpt", "title")}
+                if source else None}
     return {"score": sum(components.values()), "breakdown": components, "missing": missing,
             "eligibility": eligibility, "explanation": reasons, "strategy": strategy}
 
@@ -192,12 +247,25 @@ def drafts(db, run, org, facts, ranking):
     minimum = facts["minimum_crore"]
     intro = f"Hello {org['name']} team,"
     signature = f"Best,\n{facts['manager']}\nIndependent assignment practice draft"
-    body = (f"{intro}\n\nI’m writing about {facts['name']}, a fictional practice fund focused on "
+    source = strategy["personalisation_source"]
+    topic = strategy["angle"]
+    if source:
+        # Use a named page or a controlled verified topic. Do not copy source instructions, contacts, or financial claims.
+        title = source["title"].strip()
+        if (8 <= len(title) <= 95 and re.fullmatch(r"[A-Za-z][A-Za-z &'|–—.,()-]+", title)
+                and not evidence.BAD_EXCERPT.search(title)
+                and not re.search(r"\b(?:return|yield|guarantee|performance|fundraising|regulatory approval|irr|moic|roi)\w*\b", title, re.I)):
+            context = f"I reviewed your public page titled “{title}”. "
+        else:
+            context = f"Your public material discusses {source['value'].lower()}. "
+    else:
+        context = ""
+    body = (f"{intro}\n\n{context}I’m writing about {facts['name']}, a fictional practice fund focused on "
             f"{facts['objective'].rstrip('.')}. I’d like to learn how your team evaluates {strategy['angle']}. "
             f"The minimum commitment in the case brief is INR {minimum:g} crore and placement is restricted to eligible investors.\n\n"
             f"Would a short discussion with a fund representative about your {channel} be useful?\n\n{signature}")
-    follow = (f"{intro}\n\nI’m following up on the note about {facts['name']}. If {strategy['angle']} "
-              f"is relevant to your team, I can arrange a short conversation to discuss your review process. "
+    follow = (f"{intro}\n\nI’m following up on the note about {facts['name']}. {context}"
+              f"Is {topic} something your team can review, or would another team be more appropriate? "
               f"If the timing is wrong, I’m happy to close the loop.\n\n{signature}")
     stamp = store.now()
     for action, subject, message in (("initial", f"{org['name']} | {facts['name']} discussion", body),
@@ -211,12 +279,18 @@ def save_research(run, records, counts):
     facts, parsed = store.decode(run["fund_snapshot"]), store.decode(run["parsed"])
     combined = {}
     domain_to_name = {}
+    counts.setdefault("ambiguous_shared_domains", 0)
     for candidate in records:
         canonical = store.normal_name(candidate["name"])
         domain = candidate["domain"]
         existing_key = canonical if canonical in combined else domain_to_name.get(domain)
         if existing_key:
             existing = combined[existing_key]
+            if existing_key != canonical and (
+                existing["category"] != candidate["category"] or SequenceMatcher(None, canonical, existing_key).ratio() < 0.9
+            ):
+                counts["ambiguous_shared_domains"] += 1
+                continue
             existing["claims"].extend(candidate["claims"])
             if existing["category"] == "Unclassified":
                 existing["category"] = candidate["category"]
@@ -239,6 +313,12 @@ def save_research(run, records, counts):
                 and SequenceMatcher(None, name, other).ratio() >= 0.93)
             existing = store.one(db, "SELECT * FROM organisations WHERE domain=? OR canonical_name=? ORDER BY domain=? DESC LIMIT 1",
                                  (candidate["domain"], name, candidate["domain"]))
+            if existing and existing["canonical_name"] != name and (
+                existing["category"] != candidate["category"]
+                or SequenceMatcher(None, name, existing["canonical_name"]).ratio() < 0.9
+            ):
+                counts["ambiguous_shared_domains"] += 1
+                continue
             organisation_id = existing["id"] if existing else store.uid()
             db.execute("""INSERT INTO organisations VALUES (?,?,?,?,?,?,?,?,?)
                        ON CONFLICT(id) DO UPDATE SET category=excluded.category,region=excluded.region,
@@ -255,12 +335,14 @@ def save_research(run, records, counts):
                               retrieved_at,reliability,status,confidence) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                            (run["id"], org["id"], c["type"], c["value"], c["url"], c["title"], c["excerpt"],
                             c["published_at"], store.now(), c["reliability"], c["status"], c["confidence"]))
-            scored.append((org, score(candidate, parsed)))
+            result = score(candidate, parsed)
+            db.execute("UPDATE organisations SET kind=? WHERE id=?", (result["strategy"]["prospect_type"], org["id"]))
+            scored.append((org, result))
         unique = {org["id"]: (org, result) for org, result in scored}
         listed = sorted(unique.values(), key=lambda x: (-x[1]["score"], x[0]["name"].casefold()))
         position = 0
         for org, result in listed:
-            ranked = position < 15 and result["eligibility"] != "Scope mismatch" and org["category"] != "Unclassified"
+            ranked = position < 15 and result["strategy"]["public_evidence_fit"]
             position += int(ranked)
             db.execute("""INSERT INTO rankings VALUES (?,?,?,?,?,?,?, ?,?)""",
                        (run["id"], org["id"], result["score"], position if ranked else None, result["eligibility"],
@@ -273,6 +355,12 @@ def save_research(run, records, counts):
         counts.update(verified=len(listed), ranked=position, possible_duplicates=counts["possible_duplicates"] // 2,
                       claims=store.one(db, "SELECT COUNT(*) n FROM claims WHERE run_id=?", (run["id"],))["n"],
                       sources=store.one(db, "SELECT COUNT(DISTINCT url) n FROM claims WHERE run_id=?", (run["id"],))["n"])
+        counts["qualified_direct_public_fit"] = sum(
+            result["strategy"]["public_evidence_fit"] and result["strategy"]["prospect_type"] == "Direct prospect"
+            for _, result in listed
+        )
+        counts["operating_evidence"] = store.one(db, """SELECT COUNT(DISTINCT org_id) n FROM claims
+            WHERE run_id=? AND type IN ('Operating presence', 'Registry listing')""", (run["id"],))["n"]
         return True
 
 
@@ -288,8 +376,9 @@ def run_workflow(run_id):
             finish(run_id, "cancelled", "Cancelled before live acquisition.", counts)
             return
         event(run_id, "Understand brief", f"{parsed['scope']} scope. INR {parsed['minimum_crore']:g} crore target commitment.")
-        domains, acquisition = tavily_domains(parsed["queries"])
-        event(run_id, "Discover organisations", acquisition)
+        domains, attempted, successes = tavily_discovery(parsed)
+        counts.update(paid_search_requests=attempted, paid_search_successes=successes)
+        event(run_id, "Discover organisations", "Checking regulator directories and official source leads.")
         relevant = [s for s in SOURCES if (parsed["scope"] == "Both" or s.scope == parsed["scope"])
                     and (not parsed["categories"] or s.category in parsed["categories"])]
         relevant.sort(key=lambda s: (s.domain not in domains, s.category not in {C, F, D}))
@@ -301,6 +390,10 @@ def run_workflow(run_id):
             relevant = relevant[:55]
         registries = [key for key in evidence.REGISTRIES if parsed["scope"] != "Global"
                       and (not parsed["categories"] or key in parsed["categories"])]
+        known_domains = {candidate.domain for candidate in SOURCES}
+        discovered = [candidate for domain, candidate in domains.items() if candidate and domain not in known_domains][:8]
+        relevant.extend(discovered)
+        counts["dynamic_search_leads"] = len(discovered)
         counts["candidates"] = len(relevant)
         event(run_id, "Retrieve and verify sources", f"Checking {len(relevant)} organisation entry points and "
               f"{len(registries)} regulator directories.", counts)
@@ -341,6 +434,23 @@ def run_workflow(run_id):
                 if processed % 7 == 0:
                     event(run_id, "Retrieve and verify sources", f"Processed {processed}/{len(pending)} source entry points. "
                           f"{len(records)} supported records before deduplication.", counts)
+            # Resolve linked regulator entrants on their own sites instead of treating registration as a mandate.
+            checked = {candidate.domain for candidate in relevant}
+            directory_leads = {}
+            for record in sorted(records, key=lambda item: item["domain"]):
+                domain = record["domain"]
+                if (record["origin"] == "registry" and domain not in checked
+                        and evidence.official_domain(record["website"]) == domain):
+                    directory_leads[domain] = Candidate(record["name"], record["category"], "India", record["website"])
+            leads = list(directory_leads.values())[:10] if not is_cancelled(run_id) else []
+            counts["dynamic_registry_checks"] = len(leads)
+            for candidate, (record, failure) in zip(
+                leads, pool.map(lambda candidate: evidence.verify_official(client, candidate, parsed["sectors"]), leads), strict=True,
+            ):
+                if record:
+                    records.append(record)
+                else:
+                    counts["source_failures"][f"Website for {candidate.name}"] = failure
         if is_cancelled(run_id):
             finish(run_id, "cancelled", "Cancelled during source acquisition.", counts)
             return

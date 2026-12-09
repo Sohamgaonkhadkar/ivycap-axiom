@@ -28,6 +28,7 @@ B = "Bank"
 W = "Wealth channel"
 P = "Pension investor"
 N = "NBFC"
+T = "Corporate treasury"
 A = "Alternatives manager"
 O = "Family office"
 SOURCES = (

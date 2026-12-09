@@ -10,7 +10,8 @@ import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from '.
 type Delivery = { id: string; name: string; subject: string; body: string; destination: string; action: string; created_at: string }
 type Block = { kind: string; value: string; reason: string; created_at: string }
 type Relation = { org_id: string; name: string; category: string; kind: string; stage: string; interest: string; notes: string;
-  owner: string; next_action: string; updated_at: string }
+  owner: string; next_action: string; updated_at: string; last_interaction?: string; call_summary?: string;
+  follow_up_due?: string; latest_action_status?: string }
 type Event = { id: number; action: string; detail: string; provenance: string; created_at: string }
 const stages = ['Verified','Draft ready','Approval pending','Approved','Test contacted','Replied','Meeting proposed','Meeting scheduled','Under review','Closed','Do Not Contact']
 const editable = ['pending','approved','rejected','revision_requested','scheduled']
@@ -410,7 +411,11 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
       <label>Next action<input value={next} onChange={e => setNext(e.target.value)} disabled={!writeable} maxLength={240} /></label>
       <label>Practice notes<textarea value={notes} onChange={e => setNotes(e.target.value)} disabled={!writeable} rows={3} maxLength={1400} /></label>
       {writeable && <button className="button primary" disabled={busy}>Save relationship</button>}
-    </form>}<h3>Activity timeline</h3><ErrorBox message={history.error} />
+    </form>}{engagement && <div className="stack">
+      <p>Last practice interaction {dateLabel(record.last_interaction, true)} · Follow-up {dateLabel(record.follow_up_due, true)}</p>
+      {record.latest_action_status && <p>Latest practice action <Status value={record.latest_action_status} /></p>}
+      {record.call_summary && <p>{record.call_summary}</p>}
+    </div>}<h3>Activity timeline</h3><ErrorBox message={history.error} />
     {history.data?.length ? <ul className="event-list">{history.data.map(item => <li key={item.id}><div className="inline-between"><strong>{item.action}</strong>
       <Pill tone={item.provenance === 'live' ? 'green' : 'amber'}>{item.provenance}</Pill></div><p>{item.detail}</p><small>{dateLabel(item.created_at,true)}</small></li>)}</ul> :
       <Empty title={history.loading ? 'Loading activity' : 'No relationship activity'} loading={history.loading} />}
@@ -422,9 +427,13 @@ export function Relationships(props: AppProps) {
   const engagement = can(actor, 'outreach.read')
   const [q, setQ] = useState('')
   const [stage, setStage] = useState('')
+  const [category, setCategory] = useState('')
+  const [channel, setChannel] = useState('')
   const [selected, setSelected] = useState('')
   const [view, setView] = useState('Table')
-  const data = useData<Relation[]>('/relationships?' + query({fund_id:fundId,q,stage}))
+  const filters = query({ fund_id: fundId, q, stage, category, channel: engagement ? channel : undefined })
+  const data = useData<Relation[]>('/relationships?' + filters)
+  const directory = useData<{categories: string[]}>('/investors?' + query({ fund_id: fundId }))
   const current = data.data?.find(item => item.org_id === selected)
   const groups = new Map<string,Relation[]>()
   for (const item of data.data ?? []) {
@@ -434,10 +443,12 @@ export function Relationships(props: AppProps) {
   }
   return <>
     <Header label="Relationships" title="Relationship tracker" detail={engagement ? "Review research activity, practice engagement and follow-up decisions." : "Review organisations with recorded public research."}
-      actions={engagement && <Pill tone="amber">Practice activity is labelled</Pill>} />
+      actions={engagement && <Download href={'/api/relationships/export?' + filters}>Export tracker CSV</Download>} />
     <ErrorBox message={data.error} />
     <div className="toolbar"><label className="searchbox"><Search size={17} /><input aria-label="Search relationships" value={q} onChange={e => setQ(e.target.value)} placeholder="Search organisation" /></label>
-      <select aria-label="Relationship stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">All stages</option>{(engagement ? stages : ['Verified']).map(v => <option key={v}>{v}</option>)}</select></div>
+      <select aria-label="Relationship stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">All stages</option>{(engagement ? stages : ['Verified']).map(v => <option key={v}>{v}</option>)}</select>
+      <select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{directory.data?.categories.map(v => <option key={v}>{v}</option>)}</select>
+      {engagement && <select aria-label="Practice channel" value={channel} onChange={e => setChannel(e.target.value)}><option value="">All channels</option><option value="email">Email</option><option value="voice">Voice</option></select>}</div>
     <div className="tabs page-tabs" aria-label="Relationship view">{['Table','Pipeline board'].map(option =>
       <button key={option} className={view === option ? 'active' : ''} aria-pressed={view === option} onClick={() => setView(option)}>{option}</button>)}</div>
     {view === 'Pipeline board' && data.data?.length ? <div className="relationship-board">

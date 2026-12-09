@@ -474,20 +474,61 @@ async def transcribe(session_id: str, audio: UploadFile, user=Depends(permit("vo
     return {"text": evidence.mask(text)}
 
 
-@router.get("/relationships")
-def relationships(fund_id: str = "arcadia", q: str = Query("", max_length=120), stage: str = "",
-                  user=Depends(permit("relationship.read"))):
-    with store.connect() as db:
-        if not access.allows(user, "outreach.read"):
-            return store.many(db, """SELECT r.org_id,r.fund_id,'Verified' AS stage,'Unknown' AS interest,
+def relationship_rows(db, fund_id, q, stage, category, channel, engagement):
+    if not engagement:
+        if channel:
+            error(403, "This account cannot filter practice communications")
+        return store.many(db, """SELECT r.org_id,r.fund_id,'Verified' AS stage,'Unknown' AS interest,
                 '' AS notes,'' AS owner,'' AS next_action,MAX(e.created_at) AS updated_at,o.name,o.category,o.kind,o.website
                 FROM relationships r JOIN organisations o ON o.id=r.org_id JOIN relationship_events e
                 ON e.org_id=r.org_id AND e.fund_id=r.fund_id AND e.provenance='live'
-                WHERE r.fund_id=? AND o.name LIKE ? AND ? IN ('','Verified')
-                GROUP BY r.org_id,r.fund_id ORDER BY updated_at DESC,o.name LIMIT 150""", (fund_id, f"%{q}%", stage))
-        return store.many(db, """SELECT r.*,o.name,o.category,o.kind,o.website FROM relationships r
+                WHERE r.fund_id=? AND o.name LIKE ? AND ? IN ('','Verified') AND (?='' OR o.category=?)
+                GROUP BY r.org_id,r.fund_id ORDER BY updated_at DESC,o.name LIMIT 150""",
+                          (fund_id, f"%{q}%", stage, category, category))
+    return store.many(db, """SELECT r.*,o.name,o.category,o.kind,o.website,
+            (SELECT MAX(e.created_at) FROM relationship_events e WHERE e.fund_id=r.fund_id AND e.org_id=r.org_id
+             AND e.action IN ('Sandbox email delivered','Simulated reply','Practice voice session ended')) AS last_interaction,
+            (SELECT e.detail FROM relationship_events e WHERE e.fund_id=r.fund_id AND e.org_id=r.org_id
+             AND e.action='Practice voice session ended' ORDER BY e.id DESC LIMIT 1) AS call_summary,
+            (SELECT MIN(a.due_at) FROM actions a WHERE a.fund_id=r.fund_id AND a.org_id=r.org_id
+             AND a.status='scheduled' AND a.action='follow_up') AS follow_up_due,
+            (SELECT a.status FROM actions a WHERE a.fund_id=r.fund_id AND a.org_id=r.org_id
+             AND (?='' OR a.channel=?) ORDER BY a.updated_at DESC,a.rowid DESC LIMIT 1) AS latest_action_status
+            FROM relationships r
             JOIN organisations o ON o.id=r.org_id WHERE r.fund_id=? AND o.name LIKE ? AND (?='' OR r.stage=?)
-            ORDER BY r.updated_at DESC,o.name LIMIT 150""", (fund_id, f"%{q}%", stage, stage))
+            AND (?='' OR o.category=?) AND (?='' OR EXISTS (SELECT 1 FROM actions a
+              WHERE a.fund_id=r.fund_id AND a.org_id=r.org_id AND a.channel=?))
+            ORDER BY r.updated_at DESC,o.name LIMIT 150""",
+                      (channel, channel, fund_id, f"%{q}%", stage, stage, category, category, channel, channel))
+
+
+@router.get("/relationships")
+def relationships(fund_id: str = "arcadia", q: str = Query("", max_length=120), stage: str = "",
+                  category: str = "", channel: Literal["", "email", "voice"] = "",
+                  user=Depends(permit("relationship.read"))):
+    with store.connect() as db:
+        return relationship_rows(db, fund_id, q, stage, category, channel, access.allows(user, "outreach.read"))
+
+
+@router.get("/relationships/export")
+def export_relationships(fund_id: str = "arcadia", q: str = Query("", max_length=120), stage: str = "",
+                         category: str = "", channel: Literal["", "email", "voice"] = "",
+                         user=Depends(permit("outreach.read"))):
+    with store.connect() as db:
+        rows = relationship_rows(db, fund_id, q, stage, category, channel, True)
+    columns = {
+        "name": "Organisation", "fund_id": "Fund", "category": "Investor category", "kind": "Prospect role",
+        "stage": "Stage", "interest": "Practice interest", "owner": "Owner", "last_interaction": "Last practice interaction UTC",
+        "latest_action_status": "Latest practice action", "call_summary": "Consented practice call summary",
+        "next_action": "Next action", "follow_up_due": "Scheduled follow-up UTC", "updated_at": "Record updated UTC",
+    }
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(columns.values())
+    for row in rows:
+        writer.writerow(static_safe_csv(row[key]) for key in columns)
+    return PlainTextResponse(output.getvalue(), media_type="text/csv",
+                             headers={"Content-Disposition": 'attachment; filename="axiom-outreach-tracker.csv"'})
 
 
 @router.get("/relationships/{org_id}/history")
@@ -786,7 +827,8 @@ def submission_config(user=Depends(permit("evaluation.read"))):
 
 @router.get("/health", include_in_schema=False)
 def api_health():
-    return {"status": "ok"}
+    revision = os.getenv("VERCEL_GIT_COMMIT_SHA", "")
+    return {"status": "ok", **({"revision": revision} if re.fullmatch(r"[a-f0-9]{40}", revision) else {})}
 
 
 @router.get("/ready", include_in_schema=False)
