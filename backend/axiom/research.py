@@ -178,7 +178,9 @@ def qualification(candidate, parsed):
     if not (value_for(candidate, "Operating presence") or value_for(candidate, "Registry listing")):
         gaps.append("Operating-status evidence")
     scope_review = parsed.get("interpretation_mode", "").startswith("Live model")
-    if scope_review and not (value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed)):
+    evidence_fit = (value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed)
+                    or competing_manager_diligence(candidate, parsed, prospect_type))
+    if scope_review and not evidence_fit:
         gaps.append("Evidence for the requested geographic and investment mandate")
     elif not scope_review and not value_for(candidate, "Investment geography"):
         gaps.append("India investment or operating footprint")
@@ -195,9 +197,24 @@ def comparable_diligence(candidate, parsed):
             and bool(value_for(candidate, "Published comparable investment")))
 
 
+INDIAN_CREDIT_MARKET = re.compile(
+    r"\b(?:india|indian)\b.{0,75}\b(?:venture debt|private credit)\b|"
+    r"\b(?:venture debt|private credit)\b.{0,75}\b(?:india|indian)\b", re.I)
+
+
+def competing_manager_diligence(candidate, parsed, prospect_type):
+    if prospect_type != "Potential competing manager" or not parsed.get("comparable_diligence") or parsed["sectors"]:
+        return False
+    # A manager's own credit activity in India supports conflict diligence only.
+    return any(c["type"] in {"Experience", "Investment geography"} and c["status"] == "supported"
+               and INDIAN_CREDIT_MARKET.search(c["excerpt"]) for c in candidate["claims"])
+
+
 def score(candidate, parsed, weights=WEIGHTS):
     experience = value_for(candidate, "Experience")
-    india = ((value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed))
+    prospect_type, gaps = qualification(candidate, parsed)
+    india = ((value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed)
+              or competing_manager_diligence(candidate, parsed, prospect_type))
              if parsed.get("interpretation_mode", "").startswith("Live model")
             else value_for(candidate, "Investment geography"))
     sector = value_for(candidate, "Sector reference")
@@ -219,7 +236,6 @@ def score(candidate, parsed, weights=WEIGHTS):
     historical_lp = value_for(candidate, "Historical LP commitment")
     if historical_lp:
         components["experience"] = max(components["experience"], round(weights["experience"] * 0.6))
-    prospect_type, gaps = qualification(candidate, parsed)
     eligibility = ("Evidence insufficient · discovery only" if gaps else
                    "Channel partner · separate diligence" if prospect_type == "Channel partner" else
                    "Potential competing manager · conflict review" if prospect_type == "Potential competing manager" else
@@ -661,7 +677,8 @@ def run_workflow(run_id):
         records.sort(key=lambda r: (r["origin"] != "official-site", r["name"].casefold(), r["domain"]))
         records = list(combine_records(records, counts).values())
         if model.available:
-            reviewer = Model(max_calls=14, seconds=60)
+            # Leave room in Gemini's hosted request window for writing and critique.
+            reviewer = Model(max_calls=9 if hosted_deadline and model.gemini else 14, seconds=60)
             if hosted_deadline:
                 reviewer.deadline = min(reviewer.deadline, hosted_deadline - 55)
             reviewed = 0

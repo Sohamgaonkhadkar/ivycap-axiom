@@ -56,8 +56,10 @@ def prepare(candidate, facts, strategy, model, diagnostics=None):
     for _ in range(3):
         pair = model.generate(
             "Write two short emails for a fictional fund practice exercise. In the initial email, mention one "
-            "named strategy or transaction from a supplied claim, then ask a specific question about the recipient's "
+            "specific strategy or transaction detail from a supplied claim, then ask a question using the supplied angle about the recipient's "
             "current criteria. A published deal is context only. Do not infer a current mandate, interest or capacity. "
+            "For a potential competing manager, ask whether a separate allocation mandate exists and how conflicts "
+            "are reviewed. Its own lending activity does not establish allocations to external funds. "
             "Omit amounts, dates, performance, addresses and links. Address the team without a personal name. "
             "If published_deal_reference is supplied, use its exact manager name as a published example in the "
             "initial email and cite its source ID. Mention the fictional fund by its supplied name. "
@@ -84,8 +86,8 @@ def prepare(candidate, facts, strategy, model, diagnostics=None):
                 "A question about the recipient's current policy is allowed. A historical deal can be described as "
                 "a dated or published example, without inferring a current mandate. A valid initial email cites "
                 "a specific evidence detail and a valid follow-up proposes a distinct next step. Repeating the "
-                "fund or recipient name is allowed. A named fund manager from the selected claim is a specific "
-                "detail even if the individual investment vehicle name is absent. Reject material unsupported assertions, invented contacts, "
+                "fund or recipient name is allowed. A named manager, strategy or specific borrower focus from the "
+                "selected claim is sufficient personalisation. Reject material unsupported assertions, invented contacts, "
                 "financial promises, or a missing evidence reference. For each issue quote the exact offending "
                 "text and explain the problem, or name the missing requirement. Return accepted=true and no "
                 "issues when both messages meet these checks.",

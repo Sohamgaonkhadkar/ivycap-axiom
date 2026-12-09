@@ -97,3 +97,21 @@ def test_ticket_policy_distinguishes_current_lp_range_and_historical_activity():
     assert research.ticket_policy(record,50) == "Published range below threshold"
     record["claims"].append(dict(claim, excerpt=quote.replace("40","60")))
     assert research.ticket_policy(record,50) == "Conflicting published ranges"
+
+
+def test_first_party_credit_activity_only_qualifies_competing_manager_diligence():
+    from backend.axiom import research
+    from backend.axiom.sources import C, D
+
+    source = evidence.Page("https://example.org", "Investment strategy", (), (), None, digest="fixture")
+    quote = "Example Capital offers venture debt to VC-backed startups in India."
+    claims = [evidence.claim(kind, value, source, quote, status="supported") for kind, value in (
+        ("Investor category", C), ("Operating presence", "Official operating evidence"), ("Experience", "Venture debt"),
+    )]
+    parsed = {**research.interpret(research.DEFAULT_BRIEF, 25), "interpretation_mode": "Live model · fixture"}
+    record = {"category": C, "claims": claims}
+    result = research.score(record, parsed)["strategy"]
+    assert result["public_evidence_fit"] and result["eligibility_review_required"]
+    assert result["prospect_type"] == "Potential competing manager" and result["commitment_capacity"] == "Unknown"
+    assert not research.score({**record, "category": D}, parsed)["strategy"]["public_evidence_fit"]
+    assert not research.score(record, {**parsed, "sectors": ["Healthcare"]})["strategy"]["public_evidence_fit"]
