@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
+from .access import ROLES
 from .blob_storage import WriteConflict, configured_database
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -128,8 +129,6 @@ FUND = {
     "placement": "Private placement to eligible investors",
     "status": "Active",
 }
-ROLES = {"admin": "Administrator", "analyst": "Investment analyst", "manager": "Fund manager",
-         "relations": "Investor relations", "hr": "HR manager"}
 DEMO_PASSWORD = "axiom-demo"
 
 
@@ -226,24 +225,31 @@ def initialise():
         seed_workspace(db)
 
 
+def role_password(role):
+    if role not in ROLES:
+        return None
+    configured = os.getenv(f"AXIOM_{role.upper()}_PASSWORD")
+    if demo_mode():
+        return configured or DEMO_PASSWORD
+    return configured if configured and len(configured) >= 16 else None
+
+
 def seed_workspace(db):
-    configured = os.getenv("AXIOM_ADMIN_PASSWORD")
-    if not demo_mode() and (not configured or len(configured) < 16):
+    if not role_password("admin"):
         raise RuntimeError("Set AXIOM_ADMIN_PASSWORD to at least 16 characters outside demo mode")
     for role in ROLES:
-        if role != "admin" and not demo_mode():
+        password = role_password(role)
+        if not password:
+            db.execute("DELETE FROM sessions WHERE user_id=?", (role,))
             continue
-        digest = configured if role == "admin" and configured else DEMO_PASSWORD
         existing = one(db, "SELECT password FROM users WHERE id=?", (role,))
         if existing is None:
-            db.execute("INSERT INTO users VALUES (?,?,?,?)", (role, role, role, password_hash(digest)))
-        elif configured and role == "admin":
+            db.execute("INSERT INTO users VALUES (?,?,?,?)", (role, role, role, password_hash(password)))
+        else:
             previous = existing["password"]
-            if not secrets.compare_digest(password_hash(digest, previous.split(".")[0]), previous):
-                db.execute("UPDATE users SET password=? WHERE id=?", (password_hash(digest), role))
+            if not secrets.compare_digest(password_hash(password, previous.split(".")[0]), previous):
+                db.execute("UPDATE users SET password=? WHERE id=?", (password_hash(password), role))
                 db.execute("DELETE FROM sessions WHERE user_id=?", (role,))
-    if not demo_mode():
-        db.execute("DELETE FROM sessions WHERE user_id<>'admin'")
     db.execute("INSERT OR IGNORE INTO funds VALUES (?,?,?,?)", ("arcadia", FUND["name"], encode(FUND), now()))
     seed_operations(db)
 

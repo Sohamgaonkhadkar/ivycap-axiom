@@ -1,8 +1,8 @@
 import { ArrowDownToLine, CheckCircle2, Plus, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, dateLabel, exportOperations, fmt, initials, messageOf, reportingLabel, reportingValue, query, useData } from './lib'
-import type { Analytics, AppProps, Fund, FundFacts } from './lib'
+import { analyticsLabels, api, can, dateLabel, exportOperations, fmt, initials, messageOf, reportingLabel, reportingValue, query, useData } from './lib'
+import type { Analytics, AnalyticsSource, AppProps, Fund, FundFacts } from './lib'
 import { Card, Empty, ErrorBox, Header, Pill } from './ui'
 
 const options = [1, 2, 3, 4, 6, 12]
@@ -64,7 +64,7 @@ type TeamData = { staff: { id: string; name: string; department: string; role: s
 
 export function HistoricalAnalytics({ fundId, actor }: AppProps) {
   const [months, setMonths] = useState(6)
-  const [provenance, setProvenance] = useState('synthetic')
+  const [provenance, setProvenance] = useState<AnalyticsSource>(actor.analytics_sources[0])
   const [useCustom, setUseCustom] = useState(false)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -72,9 +72,8 @@ export function HistoricalAnalytics({ fundId, actor }: AppProps) {
   const [employee, setEmployee] = useState('')
   const [channel, setChannel] = useState('')
   const [category, setCategory] = useState('')
-  const hr = actor.role === 'hr'
-  const team = useData<TeamData>(['admin', 'hr', 'manager'].includes(actor.role) ? '/operations/team' : null)
-  const categories = useData<{categories:string[]}>(!hr && provenance !== 'synthetic' ? '/investors?' + query({fund_id:fundId}) : null)
+  const team = useData<TeamData>(can(actor, 'team.read') && provenance === 'synthetic' ? '/operations/team' : null)
+  const categories = useData<{categories:string[]}>(can(actor, 'investor.read') && provenance !== 'synthetic' ? '/investors?' + query({fund_id:fundId}) : null)
   const datesReady = !useCustom || (!!start && !!end && end >= start)
   const analytics = useData<Analytics>(datesReady ? '/analytics/overview?' + query({
     fund_id: fundId, months, provenance, start: useCustom ? start : '', end: useCustom ? end : '',
@@ -97,15 +96,14 @@ export function HistoricalAnalytics({ fundId, actor }: AppProps) {
         <option value="custom">Custom dates</option></select>
       </div>
       <div className="filter-grid">
-        {!hr && <label className="analytics-source">Data source<select aria-label="Data source" value={provenance} onChange={e => setProvenance(e.target.value)}>
-          <option value="synthetic">Synthetic operations</option><option value="live">Live research</option>
-          <option value="practice">Practice outreach</option></select></label>}
+        {actor.analytics_sources.length > 1 && <label className="analytics-source">Data source<select aria-label="Data source" value={provenance} onChange={e => setProvenance(e.target.value as AnalyticsSource)}>
+          {actor.analytics_sources.map(source => <option key={source} value={source}>{analyticsLabels[source]}</option>)}</select></label>}
         {provenance === 'synthetic' && team.data && <>
           <label>Department<select aria-label="Department" value={department} onChange={e => {setDepartment(e.target.value); setEmployee('')}}><option value="">All departments</option>
             {team.data.departments.map(d => <option key={d}>{d}</option>)}</select></label>
           <label>Employee<select aria-label="Employee" value={employee} onChange={e => setEmployee(e.target.value)}><option value="">All employees</option>
             {team.data.staff.filter(person => !department || person.department === department).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label></>}
-        {!hr && provenance !== 'synthetic' && <label>Investor category<select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
+        {categories.data && provenance !== 'synthetic' && <label>Investor category<select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
           {categories.data?.categories.map(value => <option key={value}>{value}</option>)}</select></label>}
         {provenance === 'practice' && <label>Channel<select aria-label="Channel" value={channel} onChange={e => setChannel(e.target.value)}>
           <option value="">All channels</option><option value="email">Email</option><option value="voice">Voice</option></select></label>}
@@ -136,7 +134,7 @@ export function Funds({ fund, actor, notify, onChange }: AppProps & { onChange: 
   const [draft, setDraft] = useState(fund?.facts)
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
-  const allowed = ['admin','manager'].includes(actor.role)
+  const allowed = can(actor, 'fund.edit')
   const change = (key: keyof FundFacts, value: string | number) => setDraft(old => old ? { ...old, [key]: value } : old)
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -168,7 +166,8 @@ export function Funds({ fund, actor, notify, onChange }: AppProps & { onChange: 
   </>
 }
 
-export function Team({ notify }: AppProps) {
+export function Team({ actor, notify }: AppProps) {
+  const manage = can(actor, 'team.edit')
   const [q, setQ] = useState('')
   const [department, setDepartment] = useState('')
   const [employee, setEmployee] = useState('')
@@ -189,7 +188,7 @@ export function Team({ notify }: AppProps) {
     catch (error) { notify(messageOf(error), true) }
   }
   return <>
-    <Header label="Operations" title="Team & workload" detail="Manage task assignments and review the workload of fictional team members." actions={<Pill tone="amber">Synthetic employee records</Pill>} />
+    <Header label="Operations" title="Team & workload" detail={manage ? "Manage fictional task assignments and review workload." : "Review workload in the fund management and investment research teams."} actions={<Pill tone="amber">Synthetic employee records</Pill>} />
     <ErrorBox message={team.error} />
     <div className="toolbar"><label className="searchbox"><Search size={17} /><input aria-label="Search team" placeholder="Search name or role" value={q} onChange={e => setQ(e.target.value)} /></label>
       <select aria-label="Department" value={department} onChange={e => {setDepartment(e.target.value); setSelected('')}}><option value="">All departments</option>
@@ -200,18 +199,18 @@ export function Team({ notify }: AppProps) {
       <span className="employee-metrics"><span>{person.open} open</span><span>{person.completed} done</span><span>{person.overdue} overdue</span></span>
     </button>)}</div>
     {!team.data?.staff.length && <Card><Empty title={team.loading ? "Loading employees" : team.error ? "Unable to load employees" : "No matching fictional employees"} loading={team.loading} action={team.error && <button className="button secondary" onClick={team.reload}>Retry</button>} /></Card>}
-    <Card className="form-card spaced"><div className="section-heading"><div><h2>Assign a task</h2><p>Track a practical assignment in the synthetic dataset.</p></div></div>
+    {manage && <Card className="form-card spaced"><div className="section-heading"><div><h2>Assign a task</h2><p>Track a practical assignment in the synthetic dataset.</p></div></div>
       <form onSubmit={add}><div className="filter-grid"><label>Employee<select required value={employee} onChange={e => setEmployee(e.target.value)}><option value="">Choose an employee</option>
         {team.data?.staff.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>Task title<input required value={title} onChange={e => setTitle(e.target.value)} /></label>
         <label>Due date<input required type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
         <label>Priority<select value={priority} onChange={e => setPriority(e.target.value)}>{['Normal','High','Urgent'].map(v => <option key={v}>{v}</option>)}</select></label></div>
-        <div className="form-actions"><button className="button primary"><Plus size={16} />Assign task</button></div></form></Card>
+        <div className="form-actions"><button className="button primary"><Plus size={16} />Assign task</button></div></form></Card>}
     <Card className="spaced"><div className="section-heading padded"><div><h2>Work queue</h2><p>{selected ? `Showing tasks for ${team.data?.staff.find(p => p.id === selected)?.name ?? "selected employee"}` : 'All visible team tasks'}</p></div></div>
       <div className="table-wrap"><table><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead>
         <tbody>{team.data?.tasks.filter(task => !selected || task.employee_id === selected).map(task => <tr key={task.id}>
           <td><strong>{task.title}</strong></td><td>{task.name}</td><td>{dateLabel(task.due_at)}</td><td><Pill tone={task.priority === 'Normal' ? '' : 'amber'}>{task.priority}</Pill></td>
-          <td><select aria-label={`Status for ${task.title}`} value={task.status} onChange={e => void status(task.id,e.target.value)}>
-            {['Open','In progress','Done'].map(v => <option key={v}>{v}</option>)}</select></td></tr>)}</tbody></table></div>{!team.data?.tasks.some(task => !selected || task.employee_id === selected) && <Empty title={team.loading ? "Loading tasks" : team.error ? "Unable to load tasks" : "No matching tasks"} loading={team.loading} />}</Card>
+          <td>{manage ? <select aria-label={`Status for ${task.title}`} value={task.status} onChange={e => void status(task.id,e.target.value)}>
+            {['Open','In progress','Done'].map(v => <option key={v}>{v}</option>)}</select> : task.status}</td></tr>)}</tbody></table></div>{!team.data?.tasks.some(task => !selected || task.employee_id === selected) && <Empty title={team.loading ? "Loading tasks" : team.error ? "Unable to load tasks" : "No matching tasks"} loading={team.loading} />}</Card>
   </>
 }

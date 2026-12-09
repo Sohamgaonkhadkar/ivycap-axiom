@@ -1,35 +1,199 @@
 # IvyCap Axiom architecture
 
-## Application and storage
+Axiom uses a single React workspace and a FastAPI application. The two layers share an origin. The API owns authorisation, evidence processing and transitions that affect outreach. Arcadia is the fictional fund in the assignment. Public research, synthetic staff operations and practice activity have separate provenance.
 
-The browser runs a React and TypeScript SPA. Vite builds its static bundle. FastAPI serves the bundle, authenticated REST endpoints, and generated exports on one origin locally. The public Vercel project serves the Vite bundle and same-origin FastAPI Python function. It stores private SQLite snapshots in Vercel Blob with conditional writes. Local installations use SQLite in WAL mode. The database stores funds and immutable run snapshots, users and expiring sessions, research jobs and events, organisations and citations, rankings, outreach actions and approval versions, sandbox deliveries, voice sessions, suppressions, relationship history, and operations activity. Foreign keys and uniqueness constraints protect relationships, candidate identities, delivery idempotency, and action scope.
+## Overall system
 
-| Area | Implementation |
-|---|---|
-| Workspace, evidence, outreach, and operations screens | `frontend/src/shell.tsx`, `overview.tsx`, `dashboard.tsx`, `research.tsx`, `communications.tsx`, `operations.tsx` |
-| Runtime and HTTP routes | `backend/axiom/main.py`, `api.py`, `schemas.py` |
-| Persistence and synthetic operations | `backend/axiom/store.py` |
-| Collection and evidence checks | `backend/axiom/sources.py`, `evidence.py` |
-| Brief interpretation, ranking and drafting | `backend/axiom/research.py` |
-| Approvals and exactly-once local execution | `backend/axiom/outreach.py` |
-| Practice dialogue and offline speech | `backend/axiom/voice.py`, `speech.py` |
+```mermaid
+flowchart LR
+    Browser["React workspace"] -->|Session cookie| API["FastAPI request validation"]
+    API --> Policy["Session and role policy"]
+    Policy --> Research["Discovery and evidence worker"]
+    Policy --> Workflow["Outreach and practice voice services"]
+    Policy --> Reports["Scoped queries and exports"]
+    Research --> Sources["Public registers and first-party sites"]
+    Research --> DB[("SQLite")]
+    Workflow --> DB
+    Reports --> DB
+    Workflow --> Speech["Optional offline speech"]
+    Browser --> Device["Browser synthesis and compatible on-device speech"]
+```
 
-## Sourcing flow
+## Business workflow
 
-The workflow parses the brief, selects geography and category scope, constructs bounded query variants, and reads live public regulators and first-party websites. A worker processes up to eight independent sources at once. HTML parsing extracts relevant text while discarding executable page elements. Only trusted, pinned HTTPS source domains are fetched or followed. Request timeouts, response size limits, and a public DNS check bound the fetch path. Membership in a regulatory list, first-party operating statements, and unknown operating status appear as distinct assessments.
+```mermaid
+flowchart LR
+    Manager["Manager configures a fund"] --> Analyst["Analyst previews and starts a brief"]
+    Analyst --> Research["Verify identities and review open questions"]
+    Research --> Shortlist["Review shortlist and draft"]
+    Shortlist --> Review["Manager or administrator reviews the version"]
+    Review --> Execution["Investor Relations runs the approved practice action"]
+    Execution --> Tracker["Record reply, outcome or next step"]
+    Tracker --> Reporting["Export a role-scoped report"]
+    Tracker -->|Reply or opt-out| Suppression["Stop affected follow-ups"]
+```
 
-The workflow canonicalises organisation domains and names, merges supported evidence, records uncertain possible matches, and excludes suppressed entities. Scoring considers experience, evidence of capacity, geographic alignment, strategic fit, evidence quality, and a verified public contact route. Unverified components contribute zero. Source evidence supports the assessment and personalisation angle, while an eligible investor decision remains with a human. A channel partner has a distribution-focused strategy. The run shows exactly how many verified organisations and ranked prospects the budget found.
+## Research and investor discovery
 
-A deterministic draft service uses the run's fund facts and assessment-specific angles to prepare initial and follow-up emails. The application records source excerpts, retrieval time, verification status, reliability and confidence. The run records structured progress and failures. A process restart marks an active run as interrupted. Completed research remains in SQLite.
+```mermaid
+flowchart TD
+    Brief["Brief, selected geography, categories and exclusions"] --> Parse["Interpret scope and snapshot fund facts"]
+    Parse --> Queue["Queue one job per database"]
+    Queue --> Fetch["Fetch approved sources with bounded concurrency"]
+    Fetch --> Extract["Extract attributable organisation evidence"]
+    Fetch -->|Unavailable| SourceLog["Record the source failure"]
+    Extract --> Gate{"Evidence supports identity"}
+    Gate -->|Insufficient| SourceLog
+    Gate -->|Supported| Canonical["Normalise domain and name"]
+    Canonical --> Merge["Merge duplicates and retain citations"]
+    Merge --> Blocks{"Excluded or opted out"}
+    Blocks -->|Yes| Excluded["Record exclusion and drop candidate"]
+    Blocks -->|No| Rank["Score and persist results"]
+    SourceLog --> Result["Run log, status and result counts"]
+    Excluded --> Result
+    Rank --> Result
+```
 
-## Approval, voice and access
+The worker reads regulator directories and an official entry-point catalogue. Timeouts, size limits and public DNS checks constrain retrieval. Extracted snippets are treated as source data. Optional Tavily prioritises matching domains. It does not establish facts. Cancellation and source failures remain visible. Saved-evidence search queries the stored run and does not fetch new sources.
 
-Administrator and fund manager roles review outreach. Every approval binds the action, version, reviewer, channel and server-configured practice destination. Editing clears approval. Execution rechecks the approved hash, suppression, destination, and follow-up timing inside a write transaction. A unique delivery constraint keeps retries idempotent. The scheduler creates local sandbox deliveries. A simulated reply or opt-out suppresses follow-ups.
+## Ranking and verification
 
-The voice state machine discloses AI identity and requests participation and transcript consent. It retrieves approved facts from the fund snapshot and applies deterministic handling for return questions, next steps, opt-outs, and stopping. Optional offline speech processes a bounded microphone turn. A compatible browser can use on-device recognition, and the participant reviews the text before submitting. Withdrawing consent during a session discards recorded participant content. Only consented text and practice outcomes are persisted.
+```mermaid
+flowchart TD
+    Record["Verified organisation identity"] --> Claims["Assess category, geography and source quality"]
+    Claims --> Score["Apply weighted fit rules"]
+    Score --> Capacity["Record unverified capacity and award zero capacity points"]
+    Capacity --> Sort["Sort fit scores and record unknowns"]
+    Sort --> List["Save up to 15 ranked prospects"]
+    List --> Angle["Choose channel, angle and practice messages"]
+    List --> Review["Review eligibility and intent separately"]
+```
 
-Password hashes use scrypt. Cookie sessions are HTTP-only and roles are checked on API routes. HR access is limited to synthetic team operations. Audit events record decisions and practice execution. Backend business data and synthetic metrics retain separate provenance. Reporting uses IST date boundaries for live and practice event timestamps.
+The score weights experience and capacity at 25 points each, geography and strategic alignment at 15 each, and evidence and contact route at 10 each. Capacity currently contributes zero because the source pipeline has no reliable cheque-size verification. The workflow records operating signals, source strength and contact routes separately. It records a possible distribution partner as a separate prospect type. A high score is a research signal and legal eligibility remains a human decision.
 
-## Scale and limitations
+## Human approval
 
-The demo runs one research job at a time per database. Vercel stores job progress independently of the browser and prevents conflicting snapshot updates. Team workload and seeded historical operations use separate synthetic records. The hosted maintenance job runs daily. Public page quality varies, so the demo surfaces missing or inaccessible sources. The available brief includes no return information, and eligibility and commitment capacity require further diligence. See [the one-page note](docs/architecture-note.md) for the submission summary.
+```mermaid
+flowchart TD
+    Draft["Pending practice action"] --> Check{"Authorised reviewer decision"}
+    Check -->|Reject or revise| Hold["Hold for review"]
+    Check -->|Approve| Bind["Bind version, reviewer, channel and destination"]
+    Bind -->|Draft edited| Draft
+    Bind --> Attempt["Authorised executor attempts or schedules action"]
+    Attempt --> Guard{"Valid approval and suppression checks"}
+    Guard -->|Fail| Deny["Block and show reason"]
+    Guard -->|Pass| Sandbox["Deliver once to the sandbox or start browser practice"]
+    Sandbox --> Reply["Record simulated reply or opt-out"]
+    Reply --> Cancel["Cancel applicable open follow-ups"]
+```
+
+Approval records and relevant workflow changes produce audit entries. Email execution rechecks suppression, the version hash, and the server's sandbox destination. The unique delivery key makes retrying idempotent. Follow-up delivery also requires a delivered initial message, a due time and no stopping event.
+
+## AI voice qualification
+
+```mermaid
+flowchart TD
+    Request["Request and approve practice voice action"] --> Start["Open browser session"]
+    Start --> Disclosure["Disclose AI assistance and request consent"]
+    Disclosure --> Decision{"Consent recorded"}
+    Decision -->|Declined| Close["End without participant content"]
+    Decision -->|Accepted| Turn["Type or use compatible offline audio"]
+    Turn --> Review["Review text and submit the turn"]
+    Review --> Facts["Respond from the approved fund snapshot"]
+    Facts --> Outcome["Capture commitment, timeline or next step"]
+    Facts -->|Returns question| Human["Refer for human review"]
+    Human --> Turn
+    Outcome -->|Continue| Turn
+    Outcome -->|Complete| Tracker["Save consented transcript and tracker outcome"]
+    Review -->|Withdraw| Discard["Discard participant content and close"]
+```
+
+Browser audio is optional. The client uses on-device recognition only when the compatible language pack is present, or the server can use its optional local Faster Whisper model. Flite or browser synthesis reads assistant lines. Audio input is handled in memory, and the participant reviews recognised text before submitting it.
+
+## Database relationships
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : authenticates
+    USERS ||--o{ RUNS : starts
+    USERS o|--o{ ACTIONS : approves
+    USERS o|--o{ AUDIT : attributed_to
+    FUNDS ||--o{ RUNS : configures
+    RUNS ||--o{ RUN_EVENTS : records
+    RUNS ||--o{ CLAIMS : collects
+    RUNS ||--o{ RANKINGS : scores
+    RUNS ||--o{ ACTIONS : generates
+    ORGANISATIONS ||--o{ CLAIMS : has
+    ORGANISATIONS ||--o{ RANKINGS : appears_in
+    ORGANISATIONS ||--o{ ACTIONS : targets
+    ORGANISATIONS ||--o{ RELATIONSHIPS : tracked_in
+    FUNDS ||--o{ RELATIONSHIPS : tracks
+    FUNDS ||--o{ ACTIONS : scopes
+    ACTIONS ||--o| DELIVERIES : produces
+    ACTIONS ||--o| VOICE : authorises
+    ORGANISATIONS ||--o{ RELATIONSHIP_EVENTS : accumulates
+    FUNDS ||--o{ RELATIONSHIP_EVENTS : scopes
+    EMPLOYEES ||--o{ TASKS : assigned
+    EMPLOYEES o|--o{ HISTORY : aggregates
+```
+
+Runs store immutable fund snapshots. Relationships are unique by organisation and fund. The suppression register uses canonical identifiers so a block applies across runs. Audit can record system events without a user. Synthetic history and current task status are separate datasets. This diagram shows the principal relationships. See [store.py](backend/axiom/store.py) for the full schema.
+
+## Deployment
+
+```mermaid
+flowchart LR
+    Visitor["Browser"] --> Origin["IvyCap Axiom public origin"]
+    Origin --> Static["Vercel static Vite build"]
+    Origin -->|API paths| Function["Vercel Python Function"]
+    Cron["Vercel daily maintenance"] --> Function
+    Function --> Runtime[("SQLite in memory per operation")]
+    Runtime <-->|Read and conditional write| Private[("Private Vercel Blob")]
+    Local["Local FastAPI and Vite build"] --> Disk[("Local SQLite with WAL")]
+```
+
+The [hosted site](https://ivycap-axiom.vercel.app) serves both layers from one Vercel project. The [Vercel configuration](vercel.json) routes pages and API requests separately. Blob snapshots rehydrate SQLite during an operation. A conditional write detects a conflicting update. The scheduled maintenance route requires a server-side secret and processes due practice follow-ups and expired jobs. Hosted follow-up maintenance runs daily. Local FastAPI uses a worker and a file-backed database.
+
+Build from the repository root. Connect a private Blob store through `BLOB_READ_WRITE_TOKEN` and configure `CRON_SECRET` for production maintenance. Keep the production database at its default path. An isolated test deployment can use `AXIOM_BLOB_PATH=axiom/qa.sqlite`. To import the archived public research into a configured Vercel demo database, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal. See the [environment template](.env.example). An optional split deployment can point the Vite frontend at a persistent FastAPI origin. [Split configuration](frontend/vercel.mjs)
+
+## Role-permission matrix
+
+The policy in [access.py](backend/axiom/access.py) defines operation grants, page access and data sources. Login and session restoration return the effective capabilities for the sidebar, route guard and controls. FastAPI guards each API operation against the authenticated role. The browser never supplies its own trusted role.
+
+| Module | Administrator | Investment Analyst | Fund Manager | Investor Relations | HR Manager |
+| --- | --- | --- | --- | --- | --- |
+| Executive overview | Research, approvals, relationships and team | Research and shortlist | Research, approvals, relationships and fund teams | Pipeline and practice outreach | Synthetic team and tasks |
+| Fund management | Create and edit | View | Create and edit | View | — |
+| AI Discovery | Run and cancel any job | Run and cancel own jobs | Run and cancel any job | View progress and results | — |
+| Investor directory | Read, export, record opt-outs | Research and export evidence | Read, export, record opt-outs | Read and record opt-outs | — |
+| Investor ranking | Review and export | Evaluate and export evidence | Review and export | View | — |
+| Outreach Studio | Edit and execute approved email | — | Review | Edit and execute approved email | — |
+| Approval Centre | Approve, reject, request revisions | — | Approve, reject, request revisions | View | — |
+| AI Voice Practice | Request, execute approved sessions and review | — | Review sessions and transcripts | Request and execute approved sessions, review outcomes | — |
+| Relationship Tracker | Manage | Read public research events | Manage | Manage | — |
+| Team & Workload | View and manage all | — | Read Fund Management and Investment Research | — | View and manage all |
+| Historical Analytics | Research, practice and synthetic operations | Research | Research and practice | Practice | Synthetic operations |
+| Reports | All available summaries and research exports | Research summaries and evidence exports | Research and practice summaries and research exports | Practice summaries | Synthetic operations summaries |
+| Research Assistant | Search saved evidence | Search saved evidence | Search saved evidence | Search saved evidence | — |
+| Evaluation | Read, export and access source ZIP if configured | Read and export evidence | Read and export | — | — |
+| Safety & Audit | Global suppressions and full audit history | — | View suppression register and investment audit history | — | — |
+| Settings | Session, fund and safety links | Session | Session and permitted workspace links | Session and practice controls | Session |
+
+### Enforcement and data scope
+
+- Unauthenticated requests receive 401. Authenticated requests outside the role's grants receive 403. Disallowed workspace URLs show an access-restricted view. The static SPA carries no private records.
+- Analytics and reports check provenance before querying. HR synthetic responses omit fund names and investment metrics. Analyst research JSON keeps citations and omits drafts. Analyst relationship views omit practice fields and events.
+- The manager team query scopes both staff and tasks to two departments. Manager audit views exclude login and staff-task events. The Administrator can manage the suppression register. Managers and Investor Relations can record permanent opt-outs from investor or relationship work.
+- Sessions use hashed tokens and HTTP-only cookies. Accounts use scrypt password hashes. Restricted mode requires a configured Administrator password and enables other roles only when their passwords are configured. Rotation invalidates the affected account's stored sessions.
+- The public sample is a shared dataset with role-selectable sign-in. Role enforcement applies per session. There is no tenant-level isolation, employee provisioning UI or identity-provider integration.
+
+## Implementation map
+
+| Component | Files |
+| --- | --- |
+| Workspace, roles and permissions | [Frontend](frontend/src/) · [Policy](backend/axiom/access.py) · [API](backend/axiom/api.py) |
+| Public-source discovery and scoring | [Research](backend/axiom/research.py) · [Evidence](backend/axiom/evidence.py) · [Source catalogue](backend/axiom/sources.py) |
+| Approval, delivery, voice and speech | [Outreach](backend/axiom/outreach.py) · [Voice](backend/axiom/voice.py) · [Speech](backend/axiom/speech.py) |
+| Data, deployment and verification | [Schema](backend/axiom/store.py) · [Blob adapter](backend/axiom/blob_storage.py) · [Function entry](api/index.py) · [Test report](TEST_REPORT.md) |
+
+See the [one-page design note](docs/architecture-note.md) for the assignment summary.

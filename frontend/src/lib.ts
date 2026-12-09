@@ -59,7 +59,12 @@ export const query = (params: Record<string, string | number | boolean | undefin
     .map(([key, value]) => [key, String(value)])).toString()
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()
 
-export type Actor = { id: string; username: string; role: string }
+export type AnalyticsSource = 'synthetic' | 'live' | 'practice'
+export const analyticsLabels: Record<AnalyticsSource,string> = {
+  synthetic:'Synthetic operations', live:'Live research', practice:'Practice outreach'
+}
+export type Actor = { id: string; username: string; role: string; role_label: string; permissions: string[]; pages: string[]; analytics_sources: AnalyticsSource[] }
+export const can = (actor: Actor, permission: string) => actor.permissions.includes(permission)
 export type FundFacts = {
   name: string; manager: string; location: string; type: string; objective: string; target_crore: number;
   minimum_crore: number; geography: string; stages: string; loan_crore: string; duration_months: string;
@@ -73,7 +78,7 @@ export type Counts = {
   elapsed_seconds?: number; source_failures?: Record<string, string>
 }
 export type ParsedBrief = { scope: string; categories: string[]; minimum_crore: number; sectors: string[]; exclusions: string[]; target: number; queries: string[] }
-export type Run = { id: string; status: string; stage: string; brief: string; parsed: ParsedBrief; counts: Partial<Counts>; target: number; created_at: string; events?: Progress[] }
+export type Run = { id: string; user_id: string; status: string; stage: string; brief: string; parsed: ParsedBrief; counts: Partial<Counts>; target: number; created_at: string; events?: Progress[] }
 export type Strategy = { channel: string; role: string; angle: string; rationale: string; next: string; sources: string[] }
 export type Investor = {
   id: string; run_id: string; name: string; domain: string; category: string; region: string; kind: string;
@@ -92,10 +97,9 @@ export type Session = { id: string; organisation: string; action_id: string; sta
 export type AppProps = { fundId: string; fund?: Fund; actor: Actor; notify: (message: string, error?: boolean) => void; navigate: (path: string) => void }
 
 export type Analytics = {
-  status: Record<string, number>;
   series: { period: string; value: number }[];
   metric: string;
-  provenance: 'synthetic' | 'live' | 'practice';
+  provenance: AnalyticsSource;
   start: string;
   end: string;
   totals: Record<string, number | null>;

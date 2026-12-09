@@ -2,7 +2,7 @@ import { ArrowRight, Check, ChevronRight, ClipboardCheck, Inbox, Mail, MessageSq
   Search, Shield, ShieldCheck, Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, dateLabel, initials, messageOf, pretty, query, useData } from './lib'
+import { api, can, dateLabel, initials, messageOf, pretty, query, useData } from './lib'
 import type { Action, AppProps, Claim, Investor, Session } from './lib'
 import { EvidenceList } from './research'
 import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from './ui'
@@ -13,12 +13,10 @@ type Relation = { org_id: string; name: string; category: string; kind: string; 
   owner: string; next_action: string; updated_at: string }
 type Event = { id: number; action: string; detail: string; provenance: string; created_at: string }
 const stages = ['Verified','Draft ready','Approval pending','Approved','Test contacted','Replied','Meeting proposed','Meeting scheduled','Under review','Closed','Do Not Contact']
-const writeRoles = ['admin','manager','relations']
-const approveRoles = ['admin','manager']
 const editable = ['pending','approved','rejected','revision_requested','scheduled']
 const actionLabel = (value: string) => ({initial:'Initial email', follow_up:'Follow-up email', voice:'Voice practice'} as Record<string,string>)[value] ?? pretty(value)
 
-function ActionDetail({ action, props, refresh, showStrategy = true }: { action: Action; props: AppProps; refresh: () => void; showStrategy?: boolean }) {
+function ActionDetail({ action, props, refresh, review = false }: { action: Action; props: AppProps; refresh: () => void; review?: boolean }) {
   const [subject, setSubject] = useState(action.subject)
   const [body, setBody] = useState(action.body)
   const [note, setNote] = useState('')
@@ -27,9 +25,9 @@ function ActionDetail({ action, props, refresh, showStrategy = true }: { action:
   const [tab, setTab] = useState('Message')
   const [failure, setFailure] = useState('')
   const evidence = useData<Claim[]>(tab === 'Evidence' ? `/investors/${action.org_id}/evidence?run_id=${action.run_id}` : null)
-  const approve = approveRoles.includes(props.actor.role)
-  const execute = writeRoles.includes(props.actor.role)
-  const edit = action.channel === 'email' && editable.includes(action.status) && !action.block
+  const approve = review && can(props.actor, 'outreach.approve')
+  const execute = !review && can(props.actor, 'outreach.execute')
+  const edit = !review && can(props.actor, 'outreach.edit') && action.channel === 'email' && editable.includes(action.status) && !action.block
   const dirty = subject !== action.subject || body !== action.body
   const ready = ['approved','scheduled'].includes(action.status) && !action.block
   useEffect(() => { setSubject(action.subject); setBody(action.body) }, [action.subject, action.body])
@@ -46,7 +44,7 @@ function ActionDetail({ action, props, refresh, showStrategy = true }: { action:
     {tab === 'Evidence' ? <><ErrorBox message={evidence.error} />{evidence.data ? <EvidenceList claims={evidence.data} /> : <Empty title="Loading evidence" loading />}</> : <>
       <label>Subject<input value={subject} onChange={e => setSubject(e.target.value)} readOnly={!edit} maxLength={260} /></label>
       <label>Practice message<textarea value={body} onChange={e => setBody(e.target.value)} readOnly={!edit} rows={10} maxLength={3500} /></label>
-      {showStrategy && action.strategy && <div className="notice neutral"><div><strong>{action.strategy.channel} · {action.strategy.role}</strong><p>{action.strategy.rationale}</p></div></div>}
+      {review && action.strategy && <div className="notice neutral"><div><strong>{action.strategy.channel} · {action.strategy.role}</strong><p>{action.strategy.rationale}</p></div></div>}
       <dl className="facts-list"><div><dt>Practice destination</dt><dd>{action.approved_destination ??
         (action.channel === 'email' ? 'reviewer@axiom.test · local inbox' : 'Consenting browser participant')}</dd></div>
         {action.approved_at && <div><dt>Approved by</dt><dd>{action.approved_by} · {dateLabel(action.approved_at,true)}</dd></div>}
@@ -66,7 +64,7 @@ function ActionDetail({ action, props, refresh, showStrategy = true }: { action:
         <button className="button primary" disabled={!!busy} onClick={() => void change('Delivered to the local sandbox inbox', `/sandbox/email/${action.id}/execute`, 'POST')}><Inbox size={17} />Deliver to sandbox</button> :
         <div className="action-row followup"><label>Days after initial delivery<input type="number" min={0} max={30} value={days} onChange={e => setDays(Number(e.target.value))} /></label>
           <button className="button primary" disabled={!!busy} onClick={() => void change('Follow-up scheduled', `/outreach/actions/${action.id}/schedule`, 'POST', {days})}>Schedule follow-up</button></div>)}
-      {action.channel === 'voice' && ready && execute && <button className="button primary" onClick={() => props.navigate('/voice')}><Mic size={17} />Open practice voice</button>}
+      {action.channel === 'voice' && ready && can(props.actor, 'voice.execute') && <button className="button primary" onClick={() => props.navigate('/voice')}><Mic size={17} />Open practice voice</button>}
     </>}
   </div>
 }
@@ -111,7 +109,7 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
             <span><strong>{item.name}</strong><small>{actionLabel(item.action)}</small></span><Status value={item.status} />
           </button></li>)}</ul></Card>
         <Card className="studio-editor"><div className="section-heading"><div><h2>{selected.name}</h2><p>{actionLabel(selected.action)}</p></div></div>
-          <ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} showStrategy={false} /></Card>
+          <ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} /></Card>
         <Card className="studio-context"><div className="section-heading"><div><h2>Outreach context</h2><p>Practice only</p></div></div>
           {selected.strategy && <dl className="studio-facts"><dt>Suggested channel</dt><dd>{selected.strategy.channel}</dd>
             <dt>Role</dt><dd>{selected.strategy.role}</dd><dt>Rationale</dt><dd>{selected.strategy.rationale}</dd></dl>}
@@ -130,11 +128,11 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
           <td><button className="icon-button" aria-label={`Open sandbox message for ${item.name}`} onClick={() => {setDelivery(item); setReply('')}}><ChevronRight size={18} /></button></td></tr>)}</tbody>
       </table></div> : <Empty title={inbox.loading ? 'Loading sandbox inbox' : 'Sandbox inbox is empty'}
         detail="Approved practice emails are delivered here." loading={inbox.loading} />}</Card>}
-    {approvals && selected && <Drawer title={selected.name} close={() => setCurrent(undefined)}><ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} /></Drawer>}
+    {approvals && selected && <Drawer title={selected.name} close={() => setCurrent(undefined)}><ActionDetail key={selected.id} action={selected} props={props} refresh={refresh} review /></Drawer>}
     {delivery && <Drawer title="Sandbox message" close={() => setDelivery(undefined)}><div className="stack">
       <Pill tone="amber">Local delivery</Pill><h3>{delivery.subject}</h3><p className="muted">To {delivery.destination} · {dateLabel(delivery.created_at,true)}</p>
       <pre className="message-text">{delivery.body}</pre>
-      {writeRoles.includes(actor.role) && <form onSubmit={simulate} className="stack"><label>Simulated reply<textarea value={reply} onChange={e => setReply(e.target.value)} maxLength={550} rows={3} required placeholder="Add a clearly labelled practice reply" /></label>
+      {can(actor, 'outreach.execute') && <form onSubmit={simulate} className="stack"><label>Simulated reply<textarea value={reply} onChange={e => setReply(e.target.value)} maxLength={550} rows={3} required placeholder="Add a clearly labelled practice reply" /></label>
         <button className="button secondary"><MessageSquareText size={16} />Record simulated reply</button></form>}
     </div></Drawer>}
   </>
@@ -149,7 +147,7 @@ const closed = ['completed','declined','cancelled','opted_out']
 
 export function Voice(props: AppProps) {
   const { fundId, actor, notify, navigate } = props
-  const canWrite = writeRoles.includes(actor.role)
+  const canWrite = can(actor, 'voice.execute')
   const [orgId, setOrgId] = useState('')
   const [active, setActive] = useState<Session>()
   const [input, setInput] = useState('')
@@ -372,7 +370,8 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
   const [owner, setOwner] = useState(record.owner)
   const [next, setNext] = useState(record.next_action)
   const [busy, setBusy] = useState(false)
-  const writeable = writeRoles.includes(actor.role)
+  const writeable = can(actor, 'relationship.edit')
+  const engagement = can(actor, 'outreach.read')
   async function save(event: FormEvent) {
     event.preventDefault()
     if (stage === 'Do Not Contact' && record.stage !== stage && !window.confirm('Apply a permanent opt-out across all funds and research runs?')) return
@@ -384,8 +383,8 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
       notify('Relationship updated'); history.reload(); refresh()
     } catch (error) { notify(messageOf(error),true) } finally { setBusy(false) }
   }
-  return <div className="stack"><div className="chips"><Pill>{record.category}</Pill><Pill tone="amber">Practice engagement</Pill></div>
-    <form onSubmit={save} className="stack"><div className="form-grid">
+  return <div className="stack"><div className="chips"><Pill>{record.category}</Pill><Pill tone="amber">{engagement ? "Practice engagement" : "Research record"}</Pill></div>
+    {engagement && <form onSubmit={save} className="stack"><div className="form-grid">
       <label>Pipeline stage<select disabled={!writeable || record.stage === 'Do Not Contact'} value={stage} onChange={e => setStage(e.target.value)}>
         {stages.map(v => <option key={v}>{v}</option>)}</select></label>
       <label>Practice interest<select disabled={!writeable || record.stage === 'Do Not Contact'} value={interest} onChange={e => setInterest(e.target.value)}>
@@ -394,7 +393,7 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
       <label>Next action<input value={next} onChange={e => setNext(e.target.value)} disabled={!writeable} maxLength={240} /></label>
       <label>Practice notes<textarea value={notes} onChange={e => setNotes(e.target.value)} disabled={!writeable} rows={3} maxLength={1400} /></label>
       {writeable && <button className="button primary" disabled={busy}>Save relationship</button>}
-    </form><h3>Activity timeline</h3><ErrorBox message={history.error} />
+    </form>}<h3>Activity timeline</h3><ErrorBox message={history.error} />
     {history.data?.length ? <ul className="event-list">{history.data.map(item => <li key={item.id}><div className="inline-between"><strong>{item.action}</strong>
       <Pill tone={item.provenance === 'live' ? 'green' : 'amber'}>{item.provenance}</Pill></div><p>{item.detail}</p><small>{dateLabel(item.created_at,true)}</small></li>)}</ul> :
       <Empty title={history.loading ? 'Loading activity' : 'No relationship activity'} loading={history.loading} />}
@@ -402,7 +401,8 @@ function RelationshipDetail({ record, props, refresh }: { record: Relation; prop
 }
 
 export function Relationships(props: AppProps) {
-  const { fundId } = props
+  const { actor, fundId } = props
+  const engagement = can(actor, 'outreach.read')
   const [q, setQ] = useState('')
   const [stage, setStage] = useState('')
   const [selected, setSelected] = useState('')
@@ -416,11 +416,11 @@ export function Relationships(props: AppProps) {
     groups.set(item.stage,group)
   }
   return <>
-    <Header label="Relationships" title="Relationship tracker" detail="Review research activity, practice engagement, and follow-up decisions."
-      actions={<Pill tone="amber">Practice activity is labelled</Pill>} />
+    <Header label="Relationships" title="Relationship tracker" detail={engagement ? "Review research activity, practice engagement and follow-up decisions." : "Review organisations with recorded public research."}
+      actions={engagement && <Pill tone="amber">Practice activity is labelled</Pill>} />
     <ErrorBox message={data.error} />
     <div className="toolbar"><label className="searchbox"><Search size={17} /><input aria-label="Search relationships" value={q} onChange={e => setQ(e.target.value)} placeholder="Search organisation" /></label>
-      <select aria-label="Relationship stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">All stages</option>{stages.map(v => <option key={v}>{v}</option>)}</select></div>
+      <select aria-label="Relationship stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">All stages</option>{(engagement ? stages : ['Verified']).map(v => <option key={v}>{v}</option>)}</select></div>
     <div className="tabs page-tabs" aria-label="Relationship view">{['Table','Pipeline board'].map(option =>
       <button key={option} className={view === option ? 'active' : ''} aria-pressed={view === option} onClick={() => setView(option)}>{option}</button>)}</div>
     {view === 'Pipeline board' && data.data?.length ? <div className="relationship-board">
@@ -444,10 +444,10 @@ export function Controls({ actor, notify }: AppProps) {
   const [kind, setKind] = useState('excluded')
   const [value, setValue] = useState('')
   const [reason, setReason] = useState('')
-  const canWrite = writeRoles.includes(actor.role)
+  const canWrite = can(actor, 'safety.exclude')
   const blocks = useData<Block[]>('/safety/blocks')
   const audit = useData<{id:number;user_id:string|null;event:string;entity:string;detail:string;created_at:string}[]>(
-    approveRoles.includes(actor.role) ? '/system/audit' : null)
+    '/system/audit')
   async function add(event: FormEvent) {
     event.preventDefault()
     if (kind === 'opted_out' && !window.confirm('Record a permanent opt-out across all research runs?')) return
@@ -455,7 +455,7 @@ export function Controls({ actor, notify }: AppProps) {
     catch (error) { notify(messageOf(error),true) }
   }
   return <>
-    <Header label="Research & controls" title="Safety & audit" detail="Manage cross-run exclusions, permanent opt-outs, and the review trail." />
+    <Header label="Research & controls" title="Safety & audit" detail={canWrite ? "Manage cross-run exclusions, permanent opt-outs and the review trail." : "Read the suppression register and investment workflow audit events."} />
     <ErrorBox message={blocks.error || audit.error} />
     {canWrite && <Card className="form-card"><div className="section-heading"><div><h2>Suppress an organisation</h2><p>Existing pending actions are cancelled when a suppression applies.</p></div></div>
       <form onSubmit={add}><div className="filter-grid"><label>Suppression type<select value={kind} onChange={e => setKind(e.target.value)}>

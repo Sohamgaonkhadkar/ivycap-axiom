@@ -5,7 +5,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/newsreader/wght-italic.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import './styles.css'
-import { api, messageOf, useData } from './lib'
+import { api, can, messageOf, useData } from './lib'
 import type { Actor, AppProps, Fund } from './lib'
 import { HistoricalAnalytics, Funds, Team } from './dashboard'
 import { ExecutiveOverview } from './overview'
@@ -14,7 +14,7 @@ import { Controls, Outreach, Relationships, Voice } from './communications'
 import { Reports, Settings } from './operations'
 import { Login } from './login'
 import { Brand, Shell, workspaceNav } from './shell'
-import { Empty, ErrorBox } from './ui'
+import { Card, Empty, ErrorBox } from './ui'
 
 function routePath() {
   const route = window.location.pathname.replace(/\/$/, '')
@@ -24,12 +24,14 @@ function routePath() {
 function Workspace({ actor, leave }: {actor:Actor; leave: () => void}) {
   const [route,setRoute] = useState(routePath)
   const [routeVersion,setRouteVersion] = useState(0)
-  const [requestedFund,setRequestedFund] = useState(() => sessionStorage.getItem('axiom-current-fund') || 'arcadia')
+  const fundKey = 'axiom-current-fund-' + actor.id
+  const canSeeFunds = can(actor, 'fund.read')
+  const [requestedFund,setRequestedFund] = useState(() => sessionStorage.getItem(fundKey) || 'arcadia')
   const [toast,setToast] = useState<{message:string;error:boolean;stamp:number}>()
-  const funds = useData<Fund[]>(actor.role === 'hr' ? null : '/funds')
+  const funds = useData<Fund[]>(canSeeFunds ? '/funds' : null)
   const fund = funds.data?.find(item => item.id === requestedFund) ?? funds.data?.[0]
-  const fundId = fund?.id ?? (actor.role === 'hr' ? 'arcadia' : requestedFund)
-  const groups = workspaceNav(actor.role)
+  const fundId = fund?.id ?? (canSeeFunds ? requestedFund : 'arcadia')
+  const groups = workspaceNav(actor.pages)
   const links = groups.flatMap(group => group.links.map(link => ({...link, group:group.group})))
   const active = links.find(item => item.path === route) ?? links[0]
   useEffect(() => {
@@ -45,14 +47,14 @@ function Workspace({ actor, leave }: {actor:Actor; leave: () => void}) {
   function selectFund(id: string) {
     if (id !== fundId && window.location.search) history.replaceState({}, '', window.location.pathname)
     setRequestedFund(id)
-    sessionStorage.setItem('axiom-current-fund',id)
+    sessionStorage.setItem(fundKey,id)
   }
   function navigate(path: string) {
     if (window.location.pathname + window.location.search !== path) history.pushState({},'',path)
     setRoute(routePath()); setRouteVersion(value => value+1); window.scrollTo(0,0)
   }
   const props: AppProps = {fundId, fund, actor, navigate, notify:(message,error=false) => setToast({message,error,stamp:Date.now()})}
-  const key = active.path + fundId + routeVersion
+  const key = route + fundId + routeVersion
   const pages: Record<string,React.ReactNode> = {
     '/dashboard':<ExecutiveOverview {...props} />,
     '/funds':<Funds {...props} key={fundId + (fund?.facts.name ?? '') + (fund?.facts.status ?? '')}
@@ -79,7 +81,11 @@ function Workspace({ actor, leave }: {actor:Actor; leave: () => void}) {
     <Shell {...{actor, fundId, fund, active, groups, selectFund, navigate}} funds={funds.data} logout={() => void logout()}>
       <main id="workspace-main" className="page" key={key} tabIndex={-1}>
         <ErrorBox message={funds.error} />
-        {active.path === '/funds' && !fund && funds.loading ? <Empty title="Loading funds" loading /> : pages[active.path]}
+        {!actor.pages.includes(route) ? <Card><Empty
+          title={pages[route] ? 'Access restricted' : 'Workspace page not found'}
+          detail={pages[route] ? 'Your current role cannot open this page.' : 'Choose a page from your workspace navigation.'}
+          action={<button className="button secondary" onClick={() => navigate('/dashboard')}>Back to overview</button>} /></Card>
+          : route === '/funds' && !fund && funds.loading ? <Empty title="Loading funds" loading /> : pages[route]}
       </main>
     </Shell>
     {toast && <div role={toast.error ? 'alert' : 'status'} className={`toast ${toast.error ? 'error' : ''}`}>{toast.message}

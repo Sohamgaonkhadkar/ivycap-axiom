@@ -13,6 +13,12 @@ IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and Arca
 - An isolated live pension brief verified 10 organisations using 30 claims and applied one explicit exclusion. One entry point was unavailable. The live run passed on Vercel, and an isolated end-to-end workflow exercised approval, sandbox delivery, reply cancellation, voice qualification, the tracker and reporting.
 - All 16 routes were visually reviewed in Chromium at 1440, 1100 and 390 pixels. The test suite and release checks are summarised in [TEST_REPORT.md](TEST_REPORT.md).
 
+## Role-based workspace release
+
+- Centralised page and operation permissions across the five accounts. Added role-specific overview metrics, scoped analytics and exports, HR-only synthetic reporting, manager team and audit views, and a restricted-route screen.
+- Fund Managers can approve practice actions. Investor Relations can edit and execute approved actions. The analyst workspace exposes research and public evidence without draft access.
+- Updated the GitHub presentation, role matrix, architecture diagrams, demonstration script and four screenshots. Both the UI and API use the policy from the authenticated session. [Role verification](TEST_REPORT.md#role-based-access-verification)
+
 ## Hosting and open items
 
 The public site is [IvyCap Axiom](https://ivycap-axiom.vercel.app). Vercel hosts the frontend, FastAPI and private Blob-backed SQLite under one project. Email goes to the internal sandbox. Voice runs in the browser, with typed replies or optional offline transcription. Vercel runs future follow-up maintenance daily.

@@ -17,14 +17,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import evidence, outreach, research, schemas as s, speech, store, voice
+from . import access, evidence, outreach, research, schemas as s, speech, store, voice
 
 router = APIRouter(prefix="/api")
 SESSION = "axiom_session"
-INVESTMENTS = ("admin", "analyst", "manager", "relations")
-COMMUNICATIONS = ("admin", "manager", "relations")
-EDIT_FUNDS = ("admin", "manager")
-TEAM = ("admin", "hr", "manager")
 LOGIN_ATTEMPTS = defaultdict(list)
 LOGIN_LOCK = Lock()
 IST = ZoneInfo("Asia/Kolkata")
@@ -45,23 +41,21 @@ def actor(request: Request):
     with store.connect() as db:
         member = store.one(db, """SELECT u.id,u.username,u.role FROM users u JOIN sessions s ON s.user_id=u.id
                            WHERE s.token=? AND s.expires>?""", (token_hash(token), store.now()))
-    if not member or (member["role"] != "admin" and not store.demo_mode()):
+    if not member or not store.role_password(member["role"]):
         error(401, "Sign in to continue")
     return dict(member)
 
 
-def role(*roles):
+def require(user, permission):
+    if not access.allows(user, permission):
+        error(403, "Your role does not have permission for this operation")
+    return user
+
+
+def permit(permission):
     def check(user=Depends(actor)):
-        if user["role"] not in roles:
-            error(403, "Your role does not have permission for this operation")
-        return user
+        return require(user, permission)
     return check
-
-
-investor_read = role(*INVESTMENTS)
-outreach_write = role(*COMMUNICATIONS)
-fund_write = role(*EDIT_FUNDS)
-team_read = role(*TEAM)
 
 
 @router.get("/auth/config")
@@ -84,8 +78,10 @@ def login(body: s.Login, request: Request, response: Response):
         attempts.append(current)
     with store.connect() as db:
         member = store.one(db, "SELECT * FROM users WHERE username=?", (body.username.lower(),))
-    valid = bool(member) and secrets.compare_digest(member["password"], store.password_hash(body.password, member["password"].split(".")[0]))
-    if not valid or (member["role"] != "admin" and not store.demo_mode()):
+    valid = bool(member and store.role_password(member["role"])) and secrets.compare_digest(
+        member["password"], store.password_hash(body.password, member["password"].split(".")[0]),
+    )
+    if not valid:
         error(401, "Username or password is incorrect")
     token = secrets.token_urlsafe(32)
     expires = (datetime.now(UTC) + timedelta(hours=12)).isoformat(timespec="seconds")
@@ -97,7 +93,7 @@ def login(body: s.Login, request: Request, response: Response):
         LOGIN_ATTEMPTS.pop(client_ip, None)
     response.set_cookie(SESSION, token, max_age=43200, path="/", httponly=True, samesite="strict",
                         secure=(request.url.scheme == "https" or os.getenv("AXIOM_COOKIE_SECURE", "").lower() == "true"))
-    return {k: member[k] for k in ("id", "username", "role")}
+    return access.profile({k: member[k] for k in ("id", "username", "role")})
 
 
 @router.post("/auth/logout")
@@ -110,11 +106,11 @@ def logout(request: Request, response: Response, user=Depends(actor)):
 
 @router.get("/auth/me")
 def me(user=Depends(actor)):
-    return user
+    return access.profile(user)
 
 
 @router.get("/funds")
-def funds(user=Depends(investor_read)):
+def funds(user=Depends(permit("fund.read"))):
     with store.connect() as db:
         return [store.unpack(row, "facts") for row in store.many(db, "SELECT * FROM funds ORDER BY created_at,id")]
 
@@ -136,12 +132,12 @@ def save_fund(body, user, fund_id=None):
 
 
 @router.post("/funds", status_code=201)
-def create_fund(body: s.Fund, user=Depends(fund_write)):
+def create_fund(body: s.Fund, user=Depends(permit("fund.edit"))):
     return save_fund(body, user)
 
 
 @router.patch("/funds/{fund_id}")
-def update_fund(fund_id: str, body: s.Fund, user=Depends(fund_write)):
+def update_fund(fund_id: str, body: s.Fund, user=Depends(permit("fund.edit"))):
     return save_fund(body, user, fund_id)
 
 
@@ -166,13 +162,13 @@ def parsed_brief(db, body):
 
 
 @router.post("/research/interpret")
-def interpret(body: s.Brief, user=Depends(role("admin", "analyst", "manager"))):
+def interpret(body: s.Brief, user=Depends(permit("research.run"))):
     with store.connect() as db:
         return parsed_brief(db, body)
 
 
 @router.post("/research/runs", status_code=202)
-def new_run(body: s.Brief, background_tasks: BackgroundTasks, user=Depends(role("admin", "analyst", "manager"))):
+def new_run(body: s.Brief, background_tasks: BackgroundTasks, user=Depends(permit("research.run"))):
     if store.uses_blob():
         recover_expired_runs()
     with store.connect(write=True) as db:
@@ -195,13 +191,13 @@ def run_result(row):
 
 
 @router.get("/research/runs")
-def runs(fund_id: str = "arcadia", user=Depends(investor_read)):
+def runs(fund_id: str = "arcadia", user=Depends(permit("research.read"))):
     with store.connect() as db:
         return [run_result(r) for r in store.many(db, "SELECT * FROM runs WHERE fund_id=? ORDER BY created_at DESC,id DESC LIMIT 30", (fund_id,))]
 
 
 @router.get("/research/runs/{run_id}")
-def get_run(run_id: str, user=Depends(investor_read)):
+def get_run(run_id: str, user=Depends(permit("research.read"))):
     with store.connect() as db:
         run = store.one(db, "SELECT * FROM runs WHERE id=?", (run_id,))
         if not run:
@@ -212,12 +208,12 @@ def get_run(run_id: str, user=Depends(investor_read)):
 
 
 @router.post("/research/runs/{run_id}/cancel")
-def cancel_run(run_id: str, user=Depends(role("admin", "analyst", "manager"))):
+def cancel_run(run_id: str, user=Depends(permit("research.run"))):
     with store.connect(write=True) as db:
         run = store.one(db, "SELECT * FROM runs WHERE id=?", (run_id,))
         if not run or run["status"] not in {"queued", "running"}:
             error(409, "This research run is no longer active")
-        if user["role"] == "analyst" and run["user_id"] != user["id"]:
+        if run["user_id"] != user["id"] and not access.allows(user, "research.cancel_any"):
             error(403, "Only the run owner or a manager can cancel")
         db.execute("UPDATE runs SET cancel=1 WHERE id=?", (run_id,))
         store.audit(db, user["id"], "research.cancellation_requested", run_id)
@@ -258,7 +254,7 @@ def investor_rows(db, run_id, ranked, q="", category=""):
 
 @router.get("/investors")
 def investors(run_id: str = "", fund_id: str = "arcadia", q: str = Query("", max_length=120), category: str = "",
-              ranked: bool = False, user=Depends(investor_read)):
+              ranked: bool = False, user=Depends(permit("investor.read"))):
     with store.connect() as db:
         selected = resolve_run(db, run_id, fund_id)
         return {"run_id": selected, "items": investor_rows(db, selected, ranked, q, category),
@@ -266,7 +262,7 @@ def investors(run_id: str = "", fund_id: str = "arcadia", q: str = Query("", max
 
 
 @router.get("/investors/{org_id}/evidence")
-def investor_evidence(org_id: str, run_id: str, user=Depends(investor_read)):
+def investor_evidence(org_id: str, run_id: str, user=Depends(permit("investor.read"))):
     with store.connect() as db:
         return store.many(db, "SELECT * FROM claims WHERE org_id=? AND run_id=? ORDER BY id", (org_id, run_id))
 
@@ -278,7 +274,7 @@ def static_safe_csv(value):
 
 
 @router.get("/research/runs/{run_id}/export")
-def export_run(run_id: str, format: Literal["csv", "json"] = "csv", user=Depends(investor_read)):
+def export_run(run_id: str, format: Literal["csv", "json"] = "csv", user=Depends(permit("research.export"))):
     with store.connect() as db:
         run = store.one(db, "SELECT * FROM runs WHERE id=?", (run_id,))
         if not run:
@@ -288,7 +284,7 @@ def export_run(run_id: str, format: Literal["csv", "json"] = "csv", user=Depends
         for claim in store.many(db, "SELECT * FROM claims WHERE run_id=? ORDER BY id", (run_id,)):
             by_org[claim["org_id"]].append(claim)
         drafts = store.many(db, """SELECT org_id,action,subject,body,status FROM actions WHERE run_id=?
-                            AND channel='email' ORDER BY action""", (run_id,))
+                            AND channel='email' ORDER BY action""", (run_id,)) if access.allows(user, "outreach.read") else []
         data = [{"organisation": item, "claims": by_org[item["id"]],
                  "drafts": [d for d in drafts if d["org_id"] == item["id"]]} for item in items]
     disposition = {"Content-Disposition": f'attachment; filename="axiom-research-{run_id}.{format}"'}
@@ -308,7 +304,7 @@ def export_run(run_id: str, format: Literal["csv", "json"] = "csv", user=Depends
 
 
 @router.get("/outreach/actions")
-def actions(fund_id: str = "arcadia", run_id: str = "", user=Depends(investor_read)):
+def actions(fund_id: str = "arcadia", run_id: str = "", user=Depends(permit("outreach.read"))):
     with store.connect() as db:
         rows = store.many(db, """SELECT a.id,a.org_id,a.run_id,a.action,a.channel,a.subject,a.body,a.status,a.version,
                          a.approved_by,a.approved_at,a.approved_destination,a.due_at,a.decision_note,a.created_at,
@@ -321,7 +317,7 @@ def actions(fund_id: str = "arcadia", run_id: str = "", user=Depends(investor_re
 
 
 @router.patch("/outreach/actions/{action_id}")
-def edit_action(action_id: str, body: s.DraftEdit, user=Depends(role(*INVESTMENTS))):
+def edit_action(action_id: str, body: s.DraftEdit, user=Depends(permit("outreach.edit"))):
     with store.connect(write=True) as db:
         outreach.edit(db, action_id, user["id"], body.subject, body.body)
     return {"ok": True}
@@ -329,20 +325,20 @@ def edit_action(action_id: str, body: s.DraftEdit, user=Depends(role(*INVESTMENT
 
 @router.post("/approvals/{action_id}/{decision}")
 def approval(action_id: str, decision: Literal["approve", "reject", "revise", "cancel"], body: s.Decision,
-             user=Depends(fund_write)):
+             user=Depends(permit("outreach.approve"))):
     with store.connect(write=True) as db:
         outreach.decide(db, action_id, user["id"], decision, evidence.mask(body.note))
     return {"ok": True}
 
 
 @router.post("/sandbox/email/{action_id}/execute")
-def execute(action_id: str, user=Depends(outreach_write)):
+def execute(action_id: str, user=Depends(permit("outreach.execute"))):
     with store.connect(write=True) as db:
         return outreach.send(db, action_id, user["id"])
 
 
 @router.post("/outreach/actions/{action_id}/schedule")
-def schedule(action_id: str, body: s.Schedule, user=Depends(outreach_write)):
+def schedule(action_id: str, body: s.Schedule, user=Depends(permit("outreach.execute"))):
     with store.connect(write=True) as db:
         due = outreach.set_due(db, action_id, user["id"], body.days)
     if store.uses_blob() and due <= store.now():
@@ -369,27 +365,28 @@ def maintenance(request: Request):
 
 
 @router.get("/sandbox/inbox")
-def inbox(fund_id: str = "arcadia", user=Depends(investor_read)):
+def inbox(fund_id: str = "arcadia", user=Depends(permit("outreach.read"))):
     with store.connect() as db:
         return store.many(db, """SELECT d.*,o.name,a.action FROM deliveries d JOIN organisations o ON o.id=d.org_id
                           JOIN actions a ON a.id=d.action_id WHERE a.fund_id=? ORDER BY d.created_at DESC LIMIT 100""", (fund_id,))
 
 
 @router.post("/sandbox/inbox/{delivery_id}/reply")
-def reply(delivery_id: str, body: s.Reply, user=Depends(outreach_write)):
+def reply(delivery_id: str, body: s.Reply, user=Depends(permit("outreach.execute"))):
     with store.connect(write=True) as db:
         outreach.mark_reply(db, delivery_id, user["id"], body.message)
     return {"ok": True}
 
 
 @router.get("/safety/blocks")
-def blocks(user=Depends(investor_read)):
+def blocks(user=Depends(permit("audit.read"))):
     with store.connect() as db:
         return store.many(db, "SELECT DISTINCT kind,value,reason,created_at FROM blocks ORDER BY created_at DESC LIMIT 200")
 
 
 @router.post("/safety/{kind}")
-def safety(kind: Literal["excluded", "opted_out"], body: s.Block, user=Depends(outreach_write)):
+def safety(kind: Literal["excluded", "opted_out"], body: s.Block, user=Depends(actor)):
+    require(user, "safety.exclude" if kind == "excluded" else "safety.opt_out")
     with store.connect(write=True) as db:
         if body.org_id and not store.one(db, "SELECT 1 FROM organisations WHERE id=?", (body.org_id,)):
             error(404, "Organisation was not found")
@@ -397,13 +394,13 @@ def safety(kind: Literal["excluded", "opted_out"], body: s.Block, user=Depends(o
 
 
 @router.post("/voice/requests")
-def voice_request(body: s.VoiceRequest, user=Depends(outreach_write)):
+def voice_request(body: s.VoiceRequest, user=Depends(permit("voice.execute"))):
     with store.connect(write=True) as db:
         return {"id": voice.prepare(db, body.run_id, body.org_id, user["id"])}
 
 
 @router.get("/voice/sessions")
-def sessions(fund_id: str = "arcadia", user=Depends(investor_read)):
+def sessions(fund_id: str = "arcadia", user=Depends(permit("voice.read"))):
     with store.connect() as db:
         return [store.unpack(r, "outcome") for r in store.many(db, """SELECT v.id,v.action_id,v.status,v.consent,v.outcome,
             v.created_at,v.ended_at,o.name AS organisation FROM voice v JOIN organisations o ON o.id=v.org_id
@@ -411,31 +408,31 @@ def sessions(fund_id: str = "arcadia", user=Depends(investor_read)):
 
 
 @router.post("/voice/sessions")
-def start_voice(body: s.VoiceStart, user=Depends(outreach_write)):
+def start_voice(body: s.VoiceStart, user=Depends(permit("voice.execute"))):
     with store.connect(write=True) as db:
         return voice.start(db, body.action_id, user["id"])
 
 
 @router.get("/voice/sessions/{session_id}")
-def get_voice(session_id: str, user=Depends(investor_read)):
+def get_voice(session_id: str, user=Depends(permit("voice.read"))):
     with store.connect() as db:
         return voice.retrieve(db, session_id)
 
 
 @router.post("/voice/sessions/{session_id}/turn")
-def voice_turn(session_id: str, body: s.VoiceTurn, user=Depends(outreach_write)):
+def voice_turn(session_id: str, body: s.VoiceTurn, user=Depends(permit("voice.execute"))):
     with store.connect(write=True) as db:
         return voice.turn(db, session_id, user["id"], body.text, body.expected_entries)
 
 
 @router.post("/voice/sessions/{session_id}/end")
-def end_voice(session_id: str, user=Depends(outreach_write)):
+def end_voice(session_id: str, user=Depends(permit("voice.execute"))):
     with store.connect(write=True) as db:
         return voice.end(db, session_id, user["id"])
 
 
 @router.get("/voice/sessions/{session_id}/transcript")
-def download_voice(session_id: str, user=Depends(investor_read)):
+def download_voice(session_id: str, user=Depends(permit("voice.read"))):
     with store.connect() as db:
         session = voice.retrieve(db, session_id)
     return PlainTextResponse(voice.transcript_markdown(session), media_type="text/markdown",
@@ -443,12 +440,12 @@ def download_voice(session_id: str, user=Depends(investor_read)):
 
 
 @router.get("/voice/capabilities")
-def speech_config(user=Depends(investor_read)):
+def speech_config(user=Depends(permit("voice.read"))):
     return {"local_transcription": speech.available()}
 
 
 @router.get("/voice/sessions/{session_id}/speech/{entry_index}")
-def speak(session_id: str, entry_index: int, user=Depends(investor_read)):
+def speak(session_id: str, entry_index: int, user=Depends(permit("voice.read"))):
     with store.connect() as db:
         session = voice.retrieve(db, session_id)
     transcript = session["transcript"]
@@ -461,7 +458,7 @@ def speak(session_id: str, entry_index: int, user=Depends(investor_read)):
 
 
 @router.post("/voice/sessions/{session_id}/transcribe")
-async def transcribe(session_id: str, audio: UploadFile, user=Depends(outreach_write)):
+async def transcribe(session_id: str, audio: UploadFile, user=Depends(permit("voice.execute"))):
     with store.connect() as db:
         session = voice.retrieve(db, session_id)
         if not session["consent"] or session["status"] != "conversation":
@@ -474,22 +471,30 @@ async def transcribe(session_id: str, audio: UploadFile, user=Depends(outreach_w
 
 @router.get("/relationships")
 def relationships(fund_id: str = "arcadia", q: str = Query("", max_length=120), stage: str = "",
-                  user=Depends(investor_read)):
+                  user=Depends(permit("relationship.read"))):
     with store.connect() as db:
+        if not access.allows(user, "outreach.read"):
+            return store.many(db, """SELECT r.org_id,r.fund_id,'Verified' AS stage,'Unknown' AS interest,
+                '' AS notes,'' AS owner,'' AS next_action,MAX(e.created_at) AS updated_at,o.name,o.category,o.kind,o.website
+                FROM relationships r JOIN organisations o ON o.id=r.org_id JOIN relationship_events e
+                ON e.org_id=r.org_id AND e.fund_id=r.fund_id AND e.provenance='live'
+                WHERE r.fund_id=? AND o.name LIKE ? AND ? IN ('','Verified')
+                GROUP BY r.org_id,r.fund_id ORDER BY updated_at DESC,o.name LIMIT 150""", (fund_id, f"%{q}%", stage))
         return store.many(db, """SELECT r.*,o.name,o.category,o.kind,o.website FROM relationships r
             JOIN organisations o ON o.id=r.org_id WHERE r.fund_id=? AND o.name LIKE ? AND (?='' OR r.stage=?)
             ORDER BY r.updated_at DESC,o.name LIMIT 150""", (fund_id, f"%{q}%", stage, stage))
 
 
 @router.get("/relationships/{org_id}/history")
-def relationship_history(org_id: str, fund_id: str = "arcadia", user=Depends(investor_read)):
+def relationship_history(org_id: str, fund_id: str = "arcadia", user=Depends(permit("relationship.read"))):
     with store.connect() as db:
-        return store.many(db, "SELECT * FROM relationship_events WHERE org_id=? AND fund_id=? ORDER BY id DESC LIMIT 100",
-                          (org_id, fund_id))
+        return store.many(db, """SELECT * FROM relationship_events WHERE org_id=? AND fund_id=?
+                          AND (? OR provenance='live') ORDER BY id DESC LIMIT 100""",
+                          (org_id, fund_id, access.allows(user, "outreach.read")))
 
 
 @router.patch("/relationships/{org_id}")
-def edit_relationship(org_id: str, body: s.Relationship, fund_id: str = "arcadia", user=Depends(outreach_write)):
+def edit_relationship(org_id: str, body: s.Relationship, fund_id: str = "arcadia", user=Depends(permit("relationship.edit"))):
     if body.stage and body.stage not in outreach.RELATIONSHIP_STAGES:
         error(422, "Relationship stage is invalid")
     with store.connect(write=True) as db:
@@ -521,25 +526,30 @@ def edit_relationship(org_id: str, body: s.Relationship, fund_id: str = "arcadia
 
 
 @router.get("/operations/team")
-def employees(q: str = Query("", max_length=100), department: str = "", user=Depends(team_read)):
+def employees(q: str = Query("", max_length=100), department: str = "", user=Depends(permit("team.read"))):
     today = datetime.now(IST).date().isoformat()
+    pattern = f"%{q}%"
+    scoped = access.allows(user, "team.all"), *access.FUND_TEAM
+    filters = (pattern, pattern, department, department, *scoped)
     with store.connect() as db:
         staff = store.many(db, """SELECT e.*,COUNT(CASE WHEN t.status<>'Done' THEN 1 END) AS open,
                           COUNT(CASE WHEN t.status='Done' THEN 1 END) AS completed,
                           COUNT(CASE WHEN t.status<>'Done' AND t.due_at<? THEN 1 END) AS overdue
                           FROM employees e LEFT JOIN tasks t ON t.employee_id=e.id
                           WHERE (e.name LIKE ? OR e.role LIKE ?) AND (?='' OR e.department=?)
-                          GROUP BY e.id ORDER BY e.name""", (today, f"%{q}%", f"%{q}%", department, department))
+                          AND (? OR e.department IN (?,?))
+                          GROUP BY e.id ORDER BY e.name""", (today, *filters))
         tasks = store.many(db, """SELECT t.*,e.name FROM tasks t JOIN employees e ON e.id=t.employee_id
                              WHERE (e.name LIKE ? OR e.role LIKE ?) AND (?='' OR e.department=?)
-                             ORDER BY t.status='Done',t.due_at,t.title LIMIT 150""",
-                           (f"%{q}%", f"%{q}%", department, department))
-        departments = [r["department"] for r in store.many(db, "SELECT DISTINCT department FROM employees ORDER BY department")]
+                             AND (? OR e.department IN (?,?))
+                             ORDER BY t.status='Done',t.due_at,t.title LIMIT 150""", filters)
+        departments = [r["department"] for r in store.many(db, """SELECT DISTINCT department FROM employees
+                       WHERE ? OR department IN (?,?) ORDER BY department""", scoped)]
     return {"staff": staff, "tasks": tasks, "departments": departments, "provenance": "synthetic"}
 
 
 @router.post("/operations/tasks", status_code=201)
-def create_task(body: s.Task, user=Depends(team_read)):
+def create_task(body: s.Task, user=Depends(permit("team.edit"))):
     with store.connect(write=True) as db:
         if not store.one(db, "SELECT 1 FROM employees WHERE id=?", (body.employee_id,)):
             error(404, "Employee was not found")
@@ -551,7 +561,7 @@ def create_task(body: s.Task, user=Depends(team_read)):
 
 
 @router.patch("/operations/tasks/{task_id}")
-def update_task(task_id: str, body: s.TaskUpdate, user=Depends(team_read)):
+def update_task(task_id: str, body: s.TaskUpdate, user=Depends(permit("team.edit"))):
     completion = datetime.now(IST).date().isoformat() if body.status == "Done" else None
     with store.connect(write=True) as db:
         changed = db.execute("""UPDATE tasks SET completed_at=CASE WHEN status=? THEN completed_at ELSE ? END,
@@ -568,13 +578,39 @@ def month_start(today, periods):
     return date(year, month + 1, 1)
 
 
+@router.get("/workspace/activity")
+def workspace_activity(fund_id: str = "arcadia", user=Depends(permit("fund.read"))):
+    status = {}
+    with store.connect() as db:
+        if access.allows(user, "analytics.live"):
+            run_id = resolve_run(db, "", fund_id)
+            status["ranked"] = len(investor_rows(db, run_id, True))
+        recent = []
+        if access.allows(user, "outreach.read"):
+            for label, query in (
+                ("approvals", "SELECT COUNT(*) n FROM actions WHERE fund_id=? AND status IN ('pending','revision_requested')"),
+                ("relationships", "SELECT COUNT(*) n FROM relationships WHERE fund_id=?"),
+                ("outreach", "SELECT COUNT(*) n FROM actions WHERE fund_id=? AND status='executed'"),
+                ("follow_ups", "SELECT COUNT(*) n FROM actions WHERE fund_id=? AND status='scheduled'"),
+            ):
+                status[label] = store.one(db, query, (fund_id,))["n"]
+            recent = store.many(db, """SELECT r.action,r.detail,r.created_at,r.provenance,o.name FROM relationship_events r
+                    JOIN organisations o ON o.id=r.org_id WHERE r.fund_id=? AND r.provenance='practice'
+                    ORDER BY r.created_at DESC,r.id DESC LIMIT 5""", (fund_id,))
+    return {"status": status, "recent": recent}
+
+
 @router.get("/analytics/overview")
 def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), start: date | None = None,
               end: date | None = None, department: str = "", employee: str = "",
-              provenance: Literal["synthetic", "live", "practice"] = "synthetic",
-              category: str = "", channel: str = "", user=Depends(actor)):
-    if user["role"] == "hr" and provenance != "synthetic":
-        error(403, "HR can access synthetic team operations only")
+              provenance: Literal["synthetic", "live", "practice"] | None = None,
+              category: str = "", channel: str = "", user=Depends(permit("workspace"))):
+    provenance = provenance or access.analytics_sources(user)[0]
+    require(user, f"analytics.{provenance}")
+    team_only = not access.allows(user, "fund.read")
+    if team_only:
+        fund_id = "arcadia"  # The seeded synthetic history uses this internal key.
+
     today = datetime.now(IST).date()
     if (start is None) != (end is None):
         error(422, "Choose both a start date and an end date")
@@ -589,26 +625,13 @@ def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), sta
         chart[cursor.strftime("%Y-%m")] = 0
         cursor = month_start(cursor, 0)
     with store.connect() as db:
-        fund = store.one(db, "SELECT name FROM funds WHERE id=?", (fund_id,))
-        if not fund:
-            error(404, "The selected fund was not found")
-        filters = {"fund": fund["name"]}
-        status = {"verified": 0, "ranked": 0, "approvals": 0, "relationships": 0, "outreach": 0, "research_runs": 0}
-        recent = []
-        if user["role"] != "hr":
-            run_id = resolve_run(db, "", fund_id)
-            status["verified"] = store.one(db, "SELECT COUNT(*) n FROM rankings WHERE run_id=?", (run_id,))["n"]
-            status["ranked"] = len(investor_rows(db, run_id, True))
-            for label, query in (
-                ("approvals", "SELECT COUNT(*) n FROM actions WHERE fund_id=? AND status IN ('pending','revision_requested')"),
-                ("relationships", "SELECT COUNT(*) n FROM relationships WHERE fund_id=?"),
-                ("outreach", "SELECT COUNT(*) n FROM actions WHERE fund_id=? AND status='executed'"),
-                ("research_runs", "SELECT COUNT(*) n FROM runs WHERE fund_id=? AND status IN ('completed','partial')"),
-            ):
-                status[label] = store.one(db, query, (fund_id,))["n"]
-            recent = store.many(db, """SELECT r.action,r.detail,r.created_at,r.provenance,o.name FROM relationship_events r
-                    JOIN organisations o ON o.id=r.org_id WHERE r.fund_id=?
-                    ORDER BY r.created_at DESC,r.id DESC LIMIT 5""", (fund_id,))
+        if team_only:
+            filters = {"scope": "Fictional team operations"}
+        else:
+            fund = store.one(db, "SELECT name FROM funds WHERE id=?", (fund_id,))
+            if not fund:
+                error(404, "The selected fund was not found")
+            filters = {"fund": fund["name"]}
         if provenance == "synthetic":
             available = bool(store.one(db, "SELECT 1 FROM history WHERE fund_id=? LIMIT 1", (fund_id,)))
             if department:
@@ -671,19 +694,21 @@ def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), sta
                              "meeting_rate": round(100 * len(meetings & contacted) / len(contacted), 1)
                              if contacted and not channel else None}
                 metric = "Practice relationship events"
-    return {"status": status, "recent": recent, "series": [{"period": k, "value": v} for k, v in sorted(chart.items())],
+    return {"series": [{"period": k, "value": v} for k, v in sorted(chart.items())],
             "metric": metric, "provenance": provenance, "start": start, "end": end, "totals": subtotals,
             "available": available, "filters": filters}
 
 
 @router.get("/system/audit")
-def audits(user=Depends(fund_write)):
+def audits(user=Depends(permit("audit.read"))):
     with store.connect() as db:
-        return store.many(db, "SELECT * FROM audit ORDER BY id DESC LIMIT 150")
+        return store.many(db, """SELECT * FROM audit WHERE ? OR substr(event,1,instr(event,'.')-1)
+            IN ('fund','research','outreach','sandbox','voice','relationship','safety')
+            ORDER BY id DESC LIMIT 150""", (access.allows(user, "audit.all"),))
 
 
 @router.get("/system/evaluation")
-def evaluation(fund_id: str = "arcadia", user=Depends(investor_read)):
+def evaluation(fund_id: str = "arcadia", user=Depends(permit("evaluation.read"))):
     with store.connect() as db:
         return [run_result(row) for row in store.many(db, """SELECT * FROM runs WHERE fund_id=?
                AND status IN ('completed','partial','failed','cancelled','interrupted') ORDER BY created_at DESC LIMIT 30""", (fund_id,))]
@@ -702,7 +727,7 @@ def search_words(value):
 
 
 @router.get("/research/assistant")
-def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user=Depends(investor_read)):
+def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user=Depends(permit("investor.read"))):
     with store.connect() as db:
         run_id = resolve_run(db, "", fund_id)
         run = store.one(db, "SELECT finished_at FROM runs WHERE id=?", (run_id,))
@@ -734,11 +759,10 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
 
 
 @router.get("/submission/{file}")
-def submission(file: Literal["source", "architecture", "evaluation", "demo"], user=Depends(investor_read)):
+def submission(file: Literal["source", "architecture", "evaluation", "demo"], user=Depends(permit("evaluation.read"))):
     names = {"architecture": "architecture-note.md", "evaluation": "evaluation-summary.md", "demo": "demo-script.md"}
     if file == "source":
-        if user["role"] != "admin":
-            error(403, "Only administrators can download the source checkpoint")
+        require(user, "source.download")
         configured = os.getenv("AXIOM_SOURCE_ARCHIVE")
         if not configured or not Path(configured).is_file():
             error(404, "An optional downloadable archive is not configured")
@@ -750,9 +774,9 @@ def submission(file: Literal["source", "architecture", "evaluation", "demo"], us
 
 
 @router.get("/submission")
-def submission_config(user=Depends(investor_read)):
+def submission_config(user=Depends(permit("evaluation.read"))):
     configured = os.getenv("AXIOM_SOURCE_ARCHIVE")
-    return {"source_archive": user["role"] == "admin" and bool(configured) and Path(configured).is_file()}
+    return {"source_archive": access.allows(user, "source.download") and bool(configured) and Path(configured).is_file()}
 
 
 @router.get("/health", include_in_schema=False)

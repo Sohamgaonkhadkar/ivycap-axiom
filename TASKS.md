@@ -22,6 +22,13 @@
 - [x] Source exports, README, design note, test report and walkthrough
 - [ ] Extend verified transaction, operating-status and category coverage where credible public sources exist
 
+## Role-based workspace and presentation
+
+- [x] Five role-specific workspaces, dashboards and server-side operation grants
+- [x] Approval and execution separation, HR data boundaries, and scoped reports and exports
+- [x] Direct route, API, handoff and restricted credential tests
+- [x] GitHub README, permission matrix, Mermaid diagrams, screenshots and walkthrough
+
 ## Deployment
 
 - [x] Public GitHub repository and same-account Vercel frontend/API with private Vercel Blob

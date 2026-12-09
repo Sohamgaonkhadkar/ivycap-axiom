@@ -31,3 +31,39 @@ The separate run excluded LIC Pension Fund Limited and returned a different pros
 - Local Faster Whisper and Flite had previously passed controlled speech tests. Hosted microphone capture now requires on-device recognition and an installed language pack. The audit exercised typed dialogue. The hosted on-device microphone and genuine participant calls remain unverified.
 
 The installed FastAPI TestClient and AnyIO plugin emit upstream deprecation warnings. See the [one-page evaluation summary](docs/evaluation-summary.md) for the main limitations.
+
+## Role-based access verification
+
+**Automated result.** 40 pytest cases passed. The suite signs in under each role and checks authorised and denied read and write routes. It covers fund creation and editing, research execution and cancellation, approval decisions, draft editing, sandbox execution, scheduled follow-up, voice read and execute permissions, transcripts, reports, suppressions, relationship edits, team assignments and restricted credential rotation.
+
+The approved handoff test used a Fund Manager to approve the actions and Investor Relations to deliver a sandbox email, schedule and cancel a follow-up after a simulated reply, and complete a consented typed voice session. Audit records identify the role accounts that made the approval and execution. Pre-approval execution returns a workflow conflict for an authorised operator. The wrong role receives 403.
+
+| Account | Allowed browser routes | Restricted direct URLs | Scope checks |
+| --- | ---: | ---: | --- |
+| Administrator | 16 | 0 | Full pipeline, operational history and audit |
+| Investment Analyst | 11 | 5 | Research dashboard, evidence-only JSON, public research history and read-only fund settings |
+| Fund Manager | 16 | 0 | Approval controls, read-only outreach and voice views, fund-team filter, investment audit and no execution |
+| Investor Relations | 13 | 3 | Practice dashboard and reports, editable drafts, read-only approvals and approved execution |
+| HR Manager | 5 | 11 | Team tasks and synthetic reports without fund labels, investor data, activity or exports |
+
+The Chromium script signs in using independent browser contexts. It compares the sidebar with the expected pages, visits all 16 URLs as every role, checks representative controls, and opens and inspects a role-scoped report download. It also produces the four README screenshots. [Browser verification script](tests/verify_workspaces.py)
+
+### Reproduce locally
+
+Install the development requirements and build the frontend as described in the [README](README.md). Use a separate test database so that expected seed records are present.
+
+```bash
+python -m pytest -q
+export AXIOM_DATABASE="$PWD/data/rbac-qa.sqlite"
+python -c 'from backend.axiom import store; from scripts.seed_vercel import seed_public_research; store.initialise(); seed_public_research()'
+python -m uvicorn backend.axiom.main:app --host 127.0.0.1 --port 3000
+```
+
+In another terminal, install Playwright Chromium or point the script at an installed Chromium executable.
+
+```bash
+python -m playwright install chromium
+python tests/verify_workspaces.py --base-url http://127.0.0.1:3000
+```
+
+The public hosted demo uses sample accounts with a shared dataset. Keep confidential or genuine participant records in a restricted installation. [Live release](https://ivycap-axiom.vercel.app)

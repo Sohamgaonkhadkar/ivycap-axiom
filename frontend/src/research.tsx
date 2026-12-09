@@ -1,7 +1,7 @@
 import { ArrowRight, Check, ChevronRight, ExternalLink, Search, ShieldCheck, Sparkles, Telescope } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
+import { api, can, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
 import type { AppProps, Claim, Fund, Investor, ParsedBrief, Run } from './lib'
 import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from './ui'
 
@@ -17,7 +17,7 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
   const [runId, setRunId] = useState(() => new URLSearchParams(window.location.search).get('run') ?? '')
   const [parsed, setParsed] = useState<ParsedBrief>()
   const [busy, setBusy] = useState('')
-  const canRun = ['admin','manager','analyst'].includes(actor.role)
+  const canRun = can(actor, 'research.run')
   const history = useData<Run[]>('/research/runs?' + query({ fund_id: fundId }), 4500)
   const active = history.data?.find(run => ['queued','running'].includes(run.status))
   const selected = runId || active?.id || history.data?.[0]?.id
@@ -79,7 +79,7 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
           {run.data.events?.length ? <details className="details"><summary>Execution log</summary>
             <ul>{run.data.events.map((event,index) => <li key={index}>{event.detail}</li>)}</ul></details> : null}
           <div className="form-actions">
-            {canRun && ['queued','running'].includes(run.data.status) && <button className="button secondary" onClick={() => void cancel()}>Cancel run</button>}
+            {canRun && (run.data.user_id === actor.id || can(actor, 'research.cancel_any')) && ['queued','running'].includes(run.data.status) && <button className="button secondary" onClick={() => void cancel()}>Cancel run</button>}
             {complete && !!run.data.counts.verified && <button className="button secondary" onClick={() => navigate('/investors?run=' + run.data?.id)}>View verified results <ArrowRight size={16} /></button>}
           </div>
         </> : <Empty title={run.loading ? 'Loading run' : 'Ready for research'} detail="Progress and source verification appear here after a run starts." loading={run.loading} />}
@@ -106,7 +106,7 @@ function InvestorDetail({ investor, notify, actor, navigate, reload }: { investo
   const source = useData<Claim[]>(`/investors/${investor.id}/evidence?run_id=${investor.run_id}`)
   const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState('Evidence')
-  const canAct = ['admin','manager','relations'].includes(actor.role)
+  const canAct = can(actor, 'safety.opt_out')
   async function optOut() {
     if (!window.confirm(`Record a permanent opt-out for ${investor.name} across all funds?`)) return
     setBusy(true)
@@ -117,7 +117,7 @@ function InvestorDetail({ investor, notify, actor, navigate, reload }: { investo
     <div className="chips"><Pill tone="green"><ShieldCheck size={13} />Identity verified</Pill><Pill>{investor.kind}</Pill>
       {investor.block && <Pill tone="red">{pretty(investor.block)}</Pill>}</div>
     <p className="muted">{investor.category} · {investor.region} · {investor.activity_status}</p>
-    <div className="tabs">{['Evidence','Ranking','Outreach'].map(value => <button key={value} className={value === tab ? 'active' : ''} onClick={() => setTab(value)}>{value}</button>)}</div>
+    <div className="tabs">{(can(actor, 'outreach.read') ? ['Evidence','Ranking','Outreach'] : ['Evidence','Ranking']).map(value => <button key={value} className={value === tab ? 'active' : ''} onClick={() => setTab(value)}>{value}</button>)}</div>
     {tab === 'Evidence' && <><ErrorBox message={source.error} />{source.data?.length ? <EvidenceList claims={source.data} /> :
       <Empty title={source.loading ? 'Loading evidence' : 'No evidence for this run'} loading={source.loading} />}</>}
     {tab === 'Ranking' && <div className="stack detail-stack">
@@ -165,7 +165,7 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
     <Header label="Investments" title={rankOnly ? 'Investor ranking' : 'Investor directory'}
       detail={rankOnly ? 'Review the leading candidates, supporting evidence, and points requiring diligence.' :
         'Inspect sourced organisations, verification details, and outreach restrictions.'}
-      actions={all.data?.run_id && <Download href={`/api/research/runs/${all.data.run_id}/export`}>Export evidence</Download>} />
+      actions={can(actor, 'research.export') && all.data?.run_id && <Download href={`/api/research/runs/${all.data.run_id}/export`}>Export evidence</Download>} />
     <ErrorBox message={all.error} />
     <div className="toolbar">
       <label className="searchbox"><Search size={17} /><input aria-label="Search investors" placeholder="Search organisation or category" value={q} maxLength={120} onChange={e => {setQ(e.target.value); setPage(0)}} /></label>

@@ -3,12 +3,9 @@ import { Activity, AudioLines, BarChart3, BookOpen, ChevronDown, ChevronRight, C
   Search, Settings2, ShieldCheck, Trophy, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import { fmt, initials, query, useData } from './lib'
+import { can, fmt, initials, query, useData } from './lib'
 import type { Actor, Fund, Investor } from './lib'
 import { ErrorBox } from './ui'
-
-export const roles: Record<string,string> = { admin: 'Administrator', analyst: 'Investment analyst',
-  manager: 'Fund manager', relations: 'Investor relations', hr: 'HR manager' }
 
 const navigation = [
   { group: 'Workspace', links: [{ path: '/dashboard', label: 'Executive overview', icon: LayoutDashboard }] },
@@ -30,12 +27,9 @@ const navigation = [
   ] },
 ]
 
-export function workspaceNav(role: string) {
-  return navigation.map(group => ({...group, links: group.links.filter(link => {
-    if (role === 'hr') return ['/dashboard','/team','/analytics','/reports','/settings'].includes(link.path)
-    if (link.path === '/team') return ['admin','manager'].includes(role)
-    return true
-  })})).filter(group => group.links.length)
+export function workspaceNav(pages: string[]) {
+  return navigation.map(group => ({...group, links: group.links.filter(link => pages.includes(link.path))}))
+    .filter(group => group.links.length)
 }
 
 export function Brand({ light = false }: { light?: boolean }) {
@@ -112,7 +106,7 @@ export function Shell({ actor, fundId, fund, funds, active, groups, selectFund, 
   const [search,setSearch] = useState(false)
   const searchButton = useRef<HTMLButtonElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
-  const canSearchInvestors = actor.role !== 'hr'
+  const canSearchInvestors = can(actor, 'investor.read')
 
   function closeSearch() {
     setSearch(false)
@@ -177,9 +171,9 @@ export function Shell({ actor, fundId, fund, funds, active, groups, selectFund, 
             <Search size={16} /><span>Search workspace</span><kbd>Ctrl K</kbd>
           </button>
           <details className="account"><summary aria-label="Account menu">
-            <span className="user-avatar">{initials(roles[actor.role] ?? actor.username)}</span>
-            <span className="account-name">{roles[actor.role] ?? actor.username}</span><ChevronDown size={14} />
-          </summary><div><strong>{roles[actor.role] ?? actor.role}</strong><small>{actor.username}</small>
+            <span className="user-avatar">{initials(actor.role_label)}</span>
+            <span className="account-name">{actor.role_label}</span><ChevronDown size={14} />
+          </summary><div><strong>{actor.role_label}</strong><small>{actor.username}</small>
             <button className="button secondary" onClick={logout}><LogOut size={15} /> Sign out</button></div></details>
         </div>
       </header>

@@ -8,6 +8,8 @@ Use the GitHub `main` branch and the setup commands in [README.md](README.md). R
 
 Open AI Discovery to run a new brief or add exclusions. Research Assistant searches saved evidence for the active fund. Use Historical Analytics to export the selected filters and use Reports for broader operational and evidence exports. The original public Arcadia dataset is preserved in `outputs/`. Operational history is a synthetic snapshot. The team queue tracks current fictional tasks, while the relationship tracker and practice reports reflect recorded practice actions.
 
+The five sample accounts share the demo dataset, with different permissions. The Administrator can use all workflows. The Fund Manager approves practice actions and Investor Relations executes them in the sandbox. The analyst evidence export omits practice drafts. HR operates on synthetic tasks and monthly aggregates. Configure independent role passwords for a restricted deployment. [Final permissions](ARCHITECTURE.md#role-permission-matrix)
+
 ## Runtime map
 
 | File | Responsibility |
@@ -15,7 +17,7 @@ Open AI Discovery to run a new brief or add exclusions. Research Assistant searc
 | `backend/axiom/store.py`, `blob_storage.py` | SQLite, sessions, synthetic fixtures, provenance and private Blob persistence |
 | `backend/axiom/sources.py`, `evidence.py`, `research.py` | Bounded public sourcing, extraction, deduplication, fit scoring and draft generation |
 | `backend/axiom/outreach.py`, `voice.py`, `speech.py` | Versioned approvals, sandbox email, follow-up and suppression rules, consent and practice dialogue |
-| `backend/axiom/api.py`, `api/index.py` | Authenticated API and same-origin routing on Vercel |
+| `backend/axiom/access.py`, `api.py`, `api/index.py` | Central role policy, authenticated API and same-origin Vercel routing |
 | `frontend/src/` | React workspace, 16 pages, evidence search, reporting and forms |
 | `outputs/`, `docs/` | Published evidence, shortlist, evaluation and assignment walkthrough |
 

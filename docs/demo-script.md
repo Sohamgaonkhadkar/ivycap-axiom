@@ -1,15 +1,15 @@
-# IvyCap Axiom · 4-minute demo script
+# IvyCap Axiom demo script
 
-**0:00–0:35 · Workspace.** “IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and its venture debt fund are fictional.” Sign in as Administrator, show the four dashboard KPIs, and select the Arcadia fund. Open the fund facts and point out the INR 25 crore commitment minimum.
+This four-minute walkthrough uses the archived public research and sandbox. Choose the demo roles from the sign-in screen. To avoid altering the shared public state while rehearsing, run the demo locally with a separate test database.
 
-**0:35–1:20 · Live sourcing.** Open AI Discovery. Paste “Find only Indian pension fund managers. Exclude LIC Pension Fund Limited.” Set the target to five, preview the interpreted scope, and start the run. Point out live progress, dated evidence, and the excluded match. Return to the default run for the full assignment results.
+| Time | What to show | What to explain |
+| --- | --- | --- |
+| 0:00–0:35 | Sign in as Administrator and open the executive overview and fund facts | Arcadia is the fictional fund in the assignment. The ₹25 crore minimum is the sourcing brief, and the investor records come from public sources. |
+| 0:35–1:15 | Sign in as Investment Analyst. Preview the default brief, then open Investor Ranking and one evidence drawer | Show the source, fit score and missing diligence. The fit score helps prioritise review. The evidence does not establish eligibility or capacity. |
+| 1:15–2:20 | Sign in as Investor Relations, open Outreach Studio, and show an initial draft. Switch to Fund Manager, open Approval Centre and approve it. Return to Investor Relations to deliver to the sandbox | The Fund Manager makes the decision. Investor Relations can execute the approved action. Editing creates a new version and requires approval again. |
+| 2:20–3:25 | Open an approved AI Voice Practice session with a consenting participant. Ask about investment returns and type a practice reply. Open the Relationship Tracker | The response stays within the approved facts. The transcript and next step are labelled as practice. Use optional offline microphone input only if it has been tested in advance. |
+| 3:25–4:00 | Open a practice report as Investor Relations, then show the HR dashboard and a restricted investment page | Reports and APIs enforce the account's data scope. HR sees synthetic staff and task metrics. |
 
-**1:20–1:55 · Evidence and ranking.** Open Investor Ranking. Show the leading prospect’s official excerpt, scoring breakdown, and follow-up angle. “Factual excerpts and our fit assessment have their own fields. Commitment capacity and legal eligibility require further diligence.” Show a wealth channel profile so the reviewer sees the distribution distinction.
+For a live sourcing variant, use “Find only Indian pension fund managers. Exclude HDFC Pension Management Co. Ltd.” Set the target to five. Show the interpreted exclusion before starting and open the research log after the run. The run time and source availability can vary.
 
-**1:55–2:40 · Approval and inbox.** Open Approval Centre and inspect an initial email with its evidence. Approve the action, execute it to the local sandbox, and open the stored message in Outreach Studio. Briefly show the separate follow-up approval and scheduling controls. Explain that a simulated reply closes pending follow-ups.
-
-**2:40–3:35 · Consented voice practice.** Use a voice request approved in advance. Start the browser call and let a willing participant decide whether to continue and save a transcript. Ask “What returns can I expect?” so the panel hears the controlled answer. Use the microphone for a short reply, review the recognised text, and submit. End the session and export its text transcript. A separate authorised practice call can demonstrate a permanent opt-out.
-
-**3:35–4:10 · Operations and submission.** Review the call event in Relationship Tracker. Switch Historical Analytics from six months to a shorter period and show the synthetic-data label. Open Evaluation for the measured run, downloadable exports, and handover material.
-
-In a live panel session, run the voice segment at the participant's pace. To collect the two assignment transcripts, conduct two complete consenting practice conversations. Export each under **AI voice practice** after the call ends.
+The two assignment transcripts require genuine and separately approved conversations with consenting participants. Export them from AI Voice Practice after the session ends. Keep genuine participant material in a restricted environment.

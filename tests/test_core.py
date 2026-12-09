@@ -474,3 +474,155 @@ def test_sandbox_and_approvals_survive_reopen(campaign):
         inbox = reopened.get("/api/sandbox/inbox").json()
         assert inbox[0]["id"] == created["id"]
         assert deliver(reopened, action).json()["id"] == created["id"]
+
+
+@pytest.mark.parametrize("role,read", [
+    ("admin", {"funds", "outreach", "team", "audit", "evaluation", "export", "voice", "source"}),
+    ("analyst", {"funds", "evaluation", "export"}),
+    ("manager", {"funds", "outreach", "team", "audit", "evaluation", "export", "voice"}),
+    ("relations", {"funds", "outreach", "voice"}),
+    ("hr", {"team"}),
+])
+def test_role_read_routes_and_response_scopes(campaign, role, read, monkeypatch, tmp_path):
+    client, run_id, org, actions = campaign
+    ready, session = prepare_voice(campaign)
+    assert ready is client
+    archive = tmp_path / "source.zip"
+    archive.write_bytes(b"archive fixture")
+    monkeypatch.setenv("AXIOM_SOURCE_ARCHIVE", str(archive))
+    monkeypatch.setattr("backend.axiom.speech.synthesise", lambda _: b"test audio")
+    assert client.patch(f"/api/relationships/{org['id']}", json={"stage":"Meeting scheduled", "notes":"Practice-only note"}).status_code == 200
+    assert client.post("/api/operations/tasks", json={"employee_id":"maya", "title":"Synthetic task", "due":"2026-12-15"}).status_code == 201
+    assert client.post("/api/auth/logout").status_code == 200
+    log_in(client, role)
+    org_id, sid = org["id"], session["id"]
+    routes = {
+        "funds": ["/funds", "/workspace/activity", "/research/runs", f"/research/runs/{run_id}",
+                  "/investors", "/investors?ranked=true", f"/investors/{org_id}/evidence?run_id={run_id}",
+                  "/research/assistant?q=Synthetic", "/relationships", f"/relationships/{org_id}/history"],
+        "outreach": ["/outreach/actions", "/sandbox/inbox"],
+        "team": ["/operations/team"],
+        "audit": ["/safety/blocks", "/system/audit"],
+        "evaluation": ["/system/evaluation", "/submission", "/submission/demo", "/submission/architecture", "/submission/evaluation"],
+        "export": [f"/research/runs/{run_id}/export", f"/research/runs/{run_id}/export?format=json"],
+        "voice": ["/voice/capabilities", "/voice/sessions", f"/voice/sessions/{sid}",
+                  f"/voice/sessions/{sid}/transcript", f"/voice/sessions/{sid}/speech/0"],
+        "source": ["/submission/source"],
+    }
+    for permission, paths in routes.items():
+        for path in paths:
+            response = client.get("/api" + path)
+            assert response.status_code == (200 if permission in read else 403), (role, path, response.text)
+    allowed_sources = {"admin": {"synthetic", "live", "practice"}, "analyst": {"live"},
+                       "manager": {"live", "practice"}, "relations": {"practice"}, "hr": {"synthetic"}}
+    profile = client.get("/api/auth/me").json()
+    assert profile["role"] == role and set(profile["analytics_sources"]) == allowed_sources[role]
+    for source in ("synthetic", "live", "practice"):
+        result = client.get(f"/api/analytics/overview?provenance={source}")
+        assert result.status_code == (200 if source in allowed_sources[role] else 403)
+        if result.is_success:
+            assert {"status", "recent"}.isdisjoint(result.json())
+    if role == "hr":
+        report = client.get("/api/analytics/overview?fund_id=unknown").json()
+        assert report["filters"] == {"scope": "Fictional team operations"}
+    if role == "analyst":
+        overview = client.get("/api/workspace/activity").json()
+        assert overview == {"status": {"ranked":1}, "recent":[]}
+        entry = client.get(f"/api/research/runs/{run_id}/export?format=json").json()["investors"][0]
+        assert entry["claims"] and entry["drafts"] == [] and actions["initial"]["subject"] not in str(entry)
+        row = client.get("/api/relationships").json()[0]
+        assert row["stage"] == "Verified" and not row["notes"]
+        assert all(event["provenance"] == "live" for event in client.get(f"/api/relationships/{org_id}/history").json())
+    if role == "manager":
+        team = client.get("/api/operations/team").json()
+        assert set(team["departments"]) == {"Fund Management", "Investment Research"}
+        assert client.get("/api/operations/team?department=Investor%20Relations").json()["staff"] == []
+        assert all(task["employee_id"] != "maya" for task in team["tasks"])
+        audit = client.get("/api/system/audit").json()
+        assert {event["event"] for event in audit}.isdisjoint({"auth.login", "task.created"})
+        assert any(event["event"] == "relationship.updated" for event in audit)
+
+
+@pytest.mark.parametrize("role", ["admin", "analyst", "manager", "relations", "hr"])
+def test_role_write_routes(campaign, role, monkeypatch):
+    client, run_id, org, actions = campaign
+    assert client.post("/api/auth/logout").status_code == 200
+    log_in(client, role)
+    monkeypatch.setattr(research, "run_workflow", lambda _: None)
+    admin_or_manager = role in {"admin", "manager"}
+    research_writer = role in {"admin", "analyst", "manager"}
+    executor = role in {"admin", "relations"}
+    hr_writer = role in {"admin", "hr"}
+    initial, follow = actions["initial"]["id"], actions["follow_up"]["id"]
+    response = client.post("/api/funds", json={**store.FUND, "name":"Permission test fund"})
+    assert response.status_code == (201 if admin_or_manager else 403)
+    target = response.json()["id"] if admin_or_manager else "arcadia"
+    assert client.patch(f"/api/funds/{target}", json=store.FUND).status_code == (200 if admin_or_manager else 403)
+    assert client.post("/api/research/interpret", json={"brief":BRIEF}).status_code == (200 if research_writer else 403)
+    queued = client.post("/api/research/runs", json={"brief":BRIEF})
+    assert queued.status_code == (202 if research_writer else 403)
+    assert client.post(f"/api/research/runs/{queued.json().get('id',run_id)}/cancel").status_code == (200 if research_writer else 403)
+    outcomes = [
+        ("PATCH", f"/outreach/actions/{initial}", {"subject":"Updated practice draft", "body":actions["initial"]["body"]}, 200 if executor else 403),
+        ("POST", f"/approvals/{follow}/approve", {}, 200 if admin_or_manager else 403),
+        ("POST", f"/approvals/{follow}/revise", {}, 200 if admin_or_manager else 403),
+        ("POST", f"/approvals/{follow}/reject", {}, 200 if admin_or_manager else 403),
+        ("POST", f"/sandbox/email/{initial}/execute", None, 409 if executor else 403),
+        ("POST", f"/outreach/actions/{follow}/schedule", {"days":2}, 409 if executor else 403),
+        ("POST", "/sandbox/inbox/missing/reply", {"message":"Practice reply"}, 404 if executor else 403),
+        ("POST", "/voice/requests", {"run_id":run_id, "org_id":org["id"]}, 200 if executor else 403),
+        ("POST", "/voice/sessions", {"action_id":initial}, 409 if executor else 403),
+        ("POST", "/voice/sessions/missing/turn", {"text":"Practice reply"}, 404 if executor else 403),
+        ("POST", "/voice/sessions/missing/end", None, 404 if executor else 403),
+        ("PATCH", f"/relationships/{org['id']}", {"notes":"Practice test note"}, 200 if admin_or_manager or executor else 403),
+        ("POST", "/safety/opted_out", {"value":"Synthetic prospect", "reason":"Practice"}, 200 if admin_or_manager or executor else 403),
+        ("POST", "/safety/excluded", {"value":"Synthetic prospect", "reason":"Practice"}, 200 if role=="admin" else 403),
+    ]
+    for method, path, body, expected in outcomes:
+        response = client.request(method, "/api" + path, json=body)
+        assert response.status_code == expected, (role, method, path, response.text)
+    audio = client.post("/api/voice/sessions/missing/transcribe", files={"audio":("try.wav", b"test", "audio/wav")})
+    assert audio.status_code == (404 if executor else 403)
+    task = client.post("/api/operations/tasks", json={"employee_id":"anika", "title":"Synthetic task", "due":"2026-12-15"})
+    assert task.status_code == (201 if hr_writer else 403)
+    assert client.patch(f"/api/operations/tasks/{task.json().get('id','missing')}", json={"status":"Done"}).status_code == (
+        200 if hr_writer else 403)
+
+
+def test_manager_to_relations_handoff(campaign):
+    client, run_id, org, actions = campaign
+    initial, follow = actions["initial"]["id"], actions["follow_up"]["id"]
+    log_in(client, "relations")
+    voice_action = client.post("/api/voice/requests", json={"run_id":run_id, "org_id":org["id"]}).json()["id"]
+    assert client.post("/api/voice/sessions", json={"action_id":voice_action}).status_code == 409
+    log_in(client, "manager")
+    for action in (initial, follow, voice_action):
+        decide(client, action)
+    assert deliver(client, initial).status_code == 403
+    log_in(client, "relations")
+    delivery = deliver(client, initial).json()["id"]
+    assert client.post(f"/api/outreach/actions/{follow}/schedule", json={"days":2}).status_code == 200
+    assert client.post(f"/api/sandbox/inbox/{delivery}/reply", json={"message":"Practice reply"}).status_code == 200
+    assert next(a for a in client.get("/api/outreach/actions").json() if a["id"] == follow)["status"] == "cancelled"
+    session = client.post("/api/voice/sessions", json={"action_id":voice_action})
+    assert session.status_code == 200
+    sid = session.json()["id"]
+    assert client.post(f"/api/voice/sessions/{sid}/turn", json={"text":"Yes, I consent"}).status_code == 200
+    assert client.post(f"/api/voice/sessions/{sid}/end").status_code == 200
+    log_in(client, "admin")
+    trail = {(item["user_id"], item["event"]) for item in client.get("/api/system/audit").json()}
+    assert {("manager", "outreach.approve"), ("relations", "sandbox.delivered"), ("relations", "voice.started")} <= trail
+
+
+def test_restricted_role_credentials_and_session_rotation(client, monkeypatch):
+    log_in(client, "hr")
+    monkeypatch.setenv("AXIOM_DEMO_MODE", "false")
+    monkeypatch.setenv("AXIOM_ADMIN_PASSWORD", "Administrator fixture password")
+    monkeypatch.setenv("AXIOM_HR_PASSWORD", "Human resources fixture password")
+    store.initialise()
+    assert client.get("/api/auth/me").status_code == 401
+    for role in ("hr", "admin", "analyst", "manager", "relations"):
+        assert client.post("/api/auth/login", json={"username":role, "password":"axiom-demo"}).status_code == 401
+    assert client.post("/api/auth/login", json={"username":"hr", "password":"Human resources fixture password"}).status_code == 200
+    assert client.get("/api/operations/team").status_code == 200
+    assert client.get("/api/funds").status_code == 403
