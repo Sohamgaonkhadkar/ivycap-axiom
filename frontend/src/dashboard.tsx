@@ -19,7 +19,7 @@ function Chart({ data }: { data: Analytics }) {
   const selected = series[selectedIndex]
   const labels = (period: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' })
     .format(new Date(period + '-01T00:00:00Z'))
-  if (!selected) return <Empty title="No activity in this period" />
+  if (!selected || series.every(item => item.value === 0)) return <Empty title="No recorded activity in this period" detail="Try another date range or data source. Zero activity is not a loading error." />
   const showEvery = Math.max(1, Math.ceil(series.length / 8))
   return <div className="chart">
     <div className="chart-value"><span className="chart-dot" /><strong>{fmt(selected.value)}</strong><span>{data.metric} · {labels(selected.period)}</span></div>
@@ -98,7 +98,7 @@ export function HistoricalAnalytics({ fundId, actor }: AppProps) {
           <label>End date<input type="date" min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} /></label></>}
       </div>
       {!datesReady ? <Empty title="Choose a start date and an end date" detail="The end date must fall on or after the start date." /> :
-        data ? <Chart data={data} /> : <Empty title={analytics.loading ? 'Loading activity' : 'No activity'} loading={analytics.loading} />}
+        analytics.loading ? <Empty title="Loading activity" loading /> : data ? <Chart data={data} /> : <Empty title={analytics.error ? "Unable to load activity" : "No activity"} action={analytics.error && <button className="button secondary" onClick={analytics.reload}>Retry</button>} />}
       <div className="section-foot"><Pill tone={provenance === 'synthetic' ? 'amber' : 'green'}>
         {provenance === 'synthetic' ? 'Synthetic operations data' : provenance === 'live' ? 'Live research data' : 'Practice outreach data'}</Pill>
         {data && <span>{dateLabel(data.start)} – {dateLabel(data.end)} · IST</span>}</div>
@@ -184,7 +184,7 @@ export function Team({ notify }: AppProps) {
       <span className="avatar">{initials(person.name)}</span><strong>{person.name}</strong><small>{person.role} · {person.department}</small>
       <span className="employee-metrics"><span>{person.open} open</span><span>{person.completed} done</span><span>{person.overdue} overdue</span></span>
     </button>)}</div>
-    {team.data?.staff.length === 0 && <Card><Empty title="No matching fictional employees" /></Card>}
+    {!team.data?.staff.length && <Card><Empty title={team.loading ? "Loading employees" : team.error ? "Unable to load employees" : "No matching fictional employees"} loading={team.loading} action={team.error && <button className="button secondary" onClick={team.reload}>Retry</button>} /></Card>}
     <Card className="form-card spaced"><div className="section-heading"><div><h2>Assign a task</h2><p>Track a practical assignment in the synthetic dataset.</p></div></div>
       <form onSubmit={add}><div className="filter-grid"><label>Employee<select required value={employee} onChange={e => setEmployee(e.target.value)}><option value="">Choose an employee</option>
         {team.data?.staff.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -192,11 +192,11 @@ export function Team({ notify }: AppProps) {
         <label>Due date<input required type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
         <label>Priority<select value={priority} onChange={e => setPriority(e.target.value)}>{['Normal','High','Urgent'].map(v => <option key={v}>{v}</option>)}</select></label></div>
         <div className="form-actions"><button className="button primary"><Plus size={16} />Assign task</button></div></form></Card>
-    <Card className="spaced"><div className="section-heading padded"><div><h2>Work queue</h2><p>{selected ? `Showing tasks for ${team.data?.staff.find(p => p.id === selected)?.name}` : 'All visible team tasks'}</p></div></div>
+    <Card className="spaced"><div className="section-heading padded"><div><h2>Work queue</h2><p>{selected ? `Showing tasks for ${team.data?.staff.find(p => p.id === selected)?.name ?? "selected employee"}` : 'All visible team tasks'}</p></div></div>
       <div className="table-wrap"><table><thead><tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead>
         <tbody>{team.data?.tasks.filter(task => !selected || task.employee_id === selected).map(task => <tr key={task.id}>
           <td><strong>{task.title}</strong></td><td>{task.name}</td><td>{dateLabel(task.due_at)}</td><td><Pill tone={task.priority === 'Normal' ? '' : 'amber'}>{task.priority}</Pill></td>
           <td><select aria-label={`Status for ${task.title}`} value={task.status} onChange={e => void status(task.id,e.target.value)}>
-            {['Open','In progress','Done'].map(v => <option key={v}>{v}</option>)}</select></td></tr>)}</tbody></table></div></Card>
+            {['Open','In progress','Done'].map(v => <option key={v}>{v}</option>)}</select></td></tr>)}</tbody></table></div>{!team.data?.tasks.some(task => !selected || task.employee_id === selected) && <Empty title={team.loading ? "Loading tasks" : team.error ? "Unable to load tasks" : "No matching tasks"} loading={team.loading} />}</Card>
   </>
 }

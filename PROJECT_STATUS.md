@@ -11,3 +11,8 @@ Current phase is a verified local submission checkpoint. Estimated completion is
 - NOT STARTED — Optional real test email and telephony integrations, PostgreSQL deployment, startup intelligence, and advanced ingestion. Optional Tavily integration remains untested with live credentials.
 
 Known constraints include single-process SQLite, rules-based brief interpretation, limited source coverage by category, and unresolved legal eligibility or commitment capacity. Operating status remains open for 11 of the 66 verified identities. The recognition backend runs locally with the optional Faster Whisper base.en model. The preview database has public research and synthetic staff records, and no fabricated practice calls.
+
+## Frontend polish checkpoint (9 December 2026)
+- Fixed the historical analytics chart layout: separated the chart surface from pill styling, restored full-width responsive SVG and filters, and made metric cards fill the available grid.
+- Research assistant now has example searches, actionable no-data and failure states, same-query retry, and source-linked results. Team and task views show loading and empty states.
+- Verified production build, 21 backend tests, and all 16 workspace routes at 1440px and 390px (32 route checks with no page overflow or runtime errors). The analytics filter changes and research result/no-match flows passed against a locally seeded public research archive. Production Vercel deployment still needs verification.

@@ -135,7 +135,7 @@ button.metric-card:hover { border-color: #a8c3a2; background: #fcfdfb; }
 .metric-number { color: #243d2c; font: 29px/1.15 var(--mono); letter-spacing: -.055em; margin: 12px 0 4px; }
 .metric-label { font-size: 13px; line-height: 1.32; font-weight: 750; }
 .metric-sub { font-size: 11px; color: #68766a; margin-top: 3px; }
-.chart-card, .pill { display: inline-flex; align-items: center; gap: 4px; width: fit-content; border: 1px solid #e3e7e0; background: #f4f6f2; color: #55635a; border-radius: 20px; padding: 3px 8px; font-size: 10.5px; font-weight: 690; line-height: 1.3; vertical-align: middle; }
+.pill { display: inline-flex; align-items: center; gap: 4px; width: fit-content; border: 1px solid #e3e7e0; background: #f4f6f2; color: #55635a; border-radius: 20px; padding: 3px 8px; font-size: 10.5px; font-weight: 690; line-height: 1.3; vertical-align: middle; }
 .pill.green { color: #335d42; background: #edf4e8; border-color: #dfead8; }
 .pill.amber { color: #765d2e; background: #f8f1df; border-color: #eee3c6; }
 .inline-status { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 12px; white-space: nowrap; }
@@ -469,4 +469,40 @@ td strong { font-weight: 720; }
 @media (max-width: 550px) {
   .report-card .section-heading, .settings-card .section-heading { flex-wrap: nowrap; }
   .report-card .form-grid { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Full-width analytical surfaces and readable responsive controls. */
+.chart-card { display: grid; gap: 18px; padding: 22px 24px; width: 100%; min-width: 0; }
+.chart-card .filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(180px,100%),1fr)); padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+.chart { min-width: 0; display: grid; gap: 12px; }
+.chart svg { display: block; width: 100%; height: auto; max-height: 420px; overflow: visible; }
+.chart-grid { stroke: #e1e6de; stroke-width: 1; }
+.chart-text { font-family: "Inter Variable", Arial, sans-serif; font-size: 11px; fill: #55635a; }
+.chart-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; }
+.chart-value strong { color: var(--forest); font: 32px/1.2 var(--mono); }
+.chart-dot { width: 8px; height: 8px; border-radius: 50%; background: #426c48; align-self: center; }
+.chart .sr-only-label { justify-self: start; width: min(220px,100%); }
+.metrics-grid.short { grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); }
+.section-foot { flex-wrap: wrap; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.research-start { padding: 24px; display: grid; gap: 18px; }
+.research-start h2 { font-size: 20px; margin-bottom: 6px; }
+.research-start p { color: var(--muted); font-size: 13px; max-width: 680px; }
+.research-suggestions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 10px; }
+.research-suggestions button { text-align: left; display: flex; align-items: center; justify-content: space-between; gap:10px; padding: 14px; min-height: 60px; border: 1px solid var(--line); background: #f8faf6; border-radius: 8px; color:var(--forest); font-size:13px; }
+.research-suggestions button:hover { background: var(--soft); border-color:#8ca88d; }
+.research-suggestions button svg { flex-shrink:0; }
+.assistant-form .searchbox { min-width: 0; }
+.research-results-heading { margin-top: 20px; }
+.research-result p { overflow-wrap: anywhere; }
+.source-link { overflow-wrap: anywhere; }
+.page > *, .workflow-grid > *, .results-grid > *, .studio-layout > *, .overview-details > * { min-width: 0; }
+.filter-grid select, .filter-grid input, .form-grid select, .form-grid input { width:100%; }
+@media (max-width:550px) {
+  .chart-card, .research-start { padding:14px 12px; gap:14px; }
+  .chart-card .filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .chart-text { font-size: 15px; }
+  .chart-value strong { font-size:26px; }
+  .assistant-form > button { width:100%; justify-content:center; }
+  .metrics-grid.short { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

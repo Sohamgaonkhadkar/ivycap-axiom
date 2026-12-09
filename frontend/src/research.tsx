@@ -199,20 +199,38 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
 }
 
 type SearchResult = { name: string; score: number; reason: string; evidence: { type: string; value: string; url: string; title: string; excerpt: string }[] }
-export function Assistant({ fundId }: AppProps) {
+export function Assistant({ fundId, navigate }: AppProps) {
   const [input, setInput] = useState('')
   const [q, setQ] = useState('')
-  const search = useData<{ results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
+  const search = useData<{ run_id: string | null; results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
+  const suggestions = ['Indian private credit managers', 'Pension funds and insurers', 'Development finance institutions', 'Family offices and wealth partners']
+  function submit(value: string) {
+    const term = value.trim()
+    if (!term) return
+    setInput(term)
+    if (term === q) search.reload()
+    else setQ(term)
+  }
   return <>
     <Header label="Research & controls" title="Research assistant" detail="Search recorded investor evidence with natural-language keywords and open the original sources." />
-    <Card className="form-card"><form className="assistant-form" onSubmit={e => { e.preventDefault(); setQ(input.trim()) }}>
+    <Card className="form-card"><form className="assistant-form" onSubmit={e => { e.preventDefault(); submit(input) }}>
       <label className="searchbox"><Search size={18} /><input aria-label="Research question" value={input} onChange={e => setInput(e.target.value)} maxLength={160} placeholder="Try Indian institutional investors with private credit experience" required /></label>
-      <button className="button primary"><Search size={16} />Search evidence</button></form></Card>
+      <button className="button primary" disabled={!input.trim() || search.loading}><Search size={16} />{search.loading ? 'Searching…' : 'Search evidence'}</button></form></Card>
     <ErrorBox message={search.error} />
-    {search.data?.results.length ? <div className="results-grid">{search.data.results.map(result => <Card key={result.name} className="form-card">
-      <div className="inline-between"><h2>{result.name}</h2><Pill tone="green">{result.score} / 100</Pill></div>
-      <p>{result.reason}</p><div className="stack compact">{result.evidence.slice(0,3).map((claim, n) => <a className="source-link" href={claim.url} key={n} target="_blank" rel="noreferrer">{claim.type} · {claim.title} <ExternalLink size={13} /></a>)}</div>
-    </Card>)}</div> : q && <Card className="spaced"><Empty title={search.loading ? 'Searching recorded evidence' : 'No evidence found'} loading={search.loading} /></Card>}
+    {!q && <Card className="research-start spaced">
+      <div><div className="eyebrow">Evidence workspace</div><h2>What would you like to research?</h2><p>Explore investor profiles and source-linked claims from the active fund's saved research. This searches existing evidence; it does not generate new facts or search the live web.</p></div>
+      <div className="research-suggestions">{suggestions.map(value => <button key={value} onClick={() => submit(value)}>{value}<ArrowRight size={16}/></button>)}</div>
+      <div className="form-actions"><button className="button secondary" onClick={() => navigate('/discovery')}>Start new live research <ArrowRight size={15}/></button></div>
+    </Card>}
+    {q && (search.loading ? <Card className="spaced"><Empty title="Searching recorded evidence" loading /></Card>
+      : search.error ? <Card className="spaced"><Empty title="Search could not be completed" detail="Retry the request or check the service connection." action={<button className="button secondary" onClick={search.reload}>Retry search</button>} /></Card>
+      : search.data?.results.length ? <>
+        <div className="section-heading research-results-heading"><div><h2>{search.data.results.length} matching organisations</h2><p>Recorded evidence for “{q}” · score is the existing investor fit score</p></div></div>
+        <div className="results-grid">{search.data.results.map(result => <Card key={result.name} className="form-card research-result">
+          <div className="inline-between"><h2>{result.name}</h2><Pill tone="green">{result.score} / 100</Pill></div>
+          <p>{result.reason}</p><div className="stack compact">{result.evidence.slice(0,3).map((claim, n) => <a className="source-link" href={claim.url} key={n} target="_blank" rel="noreferrer">{claim.type} · {claim.title} <ExternalLink size={13} /></a>)}</div>
+        </Card>)}</div>
+      </> : <Card className="spaced"><Empty title={search.data?.run_id ? 'No matching evidence' : 'No completed research run'} detail={search.data?.run_id ? 'Try a shorter query, investor name or category.' : 'Complete a discovery run for this fund before searching its evidence.'} action={<button className="button secondary" onClick={() => search.data?.run_id ? (setQ(''), setInput('')) : navigate('/discovery')}>{search.data?.run_id ? 'Try another search' : 'Open discovery'}</button>} /></Card>)}
   </>
 }
 
