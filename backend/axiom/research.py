@@ -140,7 +140,10 @@ def qualification(candidate, parsed):
         gaps.append("Investor category and scope")
     if not (value_for(candidate, "Operating presence") or value_for(candidate, "Registry listing")):
         gaps.append("Operating-status evidence")
-    if not value_for(candidate, "Investment geography"):
+    scope_review = parsed.get("interpretation_mode", "").startswith("Live model")
+    if scope_review and not value_for(candidate, "Sourcing mandate fit"):
+        gaps.append("Evidence for the requested geographic and investment mandate")
+    elif not scope_review and not value_for(candidate, "Investment geography"):
         gaps.append("India investment or operating footprint")
     if prospect_type == "Channel partner":
         if not value_for(candidate, "Contact route"):
@@ -152,7 +155,8 @@ def qualification(candidate, parsed):
 
 def score(candidate, parsed, weights=WEIGHTS):
     experience = value_for(candidate, "Experience")
-    india = value_for(candidate, "Investment geography")
+    india = (value_for(candidate, "Sourcing mandate fit") if parsed.get("interpretation_mode", "").startswith("Live model")
+            else value_for(candidate, "Investment geography"))
     sector = value_for(candidate, "Sector reference")
     contact = value_for(candidate, "Contact route")
     category = candidate["category"]
@@ -182,7 +186,7 @@ def score(candidate, parsed, weights=WEIGHTS):
         if not value_for(candidate, kind) and not (kind == "Operating presence" and value_for(candidate, "Registry listing")):
             missing.append(label)
     if not india:
-        missing.append("India investment mandate or footprint")
+        missing.append("Requested investment geography or footprint")
     if not value_for(candidate, "Investor category"):
         missing.append("Investor category")
     missing = list(dict.fromkeys(gaps + missing))
@@ -356,7 +360,7 @@ def save_research(run, records, counts, prepared=None):
                               retrieved_at,reliability,status,confidence,document_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                            (run["id"], org["id"], c["type"], c["value"], c["url"], c["title"], c["excerpt"],
                             c["published_at"], store.now(), c["reliability"], c["status"], c["confidence"], c.get("document_sha256")))
-            result = score(candidate, parsed)
+            result = score(candidate, parsed, facts.get("score_weights", WEIGHTS))
             db.execute("UPDATE organisations SET kind=? WHERE id=?", (result["strategy"]["prospect_type"], org["id"]))
             scored.append((org, result))
         unique = {org["id"]: (org, result) for org, result in scored}
@@ -431,9 +435,9 @@ def run_workflow(run_id):
                 event(run_id, "Search provider", f"Adaptive public discovery using {provider}.")
                 state = discovery_graph.discover(run["brief"], parsed, parsed["categories"] or list(CATEGORY_TERMS),
                                                  search_tool, lambda stage, detail: event(run_id, stage, detail),
-                                                 lambda: is_cancelled(run_id), model)
+                                                 lambda: is_cancelled(run_id), model, max_rounds=max(1, discovery_graph.query_budget() - 1))
                 domains, attempted, successes = state["domains"], state["attempts"], state["successes"]
-                counts.update(model_requests=model.calls, model_tokens=model.tokens, model=model.version,
+                counts.update(planner_queries=state["history"], model_requests=model.calls, model_tokens=model.tokens, model=model.version,
                               execution_mode="LLM search planning" if state["history"] else "Planner unavailable")
                 if state["stopping"].startswith("Clarification required"):
                     finish(run_id, "partial", state["stopping"], counts)
@@ -527,6 +531,41 @@ def run_workflow(run_id):
                     records.append(record)
                 else:
                     counts["source_failures"][f"Website for {candidate.name}"] = failure
+        history = counts.get("planner_queries", [])
+        if (model.key and len(history) < discovery_graph.query_budget() and not counts.get("gap_search_done")
+                and not is_cancelled(run_id) and sum(not qualification(r, parsed)[1] for r in records) < min(run["target"], 15)):
+            gaps = {}
+            for record in records:
+                for gap in qualification(record, parsed)[1]:
+                    gaps[gap] = gaps.get(gap, 0) + 1
+            emit = lambda stage, detail: event(run_id, stage, detail)
+            emit("Investigate evidence gaps", f"Targeted search after {len(records)} retrieved records. Missing criteria: {gaps}.")
+            follow = Model(max_calls=2, seconds=18)
+            provider = tavily_discovery if os.getenv("TAVILY_API_KEY") else public_search.wikimedia
+            retry = discovery_graph.discover(run["brief"], {**parsed, "observed_gaps": gaps,
+                "known_domains": sorted({r["domain"] for r in records})[:40]}, parsed["categories"] or list(CATEGORY_TERMS),
+                provider, emit, lambda: is_cancelled(run_id), follow, max_rounds=1, prior_queries=history)
+            counts["gap_search_done"] = True
+            counts["planner_queries"] = [*history, *retry["history"]]
+            for key, value in (("search_requests", retry["attempts"]), ("search_successes", retry["successes"]),
+                               ("model_requests", follow.calls), ("model_tokens", follow.tokens)):
+                counts[key] = counts.get(key, 0) + value
+            if os.getenv("TAVILY_API_KEY"):
+                counts["paid_search_requests"] += retry["attempts"]
+                counts["paid_search_successes"] += retry["successes"]
+            checked = {c.domain for c in relevant} | {r["domain"] for r in records}
+            new = [c for domain,c in retry["domains"].items() if c and domain not in checked][:4]
+            with evidence.client() as client:
+                for c in new:
+                    if is_cancelled(run_id):
+                        break
+                    record, reason = evidence.verify_official(client, c, parsed["sectors"])
+                    counts["candidates"] += 1
+                    if record:
+                        records.append(record)
+                    else:
+                        counts["source_failures"][c.name] = reason
+                        counts["rejected"] += 1
         checkpoint(run_id, relevant, registries, done, records, counts, not is_cancelled(run_id))
         if is_cancelled(run_id):
             finish(run_id, "cancelled", "Cancelled during source acquisition.", counts)
@@ -540,7 +579,7 @@ def run_workflow(run_id):
                 if not record.get("passages") or is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls:
                     break
                 try:
-                    record["claims"].extend(claim_review.enrich(record, reviewer))
+                    record["claims"].extend(claim_review.enrich(record, reviewer, parsed))
                     reviewed += 1
                 except ModelUnavailable as exc:
                     event(run_id, "Verify claims", f"Stopped semantic review: {exc}. Retaining extractive evidence.")
@@ -554,7 +593,8 @@ def run_workflow(run_id):
         if model.key:
             prepared = {}
             writer = Model(max_calls=60, seconds=50)
-            ranked = sorted(((score(r, parsed), r) for r in records), key=lambda item: -item[0]["score"])
+            weights = store.decode(run["fund_snapshot"]).get("score_weights", WEIGHTS)
+            ranked = sorted(((score(r, parsed, weights), r) for r in records), key=lambda item: -item[0]["score"])
             for ranking, record in ranked:
                 key = record["domain"], store.normal_name(record["name"])
                 if len(prepared) >= 15 or is_cancelled(run_id):

@@ -69,3 +69,7 @@ The Research Assistant expands queries and generates answers from claims selecte
 ### Durable acquisition and preview verification
 
 The worker checkpoints its public leads, completed checks and extracted records every seven checks and again after acquisition. A failed or interrupted run can resume twice, under the original run ID and approval policy. Completed source checks are skipped. Completed publication deletes its checkpoint in the same transaction as the rankings. New model-driven runs can search MediaWiki and look up the official website statement from Wikidata when Tavily is unavailable. Those results remain unverified leads until the official-page checks pass. Vercel previews use per-instance disposable SQLite, separate from production Blob. Preview sessions and research are not durable across cold instances.
+
+### Evidence-gap searches and fund policies
+
+A research run reserves a search round to follow up on qualification gaps observed after retrieval. The worker rechecks newly found websites. Structured briefs require a supported mandate-fit quote to enter the diligence shortlist. Six integer weights totalling 100 can be edited in Fund Management and are stored in the fund snapshot. Provider calls have per-stage call, time and token limits, with optional operator-configured price ceilings. Gemini uses its native API and structured JSON output. Targeted tests cover budget exhaustion and invalid JSON followed by model fallback.

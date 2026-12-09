@@ -53,7 +53,7 @@ def validate_message(subject, body, fund, name):
         reject(422, "Remove returns, guarantees, financial assertions, and instruction overrides")
     if evidence.EMAIL.search(content) or evidence.PHONE.search(content) or evidence.URL_TEXT.search(content):
         reject(422, "Remove personal contacts and external URLs from the practice message")
-    allowed = numeric_values(" ".join(str(value) for value in fund.values()) + " " + name)
+    allowed = numeric_values(" ".join(str(value) for key, value in fund.items() if key != "score_weights") + " " + name)
     if numeric_values(content) - allowed:
         reject(422, "An edited message contains a figure outside the approved fund facts")
     for label, keys in SPECIFIC_AMOUNTS:

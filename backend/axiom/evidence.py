@@ -333,7 +333,7 @@ def verify_official(client, candidate, sector_terms=()):
     passages = []
     for source in pages:
         for i, line in enumerate(source.elements):
-            if len(line) <= 1000 and re.search(r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invested in|distribut\w*)\b", line, re.I):
+            if len(line) <= 1000 and re.search(r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invested in|mandate|we invest|investment strategy|distribut\w*)\b", line, re.I):
                 number = source.locations[i] if source.locations else None
                 passages.append({"text": mask(line), "title": source.title, "date": source.date, "digest": source.digest,
                                  "url": source.url.split("#")[0] + f"#page={number}" if number else source.url})

@@ -8,7 +8,7 @@ from . import evidence
 
 class Observation(BaseModel):
     passage: int = Field(ge=0)
-    category: Literal["Historical LP commitment", "Allocator mandate", "Distribution mandate", "Mandate conflict"]
+    category: Literal["Historical LP commitment", "Allocator mandate", "Distribution mandate", "Mandate conflict", "Sourcing mandate fit"]
     quote: str = Field(min_length=18, max_length=400)
 
 
@@ -25,16 +25,20 @@ class Review(BaseModel):
     verdicts: list[Verdict] = Field(max_length=4)
 
 
-def enrich(record, model):
+def enrich(record, model, requirements=None):
     passages = record.get("passages", [])
     if not passages:
         return []
-    context = {"organisation": record["name"], "passages": [
+    requirements = requirements or {}
+    context = {"criteria": {k: requirements[k] for k in ("scope", "geographies", "asset_classes", "sectors", "mandate")
+                            if k in requirements}, "organisation": record["name"], "passages": [
         {"id": i, "text": p["text"], "title": p["title"]} for i, p in enumerate(passages)]}
     extracted = model.generate(
         "Extract explicit facts about this exact legal entity as a third-party investor or distributor. "
         "Quote verbatim. Historical LP commitment requires this entity committing to another manager's fund. "
         "AUM, loans, other entities' commitments and a manager's fundraising do not qualify. "
+        "Sourcing mandate fit requires one quoted passage supporting the requested investment mandate, geography, "
+        "and explicit sector restrictions for this entity. A homepage mention is insufficient. "
         "Return no observations when evidence is absent.", context, Extraction)
     items = [o for o in extracted.observations if o.passage < len(passages)
              and o.quote in passages[o.passage]["text"] and not evidence.BAD_EXCERPT.search(o.quote)]

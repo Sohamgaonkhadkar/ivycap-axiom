@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .outreach import INJECTION, RETURN_LANGUAGE
+from .research import WEIGHTS
 
 
 class Input(BaseModel):
@@ -32,6 +33,16 @@ class Brief(Input):
 
 
 class Fund(Input):
+    score_weights: dict[str, int] = Field(default_factory=lambda: WEIGHTS.copy())
+
+    @field_validator("score_weights")
+    @classmethod
+    def scoring_policy(cls, value):
+        if set(value) != set(WEIGHTS) or min(value.values()) < 0 or sum(value.values()) != 100:
+            raise ValueError("Provide all six nonnegative scoring weights totalling 100")
+        return value
+
+
     name: str = Field(min_length=3, max_length=130)
     manager: str = Field(min_length=3, max_length=130)
     location: str = Field(min_length=2, max_length=130)

@@ -122,7 +122,7 @@ export function HistoricalAnalytics({ fundId, actor }: AppProps) {
   </>
 }
 
-const fundFields: { key: keyof FundFacts; label: string; numeric?: boolean; wide?: boolean }[] = [
+const fundFields: { key: Exclude<keyof FundFacts, 'score_weights'>; label: string; numeric?: boolean; wide?: boolean }[] = [
   {key:'name', label:'Fund name'}, {key:'manager', label:'Fund manager'}, {key:'type', label:'Fund type'}, {key:'location', label:'Location'},
   {key:'target_crore',label:'Target size, INR crore',numeric:true}, {key:'minimum_crore',label:'Minimum commitment, INR crore',numeric:true},
   {key:'geography',label:'Geographic focus'}, {key:'stages',label:'Startup stages'}, {key:'loan_crore',label:'Loan size, INR crore'},
@@ -136,6 +136,7 @@ export function Funds({ fund, actor, notify, onChange }: AppProps & { onChange: 
   const [busy, setBusy] = useState(false)
   const allowed = can(actor, 'fund.edit')
   const change = (key: keyof FundFacts, value: string | number) => setDraft(old => old ? { ...old, [key]: value } : old)
+  const weights = draft?.score_weights ?? {experience:25,capacity:25,geography:15,alignment:15,evidence:10,contact:10}
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!draft || !allowed) return
@@ -159,6 +160,10 @@ export function Funds({ fund, actor, notify, onChange }: AppProps & { onChange: 
             value={draft[field.key]} onChange={e => change(field.key, field.numeric ? e.target.valueAsNumber || 0 : e.target.value)} />
         </label>)}<label>Status<select disabled={!allowed} value={draft.status} onChange={e => change('status', e.target.value)}>
           {['Active','Draft','Archived'].map(value => <option key={value}>{value}</option>)}</select></label></div>
+        <details className="details"><summary>Scoring weights</summary><p>Allocate 100 points across the six research criteria.</p>
+          <div className="form-grid">{Object.entries(weights).map(([key,value]) => <label key={key}>{key}
+            <input type="number" min={0} max={100} step={1} required disabled={!allowed} value={value}
+              onChange={e => setDraft({...draft,score_weights:{...weights,[key]:e.target.valueAsNumber || 0}})} /></label>)}</div></details>
         {allowed && <div className="form-actions"><button className="button primary" disabled={busy}><CheckCircle2 size={16} />{busy ? 'Saving…' : 'Save fund'}</button>
           {creating && <button className="button secondary" type="button" onClick={() => {setCreating(false); setDraft(fund?.facts)}}>Cancel</button>}</div>}
       </form>

@@ -25,9 +25,16 @@ class State(TypedDict):
     stopping: str
 
 
-def discover(brief, parsed, categories, search, emit, cancelled, model=None):
+def query_budget():
+    try:
+        return min(8, max(1, int(os.getenv("AXIOM_SEARCH_ROUNDS", "3"))))
+    except ValueError:
+        return 3
+
+
+def discover(brief, parsed, categories, search, emit, cancelled, model=None, max_rounds=None, prior_queries=()):
     model = model or Model()
-    max_queries = min(8, max(1, int(os.getenv("AXIOM_SEARCH_ROUNDS", "3"))))
+    max_queries = max_rounds or query_budget()
     deadline = monotonic() + 75
 
     def plan(state):
@@ -40,12 +47,12 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None):
                 "Use an allowed category. Adapt to earlier queries and candidate domains. "
                 "Use an empty clarification unless the brief has an essential unresolved constraint.",
                 {"brief": brief, "constraints": parsed, "allowed_categories": list(categories),
-                 "queries_tried": state["history"], "found_domains": sorted(state["domains"])[:40]}, Plan)
+                 "queries_tried": [*prior_queries, *state["history"]], "found_domains": sorted(state["domains"])[:40]}, Plan)
         except ModelUnavailable as exc:
             return {"stopping": str(exc)}
         if proposal.clarification:
             return {"stopping": "Clarification required: " + proposal.clarification}
-        if proposal.category not in categories or proposal.query.casefold() in [q.casefold() for q in state["history"]]:
+        if proposal.category not in categories or proposal.query.casefold() in [q.casefold() for q in (*prior_queries, *state["history"])]:
             return {"stopping": "Planner repeated a query or returned an unsupported category"}
         return {"plan": proposal}
 

@@ -27,7 +27,7 @@ def wikimedia(parsed):
                     continue
                 # Only validated IDs enter this fixed, read-only query.
                 values = " ".join("wd:" + qid for qid in ids)
-                sparql = "SELECT ?entity ?site WHERE { VALUES ?entity { " + values + " } ?entity wdt:P856 ?site . } LIMIT 24"
+                sparql = "SELECT ?entity ?site WHERE { VALUES ?entity { " + values + " } ?entity wdt:P856 ?site . FILTER NOT EXISTS { ?entity wdt:P31 wd:Q6256 } } LIMIT 24"
                 attempts += 1
                 response = client.get("https://query.wikidata.org/sparql", params={"query": sparql, "format": "json"},
                                       timeout=15)

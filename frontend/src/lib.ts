@@ -66,6 +66,7 @@ export const analyticsLabels: Record<AnalyticsSource,string> = {
 export type Actor = { id: string; username: string; role: string; role_label: string; permissions: string[]; pages: string[]; analytics_sources: AnalyticsSource[] }
 export const can = (actor: Actor, permission: string) => actor.permissions.includes(permission)
 export type FundFacts = {
+  score_weights?: Record<string, number>;
   name: string; manager: string; location: string; type: string; objective: string; target_crore: number;
   minimum_crore: number; geography: string; stages: string; loan_crore: string; duration_months: string;
   sectors: string; placement: string; status: string

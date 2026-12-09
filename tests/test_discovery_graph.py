@@ -33,3 +33,24 @@ def test_missing_credentials_are_explicit(monkeypatch):
         monkeypatch.delenv(key, raising=False)
     with pytest.raises(ModelUnavailable, match="API_KEY"):
         Model().generate("plan", {}, Plan)
+
+
+def test_token_ceiling_prevents_paid_request(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture")
+    monkeypatch.setenv("AXIOM_STAGE_TOKEN_LIMIT", "0")
+    model = Model()
+    with pytest.raises(ModelUnavailable, match="ceiling"):
+        model.generate("plan", {}, Plan)
+    assert model.calls == 0
+
+
+def test_invalid_provider_json_retries_once_with_fallback(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture")
+    monkeypatch.setenv("AXIOM_FALLBACK_MODEL", "second-model")
+    model = Model()
+    output = Plan(query="institutional investors", category="Bank", missing_evidence="", clarification="")
+    def generate(name, system, payload, timeout):
+        return (output.model_dump_json() if name == "second-model" else "{}"), name, 11
+    monkeypatch.setattr(model, "request", generate)
+    assert model.generate("plan", {}, Plan) == output
+    assert model.calls == 2 and model.tokens == 22
