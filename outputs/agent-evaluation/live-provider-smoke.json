@@ -1,0 +1,55 @@
+{
+  "deployment_id": "dpl_7M1X94kRTd2hPVLD1gT1gShFHY2h",
+  "source_revision": "e2f72bf2740e121a71b09928d894afc0819a186f",
+  "execution": "Isolated Vercel preview build command running scripts.verify_provider against public and synthetic data",
+  "provider": "Gemini",
+  "briefs": [
+    {
+      "mode": "Live model · gemini-3.5-flash-lite",
+      "minimum": 25,
+      "scope": "Both",
+      "categories": [
+        "Private credit manager",
+        "Family office",
+        "Bank",
+        "Insurer",
+        "Pension investor",
+        "Development finance",
+        "Fund of funds",
+        "NBFC",
+        "Wealth channel"
+      ]
+    },
+    {
+      "mode": "Rule-based · Model timeout, connection failure or invalid structured response",
+      "minimum": 25,
+      "scope": "India",
+      "categories": [
+        "Pension investor"
+      ]
+    },
+    {
+      "mode": "Live model · gemini-3.5-flash-lite",
+      "minimum": 25,
+      "scope": "Global",
+      "categories": [
+        "Development finance"
+      ]
+    }
+  ],
+  "queries": [
+    "Nordic Development Fund lending mandate"
+  ],
+  "search_requests": 2,
+  "successful_search_requests": 2,
+  "lead_count": 4,
+  "stopping": "",
+  "synthetic_voice": {
+    "mode": "Model-assisted · gemini-3.5-flash-lite",
+    "commitment": "40 crore",
+    "timeline": "next quarter"
+  },
+  "model_version": "gemini-3.5-flash-lite",
+  "shared_model_requests": 5,
+  "shared_model_tokens": 3028
+}

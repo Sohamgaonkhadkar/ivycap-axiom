@@ -13,7 +13,7 @@ from . import evidence, research, store
 SANDBOX = "reviewer@axiom.test"
 VOICE_DESTINATION = "consenting browser practice participant"
 OPT_OUT_REQUEST = re.compile(
-    r"\b(?:do not contact|don't contact|never contact|stop contact(?:ing)?|opt[ -]out|"
+    r"\b(?:do not contact|don't contact|never contact|do not (?:call|email) (?:me|us)|don't (?:call|email) (?:me|us)|stop contact(?:ing)?|opt[ -]out|"
     r"unsubscribe|remove (?:us|me)(?: from)?|no further contact|no more (?:calls|emails)|stop (?:calling|emailing)(?: us| me)?)\b", re.I,
 )
 EDITABLE = {"pending", "approved", "rejected", "revision_requested", "scheduled"}

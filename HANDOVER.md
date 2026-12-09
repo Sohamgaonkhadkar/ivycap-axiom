@@ -1,10 +1,21 @@
 # Handover
 
+## Latest checkpoint · 10 December 2026 IST
+
+Continue on `feat/evidence-research-graph`. The checkpoint commit adds current LP cheque-range scoring, ensures explicit privacy requests can proceed after another turn advances an active transcript, and tests the authenticated launch route through model-planned search, evidence review and draft publication using fixtures. See the [continuation prompt](docs/CONTINUATION_PROMPT.md) alongside the original assignment brief. Older entries below describe their own milestones.
+
+### Evidence at handoff
+
+- **Live model smoke.** An isolated Vercel Preview build from `e2f72bf` ran `scripts.verify_provider` and reached READY. Gemini Flash-Lite interpreted two of three briefs, planned one Nordic query, obtained four leads through two successful Wikimedia requests, and correctly extracted two fields from a synthetic voice turn. The pension brief used fallback. The run recorded no verified organisation, reviewed draft pair or cited answer. The [raw aggregate result](outputs/agent-evaluation/live-provider-smoke.json) comes from the [Preview build log](https://vercel.com/gaonkhadkarsoham2006-5043/ivycap-axiom/7M1X94kRTd2hPVLD1gT1gShFHY2h). Model-driven discovery, verification and drafting still need one measured run through the actual API entry point.
+- **Deterministic public HTTP and integration.** Default brief 55/70 identities and four diligence prospects, pension brief 10/12 and global DFI brief 3/7. Across the three briefs, 80/85 distinct cited URLs responded. The human-selected Nordic Investment Bank search, tracker CSV and reference role fixtures live in [the evaluation archive](outputs/agent-evaluation/). The earlier independently researched 15-position diligence list has its own provenance. All 69 backend tests passed on the handoff code. The 80 desktop Chromium route and role checks, synthetic microphone exercise, frontend lint/build and isolated approval-to-tracker verification passed before the latest backend-only changes. The follow-up mobile check was inconclusive.
+- **Deployment.** Public production last served `87a8fee`. Protected Preview build status verifies build availability. The latest checkpoint still needs deployed runtime verification. Git-source deployment encountered a GitHub API rate limit. Vercel's direct versioned-file deployment succeeded. Automatic approval review rejected methods that create or reuse a protection share link because the link could expose the private deployment. Use authenticated access and build logs. The Preview build was isolated from production data.
+- **Outstanding.** Capture real qualified lead and draft evidence, test scoped citations and practice voice with the configured model, finish mobile and deployment verification, and update the acceptance evidence. The candidate owns both genuine calls and the demo recording. Keep the fictional fund facts and mandatory approval workflow.
+
 The recruiter’s latest email gives the assignment deadline as **10 December 2026 EOD IST**. The original five-page assignment PDF was reviewed from that email. Keep the private email and PDF out of the public source repository. The public assignment site is [IvyCap Axiom](https://ivycap-axiom.vercel.app).
 
 ## Run and review
 
-Use the GitHub `main` branch and the setup commands in [README.md](README.md). Run `python -m pytest -q` and `npm run build --prefix frontend`. The redesigned checkout lives separately from the earlier local frontend. `git log -1 --oneline` identifies the checked-out revision. Authenticated source ZIP availability is optional.
+Use the branch listed in the latest checkpoint for development and the setup commands in [README.md](README.md). Run `python -m pytest -q` and `npm run build --prefix frontend`. The redesigned checkout lives separately from the earlier local frontend. `git log -1 --oneline` identifies the checked-out revision. Authenticated source ZIP availability is optional.
 
 Open AI Discovery to run a new brief or add exclusions. Research Assistant searches saved evidence for the active fund. Use Historical Analytics to export the selected filters and use Reports for broader operational and evidence exports. The original public Arcadia dataset is preserved in `outputs/`. Operational history is a synthetic snapshot. The team queue tracks current fictional tasks, while the relationship tracker and practice reports reflect recorded practice actions.
 

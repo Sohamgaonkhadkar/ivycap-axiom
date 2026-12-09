@@ -465,7 +465,7 @@ def voice_turn(session_id: str, body: s.VoiceTurn, user=Depends(permit("voice.ex
     with store.connect() as db:
         session = voice.retrieve(db, session_id)
         expected = len(session["transcript"])
-        if body.expected_entries is not None and expected != body.expected_entries:
+        if body.expected_entries is not None and expected != body.expected_entries and not any(voice.privacy_requests(normalised)):
             error(409, "The transcript changed. Refresh before continuing.")
         allowed = voice.model_turn_allowed(session, normalised)
         if allowed:

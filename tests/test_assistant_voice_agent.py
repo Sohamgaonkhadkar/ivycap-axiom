@@ -24,3 +24,9 @@ def test_voice_multifield_correction_and_two_fact_answers():
     assert state["commitment"] == "40 crore" and state["timeline"] == "next quarter"
     assert state["evidence_turns"] == {"commitment": 8, "timeline": 8}
     assert "decision_role" not in state and "25 crore" in answer and "months" in answer
+
+
+def test_privacy_requests_distinguish_hypothetical_and_later_instruction():
+    from backend.axiom.voice import privacy_requests
+    assert privacy_requests("What happens if I withdraw my consent?") == (False, False)
+    assert privacy_requests("How does it work? I withdraw my consent. Do not call us.") == (True, True)

@@ -124,6 +124,33 @@ def value_for(candidate, kind):
     return next((claim["value"] for claim in candidate["claims"] if claim["type"] == kind and claim.get("status", "supported") in {"verified", "supported"}), None)
 
 
+TICKET_RANGE = re.compile(
+    r"(?:INR|₹)\s*(\d+(?:\.\d+)?)\s*(?:crores?\s*)?(?:to|[-–—])\s*(?:(?:INR|₹)\s*)?"
+    r"(\d+(?:\.\d+)?)\s*crores?\b", re.I)
+
+
+def ticket_policy(candidate, threshold):
+    bounds = set()
+    for claim in candidate["claims"]:
+        if claim["type"] != "Published LP ticket policy":
+            continue
+        if claim["status"] == "conflicting":
+            return "Conflicting published ranges"
+        if claim["status"] != "supported":
+            continue
+        matches = TICKET_RANGE.findall(claim["excerpt"])
+        if len(matches) == 1:
+            low, high = map(float, matches[0])
+            if 0 < low <= high:
+                bounds.add((low, high))
+    if len(bounds) > 1:
+        return "Conflicting published ranges"
+    if bounds:
+        _, high = next(iter(bounds))
+        return "Published range reaches threshold" if high >= threshold else "Published range below threshold"
+    return "Unknown"
+
+
 def qualification(candidate, parsed):
     public_role = value_for(candidate, "Investor category")
     category = candidate["category"]
@@ -134,6 +161,9 @@ def qualification(candidate, parsed):
     if value_for(candidate, "Distribution mandate"):
         prospect_type = "Channel partner"
     gaps = []
+    capacity = ticket_policy(candidate, parsed["minimum_crore"])
+    if capacity in {"Conflicting published ranges", "Published range below threshold"}:
+        gaps.append(capacity)
     if any(c.get("status") == "conflicting" for c in candidate["claims"]) or value_for(candidate, "Mandate conflict"):
         gaps.append("Conflicting mandate evidence requires review")
     if not public_role or category == "Unclassified" or (parsed["categories"] and category not in parsed["categories"]):
@@ -161,10 +191,11 @@ def score(candidate, parsed, weights=WEIGHTS):
     contact = value_for(candidate, "Contact route")
     category = candidate["category"]
     requested = not parsed["categories"] or category in parsed["categories"]
+    capacity = ticket_policy(candidate, parsed["minimum_crore"])
     components = {
         "experience": weights["experience"] if experience in {"Venture debt", "Private credit"} else
         round(weights["experience"] * 0.48) if experience == "Alternatives" else 0,
-        "capacity": 0,
+        "capacity": weights["capacity"] if capacity == "Published range reaches threshold" else 0,
         "geography": weights["geography"] if india else 0,
         "alignment": weights["alignment"] if sector and requested else round(weights["alignment"] * 0.6)
         if (experience and requested) or (requested and category in {F, D, W}) else 0,
@@ -180,7 +211,9 @@ def score(candidate, parsed, weights=WEIGHTS):
                    "Channel partner · separate diligence" if prospect_type == "Channel partner" else
                    "Potential competing manager · conflict review" if prospect_type == "Potential competing manager" else
                    "Eligibility uncertain · human review")
-    missing = [f"Evidence of capacity for INR {parsed['minimum_crore']:g} crore", "Legal eligibility and investment intent"]
+    missing = ["Legal eligibility and investment intent"]
+    if capacity == "Unknown":
+        missing.insert(0, f"Evidence of capacity for INR {parsed['minimum_crore']:g} crore")
     for kind, label in [("Experience", "Relevant investment history"), ("Contact route", "Public contact route"),
                         ("Operating presence", "Current operating activity")]:
         if not value_for(candidate, kind) and not (kind == "Operating presence" and value_for(candidate, "Registry listing")):
@@ -209,11 +242,12 @@ def score(candidate, parsed, weights=WEIGHTS):
         reasons = "Identity confirmed on its official website. "
     if historical_lp:
         reasons += "A cited historical LP commitment supports fund allocation experience. "
-    reasons += "Commitment capacity and legal eligibility require review."
+    reasons += ("Commitment capacity and legal eligibility require review." if capacity == "Unknown"
+                else f"{capacity}. Legal eligibility and investment intent require review.")
     source = next((c for kind in ("Experience", "Own fund management", "Investor category")
                    for c in candidate["claims"] if c["type"] == kind), None)
     strategy = {"channel": channel, "role": role, "angle": angle, "prospect_type": prospect_type,
-                "public_evidence_fit": not gaps, "commitment_capacity": "Unknown",
+                "public_evidence_fit": not gaps, "commitment_capacity": capacity,
                 "rationale": (f"Use a brief conversation to explore {angle}." if channel == "Voice-first" else
                               f"Start with a concise written question about {angle}."),
                 "next": ("Check for a distinct allocation mandate and review conflicts before treating this manager as an investor."

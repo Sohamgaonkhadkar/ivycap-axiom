@@ -41,3 +41,16 @@ def test_independent_review_drops_fabricated_quote_and_retains_conflict():
             return schema(verdicts=[{"item": 0, "decision": "conflicting"}])
     claims = claim_review.enrich(record, Fixture())
     assert [(c["status"], c["excerpt"]) for c in claims] == [("conflicting", line)]
+
+
+def test_ticket_policy_distinguishes_current_lp_range_and_historical_activity():
+    from backend.axiom import research
+    quote = "Our typical LP commitment to an external fund is INR 20–40 crore."
+    claim = {"type": "Historical LP commitment", "excerpt": quote,"status":"supported"}
+    record = {"claims":[claim]}
+    assert research.ticket_policy(record,25) == "Unknown"
+    claim["type"] = "Published LP ticket policy"
+    assert research.ticket_policy(record,25) == "Published range reaches threshold"
+    assert research.ticket_policy(record,50) == "Published range below threshold"
+    record["claims"].append(dict(claim, excerpt=quote.replace("40","60")))
+    assert research.ticket_policy(record,50) == "Conflicting published ranges"

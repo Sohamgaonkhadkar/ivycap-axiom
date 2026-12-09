@@ -8,7 +8,7 @@ from . import evidence
 
 class Observation(BaseModel):
     passage: int = Field(ge=0)
-    category: Literal["Historical LP commitment", "Allocator mandate", "Distribution mandate", "Mandate conflict", "Sourcing mandate fit"]
+    category: Literal["Historical LP commitment", "Allocator mandate", "Distribution mandate", "Mandate conflict", "Sourcing mandate fit", "Published LP ticket policy"]
     quote: str = Field(min_length=18, max_length=400)
 
 
@@ -36,7 +36,8 @@ def enrich(record, model, requirements=None):
     extracted = model.generate(
         "Extract explicit facts about this exact legal entity as a third-party investor or distributor. "
         "Quote verbatim. Historical LP commitment requires this entity committing to another manager's fund. "
-        "AUM, loans, other entities' commitments and a manager's fundraising do not qualify. "
+        "Published LP ticket policy requires an explicit current per-external-fund commitment range of the named "
+        "institution. Reject historical deals, AUM, loans, other entities' commitments, and manager fundraising. "
         "Sourcing mandate fit requires one quoted passage supporting the requested investment mandate, geography, "
         "and explicit sector restrictions for this entity. A homepage mention is insufficient. "
         "Return no observations when evidence is absent.", context, Extraction)

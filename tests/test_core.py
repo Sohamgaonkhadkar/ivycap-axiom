@@ -815,3 +815,59 @@ def test_opt_out_after_earlier_reply_stays_suppressed(campaign):
     for message in ("Please share a summary", "Please stop calling us", "Please stop calling us", "Received"):
         assert client.post(f"/api/sandbox/inbox/{delivery}/reply", json={"message":message}).status_code == 200
     assert client.get("/api/relationships").json()[0]["stage"] == "Do Not Contact"
+
+
+def test_brief_to_reviewed_drafts_through_live_mode_entrypoint(client, monkeypatch):
+    from backend.axiom import brief as briefs, claim_review, discovery_graph, draft_agent
+    from backend.axiom.model import Model
+    from backend.axiom.sources import D
+
+    # All external responses in this integration test are synthetic.
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture")
+    monkeypatch.setenv("AXIOM_SEARCH_ROUNDS", "2")
+    monkeypatch.setattr(research, "SOURCES", [])
+    query_history = []
+    name, domain = "Fixture Development Institution", "institution.example"
+    sentence = "We invest in external private credit funds in India."
+    def model_fixture(self, prompt, payload, schema):
+        self.calls += 1
+        if schema is briefs.Requirements:
+            return schema(scope="Global", categories=[D], sectors=[], geographies=["India"],
+                          asset_classes=["private credit funds"], mandate="Invest in external private credit funds in India",
+                          exclusions=[], evidence_requirements=["Public commitment"], clarification="")
+        if schema is discovery_graph.Plan:
+            query_history.append(payload["queries_tried"])
+            return schema(query=f"development finance public mandates round {len(query_history)}",
+                          category=D, missing_evidence="Published investment mandate", clarification="")
+        if schema is claim_review.Extraction:
+            return schema(observations=[{"passage":0,"category":"Sourcing mandate fit","quote":sentence}])
+        if schema is claim_review.Review:
+            return schema(verdicts=[{"item":0,"decision":"supported"}])
+        if schema is draft_agent.Pair:
+            return schema(initial={"subject":"Private credit mandate", "body":"Would your team review a fictional private credit fund?"},
+                          follow_up={"subject":"Private credit review", "body":"Would a written introduction to the fictional fund be helpful?"},
+                          source=0,channel="Email-first",role="Investment team",rationale="Confirm the stated private credit mandate.")
+        if schema is draft_agent.Critique:
+            return schema(accepted=True,issues=[])
+        pytest.fail(f"Unexpected schema {schema}")
+    monkeypatch.setattr(Model,"generate",model_fixture)
+    monkeypatch.setattr(research.public_search,"wikimedia",lambda parsed: (
+        {domain: Candidate(name,D,"Global","https://"+domain)},1,1))
+    def verify(client, candidate, sectors):
+        record=fixture_org(name, domain, D)
+        record["passages"]=[{"text":sentence,"title":"Investment mandate","digest":"fixture",
+                             "url":"https://institution.example/mandate","date":None}]
+        return record,None
+    monkeypatch.setattr(evidence,"verify_official",verify)
+    monkeypatch.setattr(research.EXECUTOR,"submit",lambda fn,arg:fn(arg))
+    log_in(client)
+    response=client.post("/api/research/runs",json={"brief":"Find development finance institutions investing in India.","target":1})
+    assert response.status_code == 202
+    rid=response.json()["id"]
+    run=client.get(f"/api/research/runs/{rid}").json()
+    assert run["status"]=="completed" and run["counts"]["dynamic_search_leads"]==1
+    assert run["counts"]["reviewed_draft_pairs"]==1 and len(query_history)==2
+    archive=client.get(f"/api/research/runs/{rid}/export?format=json").json()["investors"][0]
+    assert archive["organisation"]["strategy"]["drafting_mode"]=="Model reviewed"
+    assert len(archive["drafts"])==2
+    assert {c["type"] for c in archive["claims"]} >= {"Sourcing mandate fit"}

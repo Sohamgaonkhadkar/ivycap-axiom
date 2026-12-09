@@ -216,6 +216,15 @@ def persist(db, session, user, status, text=None, response=None):
     return retrieve(db, session["id"])
 
 
+def privacy_requests(text):
+    clauses = re.split(r"[.!?;]+\s*|\bbut\b", text.strip().replace("’", "'"), flags=re.I)
+    # A hypothetical question can precede a separate, explicit instruction in the same turn.
+    instructions = [c.strip() for c in clauses if c.strip() and not re.match(
+        r"^(?:what|how|where|if|can i|could i|i don.t want to opt out)\b", c.strip(), re.I)]
+    return (any(WITHDRAW.search(c) for c in instructions),
+            any(outreach.OPT_OUT_REQUEST.search(c) for c in instructions))
+
+
 def model_turn_allowed(session, text):
     provider = session["outcome"].get("model_provider")
     model = Model()
@@ -232,18 +241,14 @@ def turn(db, session_id, user, text, expected_entries, interpretation=None):
     session = retrieve(db, session_id)
     if session["status"] in TERMINAL:
         outreach.reject(409, "The practice session is already closed")
-    if expected_entries is not None and expected_entries != len(session["transcript"]):
+    withdrawal, opt_out = privacy_requests(text)
+    if expected_entries is not None and expected_entries != len(session["transcript"]) and not (withdrawal or opt_out):
         outreach.reject(409, "The transcript changed. Refresh before continuing.")
     action = outreach.action_context(db, session["action_id"])
     facts = store.decode(action["fund_snapshot"])
     outcome = session["outcome"]
     text = text.strip().replace("’", "'")
-    # A procedural question or a hypothetical statement is not a suppression instruction.
-    opt_out = (
-        not re.match(r"^(?:what|how|where|can i|could i|if|i don.t want to)\b", text, re.I)
-        and outreach.OPT_OUT_REQUEST.search(text)
-    )
-    if session["consent"] and WITHDRAW.search(text) and not text.lower().startswith(("what", "how", "if")):
+    if session["consent"] and withdrawal:
         session["consent"] = 0
         session["transcript"] = session["transcript"][:1]
         outcome.clear()
