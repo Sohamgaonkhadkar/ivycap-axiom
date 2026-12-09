@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from threading import Lock
+import time
 import re
 import secrets
 import sqlite3
@@ -12,6 +14,8 @@ import unicodedata
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
+
+from .blob_storage import WriteConflict, configured_database
 
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
@@ -181,8 +185,16 @@ def password_hash(password, salt=None):
     return f"{salt}.{digest}"
 
 
+def uses_blob():
+    return os.getenv("AXIOM_STORAGE") == "vercel"
+
+
 @contextmanager
 def connect(write=False):
+    if uses_blob():
+        with configured_database().connect(write=write) as db:
+            yield db
+        return
     path = Path(os.getenv("AXIOM_DATABASE") or ROOT / "data" / "axiom.sqlite")
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=12)
@@ -199,39 +211,71 @@ def connect(write=False):
 
 
 def initialise():
+    if uses_blob():
+        with connect(write=True) as db:
+            if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+                db.executescript(SCHEMA)
+                db.execute("PRAGMA user_version=1")
+            seed_workspace(db)
+        return
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
         db.execute("PRAGMA user_version=1")
     with connect(write=True) as db:
-        configured = os.getenv("AXIOM_ADMIN_PASSWORD")
-        if not demo_mode() and (not configured or len(configured) < 16):
-            raise RuntimeError("Set AXIOM_ADMIN_PASSWORD to at least 16 characters outside demo mode")
-        for role in ROLES:
-            if role != "admin" and not demo_mode():
-                continue
-            digest = configured if role == "admin" and configured else DEMO_PASSWORD
-            existing = one(db, "SELECT password FROM users WHERE id=?", (role,))
-            if existing is None:
-                db.execute("INSERT INTO users VALUES (?,?,?,?)", (role, role, role, password_hash(digest)))
-            elif configured and role == "admin":
-                previous = existing["password"]
-                if not secrets.compare_digest(password_hash(digest, previous.split(".")[0]), previous):
-                    db.execute("UPDATE users SET password=? WHERE id=?", (password_hash(digest), role))
-                    db.execute("DELETE FROM sessions WHERE user_id=?", (role,))
-        if not demo_mode():
-            db.execute("DELETE FROM sessions WHERE user_id<>'admin'")
-        db.execute("INSERT OR IGNORE INTO funds VALUES (?,?,?,?)", ("arcadia", FUND["name"], encode(FUND), now()))
-        seed_operations(db)
+        seed_workspace(db)
 
 
-def recover_interrupted_runs():
+def seed_workspace(db):
+    configured = os.getenv("AXIOM_ADMIN_PASSWORD")
+    if not demo_mode() and (not configured or len(configured) < 16):
+        raise RuntimeError("Set AXIOM_ADMIN_PASSWORD to at least 16 characters outside demo mode")
+    for role in ROLES:
+        if role != "admin" and not demo_mode():
+            continue
+        digest = configured if role == "admin" and configured else DEMO_PASSWORD
+        existing = one(db, "SELECT password FROM users WHERE id=?", (role,))
+        if existing is None:
+            db.execute("INSERT INTO users VALUES (?,?,?,?)", (role, role, role, password_hash(digest)))
+        elif configured and role == "admin":
+            previous = existing["password"]
+            if not secrets.compare_digest(password_hash(digest, previous.split(".")[0]), previous):
+                db.execute("UPDATE users SET password=? WHERE id=?", (password_hash(digest), role))
+                db.execute("DELETE FROM sessions WHERE user_id=?", (role,))
+    if not demo_mode():
+        db.execute("DELETE FROM sessions WHERE user_id<>'admin'")
+    db.execute("INSERT OR IGNORE INTO funds VALUES (?,?,?,?)", ("arcadia", FUND["name"], encode(FUND), now()))
+    seed_operations(db)
+
+
+_initialise_lock = Lock()
+_blob_ready = False
+
+
+def ensure_blob_ready():
+    global _blob_ready
+    with _initialise_lock:
+        if _blob_ready:
+            return
+        for attempt in range(4):
+            try:
+                initialise()
+                _blob_ready = True
+                return
+            except WriteConflict:
+                if attempt == 3:
+                    raise
+                time.sleep(0.1 * (attempt + 1))
+
+
+def recover_interrupted_runs(*, older_than=None):
     with connect(write=True) as db:
-        for row in many(db, "SELECT id FROM runs WHERE status IN ('queued','running')"):
+        for row in many(db, """SELECT id FROM runs WHERE status IN ('queued','running')
+                            AND (? IS NULL OR created_at<?)""", (older_than, older_than)):
             db.execute("UPDATE runs SET status='interrupted',stage='Interrupted',finished_at=? WHERE id=?",
                        (now(), row["id"]))
             db.execute("INSERT INTO run_events(run_id,stage,detail,created_at) VALUES (?,?,?,?)",
-                       (row["id"], "Interrupted", "Server restarted. Existing evidence remains available.", now()))
+                       (row["id"], "Interrupted", "An earlier worker was interrupted. Existing evidence remains available.", now()))
 
 
 def seed_operations(db):

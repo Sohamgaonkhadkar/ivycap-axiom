@@ -12,7 +12,7 @@ import time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -166,13 +166,19 @@ def interpret(body: s.Brief, user=Depends(role("admin", "analyst", "manager"))):
 
 
 @router.post("/research/runs", status_code=202)
-def new_run(body: s.Brief, user=Depends(role("admin", "analyst", "manager"))):
+def new_run(body: s.Brief, background_tasks: BackgroundTasks, user=Depends(role("admin", "analyst", "manager"))):
+    if store.uses_blob():
+        recover_expired_runs()
     with store.connect(write=True) as db:
         if store.one(db, "SELECT 1 FROM runs WHERE status IN ('queued','running')"):
             error(409, "One research run is already active")
         parsed = parsed_brief(db, body)
         run_id = research.queue(db, body.fund_id, user["id"], body.brief, parsed)
-    research.EXECUTOR.submit(research.run_workflow, run_id)
+    if store.uses_blob():
+        # ASGI keeps the invocation open for this task after the response body is sent.
+        background_tasks.add_task(research.run_workflow, run_id)
+    else:
+        research.EXECUTOR.submit(research.run_workflow, run_id)
     return {"id": run_id}
 
 
@@ -329,7 +335,28 @@ def execute(action_id: str, user=Depends(outreach_write)):
 @router.post("/outreach/actions/{action_id}/schedule")
 def schedule(action_id: str, body: s.Schedule, user=Depends(outreach_write)):
     with store.connect(write=True) as db:
-        return {"due_at": outreach.set_due(db, action_id, user["id"], body.days)}
+        due = outreach.set_due(db, action_id, user["id"], body.days)
+    if store.uses_blob() and due <= store.now():
+        outreach.schedule_tick()
+    return {"due_at": due}
+
+
+def recover_expired_runs():
+    deadline = (datetime.now(UTC) - timedelta(minutes=6)).isoformat(timespec="seconds")
+    store.recover_interrupted_runs(older_than=deadline)
+
+
+@router.get("/system/maintenance", include_in_schema=False)
+def maintenance(request: Request):
+    secret = os.getenv("CRON_SECRET")
+    if not store.uses_blob() or not secret or not secrets.compare_digest(
+        request.headers.get("authorization", ""), f"Bearer {secret}",
+    ):
+        error(401, "Unauthorized")
+    store.ensure_blob_ready()
+    recover_expired_runs()
+    outreach.schedule_tick()
+    return {"ok": True}
 
 
 @router.get("/sandbox/inbox")
@@ -659,3 +686,15 @@ def submission(file: Literal["source", "architecture", "evaluation", "demo"], us
 def submission_config(user=Depends(investor_read)):
     configured = os.getenv("AXIOM_SOURCE_ARCHIVE")
     return {"source_archive": user["role"] == "admin" and bool(configured) and Path(configured).is_file()}
+
+
+@router.get("/health", include_in_schema=False)
+def api_health():
+    return {"status": "ok"}
+
+
+@router.get("/ready", include_in_schema=False)
+def api_ready():
+    with store.connect() as db:
+        db.execute("SELECT COUNT(*) FROM funds").fetchone()
+    return {"status": "ready"}

@@ -1,0 +1,11 @@
+.env*
+.git/
+.vercel/
+frontend/.vercel/
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+**/__pycache__/
+data/
+*.sqlite*
+tests/

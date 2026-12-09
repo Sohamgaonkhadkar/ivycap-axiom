@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import api, outreach, store
+from .blob_storage import StorageUnavailable, WriteConflict
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +25,9 @@ async def scheduler():
 
 @asynccontextmanager
 async def lifespan(application):
+    if store.uses_blob():
+        yield
+        return
     store.initialise()
     store.recover_interrupted_runs()
     worker = asyncio.create_task(scheduler())
@@ -41,6 +45,12 @@ app.include_router(api.router)
 async def apply_headers(request: Request, call_next):
     if request.method in ("POST", "PATCH", "PUT", "DELETE") and request.headers.get("sec-fetch-site") == "cross-site":
         return JSONResponse({"detail": "Cross-site mutations are blocked"}, status_code=403)
+    needs_database = request.url.path in {"/api/auth/login", "/api/ready", "/ready"} or request.cookies.get(api.SESSION)
+    if store.uses_blob() and needs_database:
+        try:
+            await run_in_threadpool(store.ensure_blob_ready)
+        except (StorageUnavailable, WriteConflict):
+            return JSONResponse({"detail": "The application database is temporarily unavailable"}, status_code=503)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -48,6 +58,16 @@ async def apply_headers(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.exception_handler(StorageUnavailable)
+async def unavailable_database(request: Request, error: StorageUnavailable):
+    return JSONResponse({"detail": "The application database is temporarily unavailable"}, status_code=503)
+
+
+@app.exception_handler(WriteConflict)
+async def concurrent_write(request: Request, error: WriteConflict):
+    return JSONResponse({"detail": "Another request changed the workspace. Refresh and retry."}, status_code=409)
 
 
 @app.get("/health")

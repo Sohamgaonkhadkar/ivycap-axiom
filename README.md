@@ -37,13 +37,15 @@ bash scripts/install-speech.sh
 
 Set the model path printed by the installer in `.env` and restart. Microphone access needs HTTPS or localhost. The app displays the transcript for review before the participant turn is submitted. Audio is processed in memory. The saved export contains text and the practice outcome.
 
-## Deploy the frontend to Vercel
+## Deploy both app layers to Vercel
 
-1. Run FastAPI on an HTTPS host with a persistent disk for `AXIOM_DATABASE` and a single Uvicorn worker. The service holds sessions, research jobs, the sandbox scheduler and optional speech models. The Vercel static frontend can connect to this service once its public HTTPS endpoint is available. Docker hosts can build the root `Dockerfile` and mount a persistent disk at `/app/data` writable by UID 10001. Use `/ready` for the backend health check. The container starts one API worker and uses the host's `PORT` when supplied. Start with a fresh database unless you intend to migrate existing sessions and records.
-2. Import the GitHub repository into Vercel and set the Root Directory to `frontend`. Select the Vite preset and Node.js 22 or later.
-3. Set `AXIOM_BACKEND_ORIGIN` to the FastAPI HTTPS origin in Vercel, for example `https://axiom-api.example.com`. The Vercel config passes same-origin `/api` requests through to FastAPI and supports direct links to workspace pages.
-4. Set `AXIOM_COOKIE_SECURE=true` on the backend behind HTTPS. For restricted access, set `AXIOM_DEMO_MODE=false` and provide `AXIOM_ADMIN_PASSWORD` in the backend environment. Leave demo mode enabled only when you intend to give visitors access to the practice workspace.
-5. After deployment, check `/health`, sign in, open `/reports` directly, and download an evidence export. If you enable offline voice, also test microphone input on the deployed URL.
+Use the repository root for the Vercel project. The Vite build serves the frontend, and `api/[...path].py` runs FastAPI as a same-origin Python function. One private Vercel Blob store holds the demo SQLite database across invocations. Conditional writes reject conflicting updates, and the blob is never delivered to browsers.
+
+Connect a private Blob store to the project’s production environment as `BLOB_READ_WRITE_TOKEN`. Set a secret `CRON_SECRET` for the daily maintenance job. To reproduce the public research demo, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal with that project’s Blob token in the environment. The initializer creates a demo database, and the seed imports only the checked-in evidence export.
+
+Build with `npm run build` and deploy from the repository root. The app runs a research invocation in the Python function and stores workflow progress in Blob. The daily Vercel Cron job processes scheduled sandbox follow-ups, and a follow-up due immediately is processed when scheduled. The hosted demo uses browser speech and text input. Run the local speech installer for server-side audio rendering and offline transcription.
+
+An optional split deployment uses `frontend/vercel.mjs` and the root backend `Dockerfile` on a persistent HTTPS host. Configure `AXIOM_BACKEND_ORIGIN` for that split frontend. The root Vercel deployment uses a same-origin API and needs no external backend URL.
 
 ## Review and test
 
