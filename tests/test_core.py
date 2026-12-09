@@ -626,3 +626,94 @@ def test_restricted_role_credentials_and_session_rotation(client, monkeypatch):
     assert client.post("/api/auth/login", json={"username":"hr", "password":"Human resources fixture password"}).status_code == 200
     assert client.get("/api/operations/team").status_code == 200
     assert client.get("/api/funds").status_code == 403
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Yes, but I am still deciding", "awaiting_consent"),
+    ("Okay, what happens to the transcript?", "awaiting_consent"),
+    ("Yes, but don't save the transcript", "declined"),
+    ("I agree to talk without keeping a transcript", "declined"),
+    ("Yes, I consent", "conversation"),
+])
+def test_voice_consent_requires_unqualified_agreement(campaign, text, expected):
+    client, session = prepare_voice(campaign)
+    assert "AI assistant" in session["transcript"][0]["text"]
+    result = client.post(f"/api/voice/sessions/{session['id']}/turn", json={"text": text}).json()
+    assert result["status"] == expected
+    assert bool(result["consent"]) == (expected == "conversation")
+    if not result["consent"]:
+        assert all(line["speaker"] == "Assistant" for line in result["transcript"])
+
+
+def test_voice_disambiguates_questions_objections_and_next_steps(campaign):
+    client, session = prepare_voice(campaign)
+    path = f"/api/voice/sessions/{session['id']}"
+    client.post(path + "/turn", json={"text": "Yes"})
+    for text, phrase in [
+        ("What is the minimum commitment, 25 crore?", "INR 25 crore"),
+        ("How long are your loans, 36 months?", "24–36 months"),
+        ("Which sectors do you invest in?", "healthcare"),
+        ("Can you explain the fund strategy?", "fictional fund"),
+        ("What is your office Wi-Fi password?", "has not been provided"),
+        ("I do not want to schedule a meeting", None),
+        ("How can I opt out?", None),
+        ("We are interested. We can consider 30 crore next quarter.", None),
+        ("Can we schedule a meeting with a human partner?", "practice request"),
+    ]:
+        response = client.post(path + "/turn", json={"text": text})
+        assert response.status_code == 200, response.text
+        session = response.json()
+        if phrase:
+            assert phrase.casefold() in session["transcript"][-1]["text"].casefold()
+        if "30 crore" not in text and "human partner" not in text:
+            assert session["status"] == "conversation"
+            assert session["outcome"]["commitment"] is None and session["outcome"]["timeline"] is None
+            assert not session["outcome"]["meeting"]
+    assert session["outcome"]["commitment"] == "30 crore"
+    assert session["outcome"]["timeline"] == "next quarter"
+    assert session["outcome"]["meeting"] and session["status"] == "completed"
+    assert client.get(path + "/transcript").status_code == 200
+    assert client.get("/api/relationships").json()[0]["next_action"] == "Review practice meeting request"
+
+
+def test_parallel_voice_start_and_stale_turns(campaign):
+    client, session = prepare_voice(campaign)
+    path = f"/api/voice/sessions/{session['id']}"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        starts = list(pool.map(lambda _: client.post("/api/voice/sessions", json={"action_id": session["action_id"]}), range(2)))
+        assert all(value.status_code == 200 and value.json()["id"] == session["id"] for value in starts)
+        turns = list(pool.map(lambda _: client.post(path + "/turn", json={"text": "Yes", "expected_entries": 1}), range(2)))
+    assert sorted(value.status_code for value in turns) == [200, 409]
+    assert len(client.get(path).json()["transcript"]) == 3
+
+
+def test_voice_drops_transcript_after_concurrent_withdrawal(campaign, monkeypatch):
+    from backend.axiom import speech
+    client, session = prepare_voice(campaign)
+    path = f"/api/voice/sessions/{session['id']}"
+    client.post(path + "/turn", json={"text": "Yes"})
+
+    def decode(*_):
+        assert client.post(path + "/turn", json={"text": "Don't record any more"}).json()["status"] == "cancelled"
+        return "This should never leave the server"
+
+    monkeypatch.setattr(speech, "transcribe", decode)
+    result = client.post(path + "/transcribe", files={"audio": ("fixture.wav", b"test payload", "audio/wav")})
+    assert result.status_code == 409
+    assert "never leave" not in result.text
+
+
+def test_actual_offline_speech_endpoint_produces_wav(campaign):
+    from io import BytesIO
+    import shutil
+    import wave
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed")
+    client, session = prepare_voice(campaign)
+    result = client.get(f"/api/voice/sessions/{session['id']}/speech/0")
+    if result.status_code == 503:
+        pytest.skip("The installed FFmpeg has no working Flite filter")
+    assert result.status_code == 200 and result.headers["content-type"] == "audio/wav"
+    with wave.open(BytesIO(result.content), "rb") as audio:
+        assert audio.getframerate() > 0
+        assert any(audio.readframes(audio.getframerate()))

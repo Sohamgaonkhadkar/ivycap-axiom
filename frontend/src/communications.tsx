@@ -158,6 +158,7 @@ export function Voice(props: AppProps) {
   const recorder = useRef<MediaRecorder | undefined>(undefined)
   const audioElement = useRef<HTMLAudioElement | undefined>(undefined)
   const playback = useRef(0)
+  const captureVersion = useRef(0)
   const timer = useRef<number | undefined>(undefined)
   const recognition = useRef<BrowserRecognition | undefined>(undefined)
   const transcriptEnd = useRef<HTMLDivElement>(null)
@@ -170,7 +171,8 @@ export function Voice(props: AppProps) {
   const organisation = investors.data?.items.find(item => item.id === orgId)
   const lines = active?.transcript ?? []
   const terminal = active && closed.includes(active.status)
-  useEffect(() => () => { if (recorder.current?.state === 'recording') recorder.current.stop(); recognition.current?.stop()
+  useEffect(() => () => { captureVersion.current += 1
+    if (recorder.current?.state === 'recording') recorder.current.stop(); recognition.current?.stop()
     playback.current += 1
     if (audioElement.current) { audioElement.current.pause(); URL.revokeObjectURL(audioElement.current.src) }
     window.speechSynthesis?.cancel(); window.clearTimeout(timer.current) }, [])
@@ -199,15 +201,18 @@ export function Voice(props: AppProps) {
       await track.play()
     } catch {
       if (sequence !== playback.current) return
-      setAudioBusy(false)
-      if (window.speechSynthesis) {
+      interrupt()
+      const voices = window.speechSynthesis?.getVoices().filter(voice => voice.localService) ?? []
+      const voice = voices.find(item => item.lang === 'en-IN') ?? voices.find(item => item.lang.startsWith('en'))
+      if (voice) {
         const utterance = new SpeechSynthesisUtterance(line.text)
-        utterance.lang = 'en-IN'
+        utterance.voice = voice
+        utterance.lang = voice.lang
         utterance.onstart = () => setAudioBusy(true)
         utterance.onend = () => setAudioBusy(false)
         utterance.onerror = () => setAudioBusy(false)
         window.speechSynthesis.speak(utterance)
-      }
+      } else notify('Local audio playback is unavailable. Read the assistant’s response in the transcript.', true)
     }
   }
   function display(session: Session, say: boolean) {
@@ -254,9 +259,13 @@ export function Voice(props: AppProps) {
       return
     }
     interrupt()
+    const version = ++captureVersion.current
+    const current = () => version === captureVersion.current
+    setBusy('microphone')
     if (audioSupported && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        if (!current()) { stream.getTracks().forEach(track => track.stop()); return }
         let media: MediaRecorder
         try { media = new MediaRecorder(stream) } catch (error) { stream.getTracks().forEach(track => track.stop()); throw error }
         const chunks: Blob[] = []
@@ -265,41 +274,49 @@ export function Voice(props: AppProps) {
         media.onstop = async () => {
           window.clearTimeout(timer.current)
           stream.getTracks().forEach(track => track.stop())
+          if (!current()) return
           setRecording(false)
           const form = new FormData()
           form.append('audio', new Blob(chunks,{type:media.mimeType}), 'practice-turn')
           setBusy('transcribe')
           try {
             const result = await api<{text:string}>(`/voice/sessions/${active.id}/transcribe`,'POST', form)
+            if (!current()) return
             if (result.text) setInput(result.text)
             else notify('No speech was detected. Try again or type your reply.', true)
-          } catch (error) { notify(messageOf(error),true) } finally { setBusy('') }
+          } catch { if (current()) notify('Audio could not be transcribed. You can type your reply.', true) }
+          finally { if (current()) setBusy('') }
         }
-        media.start()
+        try { media.start() } catch (error) { stream.getTracks().forEach(track => track.stop()); throw error }
         setRecording(true)
         timer.current = window.setTimeout(() => { if (media.state === 'recording') media.stop() }, 17_000)
-      } catch (error) { notify(messageOf(error),true) }
+      } catch { if (current()) notify('Microphone access failed. Check permissions or type your reply.', true) }
+      finally { if (current()) setBusy('') }
       return
     }
     const speechWindow = window as SpeechWindow
     const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
-    if (!Recognition?.available) { notify('On-device speech recognition is unavailable in this browser. Type your reply to continue.',true); return }
     try {
-      if (await Recognition.available({langs:['en-IN'], processLocally:true}) !== 'available') {
+      if (!Recognition?.available) { notify('On-device speech recognition is unavailable in this browser. Type your reply to continue.',true); return }
+      const availability = await Recognition.available({langs:['en-IN'], processLocally:true})
+      if (!current()) return
+      if (availability !== 'available') {
         notify('The on-device English (India) speech pack is unavailable. Type your reply to continue.',true)
         return
       }
-    } catch { notify('Could not check on-device speech recognition. Type your reply to continue.',true); return }
-    const recognizer = new Recognition()
-    if (!('processLocally' in recognizer)) { notify('On-device speech recognition is unavailable. Type your reply to continue.',true); return }
-    recognizer.processLocally = true
-    recognition.current = recognizer
-    recognizer.lang = 'en-IN'; recognizer.interimResults = false
-    recognizer.onresult = event => setInput(event.results[0]?.[0]?.transcript ?? '')
-    recognizer.onerror = () => notify('Browser speech recognition could not capture audio. You can type your reply.',true)
-    recognizer.onend = () => setRecording(false)
-    try { recognizer.start(); setRecording(true) }
-    catch (error) { notify(messageOf(error),true) }
+      const recognizer = new Recognition()
+      if (!('processLocally' in recognizer)) { notify('On-device speech recognition is unavailable. Type your reply to continue.',true); return }
+      recognizer.processLocally = true
+      recognition.current = recognizer
+      recognizer.lang = 'en-IN'; recognizer.interimResults = false
+      recognizer.onresult = event => { if (current()) setInput(event.results[0]?.[0]?.transcript ?? '') }
+      recognizer.onerror = () => {
+        if (current()) { setRecording(false); notify('Browser speech recognition could not capture audio. You can type your reply.',true) }
+      }
+      recognizer.onend = () => { if (current()) setRecording(false) }
+      recognizer.start(); setRecording(true)
+    } catch { if (current()) notify('On-device speech could not start. Type your reply to continue.',true) }
+    finally { if (current()) setBusy('') }
   }
   return <>
     <Header label="Relationships" title="AI voice practice" detail="Rehearse an investor conversation with a consenting participant and export the transcript."
@@ -311,12 +328,12 @@ export function Voice(props: AppProps) {
           {investors.data?.items.filter(item => !item.block).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
           <button className="button primary" onClick={() => void request()} disabled={!organisation || !!busy}><ClipboardCheck size={17} />Request voice approval</button></div>}
         <div className="voice-actions">{voiceActions.map(action => <div className="voice-action" key={action.id}><span><strong>{action.name}</strong><Status value={action.status} /></span>
-          {action.status === 'approved' && canWrite && <button className="button secondary" disabled={!!busy} onClick={() => void start(action.id)}><Play size={15} />Start</button>}
+          {action.status === 'approved' && canWrite && <button className="button secondary" disabled={!!busy || recording} onClick={() => void start(action.id)}><Play size={15} />Start</button>}
           {['pending','revision_requested'].includes(action.status) && <button className="button secondary" onClick={() => navigate('/approvals')}>Review <ArrowRight size={15} /></button>}</div>)}</div>
         <div className="section-heading"><div><h2>Practice sessions</h2><p>Transcripts are labelled as practice data.</p></div></div>
         {sessions.data?.length ? <div className="voice-actions">{sessions.data.map(session => <div className="voice-action" key={session.id}>
           <span><strong>{session.organisation}</strong><small>{dateLabel(session.created_at,true)} · {pretty(session.status)}</small></span>
-          <button className="icon-button" aria-label={`Open practice session for ${session.organisation}`} onClick={() => void open(session.id)}><ChevronRight size={18} /></button></div>)}</div>
+          <button className="icon-button" disabled={!!busy || recording} aria-label={`Open practice session for ${session.organisation}`} onClick={() => void open(session.id)}><ChevronRight size={18} /></button></div>)}</div>
           : <Empty title="No practice conversations yet" />}
       </Card>
       <Card className="conversation"><div className="section-heading"><div><h2>{active ? active.organisation : 'Conversation'}</h2><p>{active ? 'Practice transcript' : 'Live practice transcript and voice controls'}</p></div>

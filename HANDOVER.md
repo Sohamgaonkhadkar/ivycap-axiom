@@ -28,3 +28,8 @@ Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditio
 - Core run metrics and reproducible tests are in [TEST_REPORT.md](TEST_REPORT.md). For the original case, the target is ₹2,000 crore and the minimum is ₹25 crore. Its mandate is Series A–C VC-backed Indian startups and loans of ₹10–75 crore with 24–36-month terms. Focus sectors are SaaS, fintech, consumer, climate and healthcare. The offer is restricted to private placement for eligible investors. The brief supplies no returns.
 - Collect and export two separately approved practice conversations with consenting participants. Record a 3–5 minute demo video. Use the existing design note and test summary in Evaluation.
 - Keep public citations alongside the shortlist and drafts. Treat source references as evidence of the stated claim only. Investment capacity, willingness, eligibility and specific past transactions require appropriate sources and human diligence.
+
+## Final verification milestones
+
+- Voice safety pass. The targeted voice suite passed 12 cases, including ambiguous and contradictory consent, consent withdrawal during audio processing, meeting intent, simultaneous turns, transcript export and actual FFmpeg/Flite WAV output. Automated fixtures represent no participants. Browser cloud recognition remains disabled. Two consented practice calls and the final recording still require the candidate.
+- Added an explicit frontend lint task. The basic frontend layout and isolated SQLite workflow remain in use.

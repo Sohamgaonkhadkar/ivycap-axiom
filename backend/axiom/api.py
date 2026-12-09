@@ -466,6 +466,11 @@ async def transcribe(session_id: str, audio: UploadFile, user=Depends(permit("vo
         outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
     raw = await audio.read(2_000_001)
     text = await run_in_threadpool(speech.transcribe, raw, audio.content_type)
+    with store.connect() as db:
+        session = voice.retrieve(db, session_id)
+        if not session["consent"] or session["status"] != "conversation":
+            error(409, "The practice session closed while the audio was being transcribed")
+        outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
     return {"text": evidence.mask(text)}
 
 

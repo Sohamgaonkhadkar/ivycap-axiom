@@ -5,12 +5,22 @@ import re
 from . import evidence, outreach, research, store
 
 END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversation)|goodbye)\b", re.I)
-YES = re.compile(r"^\s*(?:yes|yeah|yep|sure|okay|ok|absolutely|i consent|i agree|go ahead|you may continue)\b", re.I)
+YES = re.compile(r"(?:yes|yeah|yep|sure|okay|ok|absolutely|go ahead|you may continue|"
+                 r"(?:yes[,. ]+)?i (?:consent|agree)(?: to (?:both|the practice conversation and (?:saving )?the (?:text )?transcript))?)"
+                 r"[.!]?", re.I)
 NO = re.compile(r"^\s*no\b|\b(?:not now|do not consent|don't consent|do not agree|don't agree|"
-                r"no consent|not a (?:good|convenient) time|not comfortable|can.t talk)\b", re.I)
+                r"no consent|not a (?:good|convenient) time|not comfortable|can.t talk|"
+                r"no transcript|(?:do not|don.t) (?:record|save|store|keep|transcribe)|without (?:recording|saving|keeping|storing|transcribing))\b", re.I)
 WITHDRAW = re.compile(r"\b(?:(?:withdraw|revoke) (?:my )?consent|do not consent|don.t consent|"
-                      r"(?:delete|remove|erase) (?:my |the )?transcript|(?:stop|don.t|do not) (?:recording|save the transcript))\b", re.I)
+                      r"(?:delete|remove|erase) (?:my |the )?(?:transcript|responses)|"
+                      r"(?:stop|don.t|do not) (?:record(?:ing)?|sav(?:e|ing) (?:the|my) (?:transcript|responses)))\b", re.I)
 INTEREST = re.compile(r"\b(?:not interested|not a fit|do not invest|don't invest|interested|would consider|would look|we invest)\b", re.I)
+QUESTION = re.compile(r"^(?:what|when|why|where|who|how|can you|could you|do you|does (?:your|the)|is (?:your|the)|are you)\b", re.I)
+NEGATED = re.compile(r"\b(?:never|no|not|cannot|can.t|don.t|won.t|wouldn.t|couldn.t)\b", re.I)
+MEETING_REQUEST = re.compile(r"\b(?:i (?:want|would like)|we (?:want|would like)|can we|could we|please|let.s)\b.{0,55}"
+                             r"\b(?:talk|speak|meet|schedule|arrange|book)\b.{0,50}\b(?:human|person|partner|representative|meeting)\b|"
+                             r"^(?:schedule|arrange|book) (?:a )?(?:practice )?meeting\b", re.I)
+SUMMARY_REQUEST = re.compile(r"\b(?:send|share|email)\b.{0,35}\b(?:information|details|summary|material|deck)\b", re.I)
 NUMBER_WORD = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)"
 TICKET = re.compile(r"\b(?:(?:inr|rs\.?)\s+)?(?:\d[\d,.]*|" + NUMBER_WORD + r"(?:[ -]" + NUMBER_WORD +
                     r"){0,3})\s+(?:crores?|cr|millions?|lakhs?)\b", re.I)
@@ -96,7 +106,7 @@ def fund_answer(text, facts):
         return f"The target fund size in the case brief is INR {facts['target_crore']:g} crore."
     if re.search(r"\b(?:loan size|loan amount|how much (?:do you|per company)|typical loan)\b", text, re.I):
         return f"The case brief specifies INR {facts['loan_crore']} crore per company."
-    if re.search(r"\b(?:duration|tenor|maturity|repayment period)\b", text, re.I):
+    if re.search(r"\b(?:duration|tenor|maturity|repayment period|how long (?:are|do|is))\b", text, re.I):
         return f"The case brief specifies loan durations of {facts['duration_months']} months."
     if re.search(r"\b(?:sectors?|industries)\b", text, re.I):
         return f"The case brief lists these sectors: {facts['sectors']}."
@@ -104,7 +114,7 @@ def fund_answer(text, facts):
         return "The case brief describes private placement to eligible investors. A human fund representative can discuss eligibility."
     if re.search(r"\b(?:strategy|focus|stages?|tell me about (?:the|your) fund|what (?:does the fund do|is the fund))\b", text, re.I):
         return f"{facts['name']} is a fictional fund. Its objective is to {facts['objective'].rstrip('.')}. The case brief lists {facts['stages']}."
-    if "?" in text or re.match(r"^(?:what|when|why|where|who|how|can you)\b", text, re.I):
+    if "?" in text or QUESTION.match(text.strip()):
         return "That information has not been provided in the approved case brief. I can refer the question to a human fund representative."
     return None
 
@@ -119,38 +129,41 @@ def dialogue(text, state, facts):
         if "Returns and guarantees" not in state["objections"]:
             state["objections"].append("Returns and guarantees")
         return fund_answer(text, facts), "conversation"
-    if re.search(r"\b(?:not interested|not a fit|do not invest|don't invest|no interest)\b", low):
+    is_question = "?" in text or QUESTION.match(text.strip())
+    if not is_question and re.search(r"\b(?:not interested|not a fit|do not invest|don't invest|no interest)\b", low):
         state["interest"] = "Cold"
         state["objections"].append("Participant declined or described a mandate mismatch")
         state["next_action"] = "Close the practice conversation"
         return "Understood. I’ll close the practice conversation here. Thank you for your time.", "completed"
-    if re.search(r"\b(?:talk|speak|meet|meeting)\b.{0,45}\b(?:human|person|partner|representative|next)\b|\b(?:human partner|schedule (?:a )?meeting)\b", low):
+    if not NEGATED.search(low) and MEETING_REQUEST.search(low):
         state["meeting"] = True
         state["interest"] = "Warm" if state["interest"] == "Unknown" else state["interest"]
         state["next_action"] = "Review practice meeting request"
         return "I’ve recorded a practice request to speak with a human fund partner. A team member can review the request. Thank you for your time.", "completed"
-    if re.search(r"\b(?:send|share|email)\b.{0,45}\b(?:information|details|summary|material|deck|me)\b", low):
+    if not NEGATED.search(low) and SUMMARY_REQUEST.search(low) and not low.startswith(("what", "when", "why", "how")):
         state["follow_up"] = True
         state["next_action"] = "Prepare a separately approved practice follow-up"
         return "I’ve recorded your request for more information. Any practice follow-up will require a separate human approval. Thank you for your time.", "completed"
-    if INTEREST.search(low):
+    if is_question:
+        return fund_answer(text, facts), "conversation"
+    if not NEGATED.search(low) and INTEREST.search(low):
         state["interest"] = "Warm"
-    if match := TICKET.search(text):
-        state["commitment"] = match.group(0)[:45]
-    if match := TIME.search(text):
-        state["timeline"] = match.group(0)[:45]
+    ticket = TICKET.search(text) if not NEGATED.search(low) else None
+    timeline = TIME.search(text) if not NEGATED.search(low) else None
+    if ticket:
+        state["commitment"] = ticket.group(0)[:45]
+    if timeline:
+        state["timeline"] = timeline.group(0)[:45]
     if "smaller" in low or "below our" in low:
         state["objections"].append("Participant indicated a smaller typical commitment")
-    answer = fund_answer(text, facts) if "?" in text or not (TICKET.search(text) or TIME.search(text)) else None
+    answer = fund_answer(text, facts) if not (ticket or timeline) else None
     if answer:
         return answer, "conversation"
     cursor = state["cursor"]
     if cursor >= len(PROMPTS):
-        if YES.search(low):
-            state["meeting"] = True
-            state["next_action"] = "Review practice meeting request"
-        else:
-            state["next_action"] = "Review practice conversation notes"
+        if YES.fullmatch(low.strip()):
+            return "Would you prefer a human partner, a written summary, or to close the practice session?", "conversation"
+        state["next_action"] = "Review practice conversation notes"
         return "Thank you. I’ve saved the practice outcome for the team’s review.", "completed"
     state["cursor"] = cursor + 1
     return PROMPTS[cursor], "conversation"
@@ -196,26 +209,32 @@ def turn(db, session_id, user, text, expected_entries):
     action = outreach.action_context(db, session["action_id"])
     facts = store.decode(action["fund_snapshot"])
     outcome = session["outcome"]
-    if session["consent"] and WITHDRAW.search(text):
+    text = text.strip().replace("’", "'")
+    # A procedural question or a hypothetical statement is not a suppression instruction.
+    opt_out = (
+        not re.match(r"^(?:what|how|where|can i|could i|if|i don.t want to)\b", text, re.I)
+        and outreach.OPT_OUT_REQUEST.search(text)
+    )
+    if session["consent"] and WITHDRAW.search(text) and not text.lower().startswith(("what", "how", "if")):
         session["consent"] = 0
         session["transcript"] = session["transcript"][:1]
         outcome.clear()
         outcome.update(interest="Unknown", commitment=None, timeline=None, objections=[], meeting=False,
                        follow_up=False, next_action="Consent withdrawn and participant content discarded")
-        if outreach.OPT_OUT_REQUEST.search(text):
+        if opt_out:
             outreach.set_block(db, "", "opted_out", user, "Participant requested opt-out during browser practice", session["org_id"])
         return persist(db, session, user, "cancelled", response="I’ve ended the practice session and discarded your responses.")
-    outreach.require_unblocked(db, action)
-    if outreach.OPT_OUT_REQUEST.search(text):
+    if opt_out:
         outcome.update(interest="Do Not Contact", next_action="Suppress future practice outreach")
         outreach.set_block(db, "", "opted_out", user, "Participant requested opt-out during browser practice", session["org_id"])
         return persist(db, session, user, "opted_out", "Opt-out requested" if session["consent"] else None,
                        "Understood. I’ve recorded your opt-out and will end the practice session.")
+    outreach.require_unblocked(db, action)
     if session["status"] == "awaiting_consent":
         if NO.search(text) or END.search(text):
             outcome["next_action"] = "Close without continuing"
             return persist(db, session, user, "declined", response="Understood. I’ll end the practice session now.")
-        if YES.search(text):
+        if YES.fullmatch(text):
             session["consent"] = 1
             outcome["cursor"] = 1
             return persist(db, session, user, "conversation", "Consent to practice and text transcript granted",
