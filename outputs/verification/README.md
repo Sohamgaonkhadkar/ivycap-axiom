@@ -1,6 +1,6 @@
 # Verification artifacts
 
-These artifacts were collected on 9 December 2026 from the revised public-evidence screener and isolated test workspaces. The employer and fund facts are fictional. Organisation names and citations are from public sources. The tracker and dialogue contain simulated activity.
+These artifacts were collected on 9 December 2026 from the revised public-evidence screener and isolated test workspaces. The fund and its manager are fictional. Organisation names and citations are from public sources. Personal details in cited excerpts were redacted for publication. The tracker and dialogue contain simulated activity.
 
 | Artifact | Contents |
 | --- | --- |
