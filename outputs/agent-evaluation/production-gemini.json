@@ -1091,6 +1091,447 @@
           "commitment_capacity": "Unknown"
         }
       ]
+    },
+    {
+      "revision": "7b292dd8506a86f8230b3671de2510d1f8bf3fbd",
+      "measured_at_utc": "2026-12-09T21:57:50.223665+00:00",
+      "provenance": "Production technical smoke test in a dedicated fictional QA fund",
+      "health": {
+        "status": "ok",
+        "revision": "7b292dd8506a86f8230b3671de2510d1f8bf3fbd"
+      },
+      "interpretation": {
+        "interpretation_mode": "Live model · gemini-3.5-flash-lite",
+        "scope": "Both",
+        "categories": [
+          "Bank",
+          "Insurer",
+          "Private credit manager",
+          "Development finance",
+          "Fund of funds",
+          "NBFC",
+          "Family office",
+          "Pension investor",
+          "Wealth channel"
+        ],
+        "minimum_crore": 25.0
+      },
+      "run_id": "1a9336b37b0528ccea",
+      "run_status": "partial",
+      "counts": {
+        "candidates": 87,
+        "verified": 64,
+        "ranked": 3,
+        "claims": 270,
+        "sources": 82,
+        "rejected": 22,
+        "duplicates": 2,
+        "possible_duplicates": 0,
+        "blocked": 1,
+        "source_failures": {
+          "BlackSoil": "unavailable",
+          "Edelweiss Alternatives": "unavailable",
+          "Kotak Alternate Asset Managers": "unavailable",
+          "InCred Alternative Investments": "unavailable",
+          "Neo Asset Management": "unavailable",
+          "Northern Arc Capital": "unavailable",
+          "ASK Private Wealth": "unavailable",
+          "Nuvama Wealth": "unavailable",
+          "Stride Ventures": "unavailable",
+          "British International Investment": "unavailable",
+          "NABARD": "unavailable",
+          "Blackstone": "unavailable",
+          "Asian Development Bank": "unavailable",
+          "Ares Management": "unavailable",
+          "DEG": "unavailable",
+          "Proparco": "unavailable",
+          "Carlyle": "unavailable",
+          "StepStone Group": "unavailable",
+          "Ninety One": "unavailable",
+          "CPP Investments": "unavailable",
+          "Housing Development Finance Corporation": "unavailable",
+          "Exim Bank of India": "identity not supported",
+          "Website for Acko General Insurance Limited": "identity not supported",
+          "Website for Axis Pension Fund Management Limited": "identity not supported",
+          "Website for ( ) Bajaj General Insurance Limited (formerly knowns as Bajaj Allianz General Insurance Company Limited)": "identity not supported",
+          "Website for Cholamandalam MS General Insurance Company Limited": "unavailable",
+          "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+          "Website for Generali Central Insurance Company Limited": "unavailable",
+          "Website for Go Digit General Insurance Limited": "unavailable",
+          "Website for HDFC ERGO General Insurance Company Limited": "unavailable"
+        },
+        "planner_queries": [
+          "Indian private credit fund investors",
+          "Development finance institutions India",
+          "Indian pension funds and retirement schemes"
+        ],
+        "model_requests": 3,
+        "model_tokens": 2000,
+        "model": "gemini-3.5-flash-lite",
+        "recovered_search_plans": 1,
+        "execution_mode": "LLM search planning",
+        "search_requests": 6,
+        "search_successes": 6,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 5,
+        "search_leads": [
+          {
+            "name": "BlackRock",
+            "category": "Private credit manager",
+            "scope": "Both",
+            "url": "https://www.blackrock.com",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "D. E. Shaw & Co.",
+            "category": "Private credit manager",
+            "scope": "Both",
+            "url": "https://www.deshaw.com",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "SBI Mutual Fund",
+            "category": "Private credit manager",
+            "scope": "Both",
+            "url": "https://www.sbimf.com",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "Housing Development Finance Corporation",
+            "category": "Development finance",
+            "scope": "Both",
+            "url": "https://www.hdfc.com",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "Exim Bank of India",
+            "category": "Development finance",
+            "scope": "Both",
+            "url": "https://www.eximbankindia.in/",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "401(k)",
+            "category": "Pension investor",
+            "scope": "Both",
+            "url": "https://www.irs.gov/retirement-plans/401k-plans",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "National Pension System",
+            "category": "Pension investor",
+            "scope": "Both",
+            "url": "https://npstrust.org.in/",
+            "aliases": [],
+            "evidence_urls": []
+          }
+        ],
+        "dynamic_registry_checks": 10,
+        "gap_search_done": true,
+        "ambiguous_shared_domains": 0,
+        "semantic_review_records": 9,
+        "verification_model_requests": 9,
+        "verification_model_tokens": 7345,
+        "semantic_review_failures": 0,
+        "semantic_review_candidates": 32,
+        "draft_model_requests": 7,
+        "draft_model_tokens": 5413,
+        "reviewed_draft_pairs": 3,
+        "draft_failures": {},
+        "diligence_ranks_by_role": {
+          "Potential competing manager": 3
+        },
+        "qualification_gaps": {
+          "Evidence for the requested geographic and investment mandate": 61,
+          "Operating-status evidence": 6,
+          "Published investment experience": 52,
+          "Investor category and scope": 14
+        },
+        "confirmed_eligible": 0,
+        "qualified_direct_public_fit": 0,
+        "operating_evidence": 58,
+        "elapsed_seconds": 107.4
+      },
+      "reviewed_pair_visible_to_manager": true,
+      "draft_ui_visible": true,
+      "sandbox": {
+        "organisation": "Alteria Capital",
+        "pending_pair": true,
+        "unapproved_blocked": true,
+        "manager_approval": true,
+        "destination": "reviewer@axiom.test",
+        "inbox_verified": true,
+        "source": {
+          "type": "Experience",
+          "value": "Venture debt",
+          "url": "https://alteriacapital.com",
+          "title": "Alteria Capital – India's Leading Venture Debt Fund – Home",
+          "document_sha256": "b4783e519bee79b981c1bea226a2934e52ba7be8110c3f11220ebef99cc48495",
+          "excerpt": "Alteria Capital is India’s leading venture debt fund focused on innovative startups backed by strong VC sponsors. Venture debt enables founders to reduce dilution and improve their ownership.",
+          "published_at": null,
+          "status": "supported",
+          "confidence": "Medium",
+          "reliability": "Official organisation"
+        }
+      },
+      "reviewed_email_pair": {
+        "follow_up": {
+          "subject": "Following up on allocation mandate inquiry",
+          "body": "Dear investment team, I am following up on my previous note. We would be happy to share a brief overview document if that is helpful for your review.",
+          "version": 1
+        },
+        "initial": {
+          "subject": "Inquiry regarding Arcadia Venture Debt Fund I (Release QA) and allocation mandates",
+          "body": "Dear investment team, We are reviewing Alteria Capital as described in public materials where Alteria Capital is India’s leading venture debt fund focused on innovative startups backed by strong VC sponsors. We are exploring this within our fictional fund Arcadia Venture Debt Fund I (Release QA). As a potential competing manager, we would like to know whether a separate third-party fund allocation mandate exists and how conflicts are managed.",
+          "version": 1
+        }
+      },
+      "voice": {
+        "provider_disclosed": "Gemini",
+        "mode": "Model-assisted · gemini-3.5-flash-lite",
+        "consent_recorded": true,
+        "approval_required": true,
+        "transcript_downloaded": true,
+        "captured_commitment": "40 crore",
+        "captured_timeline": "after a month of review",
+        "answer": "The minimum commitment in the fictional case brief is INR 25 crore. Where would venture debt fit within your investment mandate?"
+      },
+      "assistant": {
+        "mode": "Cited synthesis · gemini-3.5-flash-lite",
+        "answers": [
+          {
+            "claim_id": 1293,
+            "answer": "Anicut's Private Credit Fund focuses on backing strong founders, category leaders, and businesses exhibiting sustained growth and steady cash flows.",
+            "quote": "Anicut’s Private Credit Fund is driven by an investment philosophy centered on supporting strong founders, category leaders, and businesses with sustained growth and consistent cash flows.",
+            "url": "https://www.anicutcapital.com/private-credit/",
+            "organisation": "Anicut Capital"
+          }
+        ],
+        "citations_match_saved_claims": 1
+      },
+      "qa_fund_archived": true,
+      "events": [
+        {
+          "stage": "Understand brief",
+          "detail": "Both scope. INR 25 crore target commitment.",
+          "created_at": "2026-12-09T21:58:04+00:00"
+        },
+        {
+          "stage": "Search provider",
+          "detail": "Adaptive public discovery using Wikimedia.",
+          "created_at": "2026-12-09T21:58:05+00:00"
+        },
+        {
+          "stage": "Search public sources",
+          "detail": "Indian private credit fund investors · Evidence sought: Evidence of past commitments to Indian venture debt or private credit funds",
+          "created_at": "2026-12-09T21:58:05+00:00"
+        },
+        {
+          "stage": "Review discovery",
+          "detail": "4 result domains; 4 candidate leads across searches.",
+          "created_at": "2026-12-09T21:58:07+00:00"
+        },
+        {
+          "stage": "Recover search plan",
+          "detail": "The model query was unsuitable. Trying a bounded category search.",
+          "created_at": "2026-12-09T21:58:08+00:00"
+        },
+        {
+          "stage": "Search public sources",
+          "detail": "Development finance institutions India · Evidence sought: Official institution, allocation or investment mandate",
+          "created_at": "2026-12-09T21:58:08+00:00"
+        },
+        {
+          "stage": "Review discovery",
+          "detail": "5 result domains; 9 candidate leads across searches.",
+          "created_at": "2026-12-09T21:58:11+00:00"
+        },
+        {
+          "stage": "Discovery graph",
+          "detail": "Search budget or coverage target reached. Model gemini-3.5-flash-lite, 2 requests, 1116 reported tokens.",
+          "created_at": "2026-12-09T21:58:12+00:00"
+        },
+        {
+          "stage": "Discover organisations",
+          "detail": "Checking regulator directories and official source leads.",
+          "created_at": "2026-12-09T21:58:12+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Checking 55 organisation entry points and 3 regulator directories.",
+          "created_at": "2026-12-09T21:58:12+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 7/58 source entry points. 4 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:15+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 14/58 source entry points. 8 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:18+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 21/58 source entry points. 13 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:20+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 28/58 source entry points. 16 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:21+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 35/58 source entry points. 18 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:22+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 42/58 source entry points. 23 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:23+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 49/58 source entry points. 28 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:24+00:00"
+        },
+        {
+          "stage": "Retrieve and verify sources",
+          "detail": "Processed 56/58 source entry points. 61 supported records before deduplication.",
+          "created_at": "2026-12-09T21:58:26+00:00"
+        },
+        {
+          "stage": "Investigate evidence gaps",
+          "detail": "Targeted search after 65 retrieved records. Missing criteria: {'Evidence for the requested geographic and investment mandate': 61, 'Published investment experience': 52, 'Investor category and scope': 14, 'Operating-status evidence': 6}.",
+          "created_at": "2026-12-09T21:58:47+00:00"
+        },
+        {
+          "stage": "Search public sources",
+          "detail": "Indian pension funds and retirement schemes · Evidence sought: Evidence of participation in alternative investment funds or venture debt",
+          "created_at": "2026-12-09T21:58:55+00:00"
+        },
+        {
+          "stage": "Review discovery",
+          "detail": "2 result domains; 2 candidate leads across searches.",
+          "created_at": "2026-12-09T21:58:55+00:00"
+        },
+        {
+          "stage": "Discovery graph",
+          "detail": "Search budget or coverage target reached. Model gemini-3.5-flash-lite, 1 requests, 884 reported tokens.",
+          "created_at": "2026-12-09T21:58:56+00:00"
+        },
+        {
+          "stage": "Verify claims",
+          "detail": "Reviewed public passages for 9 of 32 candidate records.",
+          "created_at": "2026-12-09T21:59:15+00:00"
+        },
+        {
+          "stage": "Deduplicate and rank",
+          "detail": "65 supported records ready for relevance and eligibility review.",
+          "created_at": "2026-12-09T21:59:15+00:00"
+        },
+        {
+          "stage": "Generate outreach",
+          "detail": "Writing a first email and follow-up for each ranked prospect.",
+          "created_at": "2026-12-09T21:59:16+00:00"
+        },
+        {
+          "stage": "Complete · partial result",
+          "detail": "Verified 64 organisations against a target of 30; ranked 3.",
+          "created_at": "2026-12-09T21:59:52+00:00"
+        }
+      ],
+      "ranked_diligence": [
+        {
+          "name": "Alteria Capital",
+          "position": 1,
+          "score": 67,
+          "eligibility": "Potential competing manager · conflict review",
+          "missing": [
+            "Evidence of capacity for INR 25 crore",
+            "Legal eligibility and investment intent"
+          ],
+          "prospect_type": "Potential competing manager",
+          "channel": "Email-first",
+          "role": "Private credit investment team",
+          "personalisation_source": {
+            "type": "Experience",
+            "value": "Venture debt",
+            "url": "https://alteriacapital.com",
+            "title": "Alteria Capital – India's Leading Venture Debt Fund – Home",
+            "document_sha256": "b4783e519bee79b981c1bea226a2934e52ba7be8110c3f11220ebef99cc48495",
+            "excerpt": "Alteria Capital is India’s leading venture debt fund focused on innovative startups backed by strong VC sponsors. Venture debt enables founders to reduce dilution and improve their ownership.",
+            "published_at": null,
+            "status": "supported",
+            "confidence": "Medium",
+            "reliability": "Official organisation"
+          },
+          "drafting_mode": "Model reviewed",
+          "commitment_capacity": "Unknown"
+        },
+        {
+          "name": "Anicut Capital",
+          "position": 2,
+          "score": 67,
+          "eligibility": "Potential competing manager · conflict review",
+          "missing": [
+            "Evidence of capacity for INR 25 crore",
+            "Legal eligibility and investment intent"
+          ],
+          "prospect_type": "Potential competing manager",
+          "channel": "Email-first",
+          "role": "Private credit investment team",
+          "personalisation_source": {
+            "type": "Experience",
+            "value": "Private credit",
+            "url": "https://www.anicutcapital.com/about-us/",
+            "title": "About Us | Disciplined Capital & Investment Experts",
+            "document_sha256": "42f871b03b3a5addbe19d5b4199e6d68b9b85976a53c47414645a05d9ead8b0b",
+            "excerpt": "d fuel economic growth.Since then, we have consistently expanded our investment horizons. From launching our first Private Credit Fund in 2016, we have come a long way, subsequently entering the seed investing business in 2020 to launching our Growth Fund in 2022. Today, we manage over 3500 crores in Assets Under",
+            "published_at": null,
+            "status": "supported",
+            "confidence": "Medium",
+            "reliability": "Official organisation"
+          },
+          "drafting_mode": "Model reviewed",
+          "commitment_capacity": "Unknown"
+        },
+        {
+          "name": "InnoVen Capital",
+          "position": 3,
+          "score": 67,
+          "eligibility": "Potential competing manager · conflict review",
+          "missing": [
+            "Evidence of capacity for INR 25 crore",
+            "Legal eligibility and investment intent"
+          ],
+          "prospect_type": "Potential competing manager",
+          "channel": "Email-first",
+          "role": "Private credit investment team",
+          "personalisation_source": {
+            "type": "Experience",
+            "value": "Venture debt",
+            "url": "https://www.innovencapital.com",
+            "title": "InnoVen Capital",
+            "document_sha256": "dc8e6a1fa0c8fb324a5026f3a8847a68b0d0cdf60a2d3f76289122de1a38c055",
+            "excerpt": "India India In India, with its offices in Mumbai and Delhi NC, InnoVen Capital is positioned as the first and one of the largest venture debt provider to venture capital backed start-ups in India across stages of growth and sectors.",
+            "published_at": null,
+            "status": "supported",
+            "confidence": "Medium",
+            "reliability": "Official organisation"
+          },
+          "drafting_mode": "Model reviewed",
+          "commitment_capacity": "Unknown"
+        }
+      ]
     }
   ]
 }

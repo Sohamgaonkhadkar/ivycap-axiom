@@ -22,6 +22,8 @@ Chromium read the pending InnoVen initial email in Outreach Studio and Approval 
 
 Review of the sample found that the model could describe the fictional fund as operating or use a generic angle. The follow-up validation requires the message to contain a detail from the cited public passage and to identify the fund as fictional. The critic checks for unsupported descriptions of the fund's activity.
 
+The follow-up production run at `7b292dd8506a86f8230b3671de2510d1f8bf3fbd` assessed 87 candidates in 107.4 seconds. It verified 64 with 270 claims from 82 URLs. It found the same three competing-manager diligence prospects and zero confirmed eligible investors. Gemini accepted all three pairs in seven drafting calls. All three initial messages identified the fund as fictional. Chromium verified the pending Alteria draft in both outreach views, and approval preceded sandbox delivery. [Recorded production results](outputs/agent-evaluation/production-gemini.json)
+
 ## Retest on 10 December 2026 IST
 
 Implementation `8fb0cf32fc2bf04c86ba31f5fd7d0314fb85a767` was reproduced from branch checkpoint `f97364a55e0e56f2cc09d589f8bd65063b915cd1`. Three public-HTTP briefs ran through the authenticated launch route using fresh SQLite. Arcadia assessed 70 candidates, verified 55 identities and retained 245 claims. Fifty identities had a regulator listing or operating evidence. Five qualified for further diligence, including one direct prospect, three potential competing managers and one distribution channel. Across the three runs, 80 of 85 distinct cited URLs responded with HTTP success. [Run metrics](outputs/agent-evaluation/public-http-retest-metrics.json) · [Arcadia export](outputs/agent-evaluation/arcadia-http-retest.json)

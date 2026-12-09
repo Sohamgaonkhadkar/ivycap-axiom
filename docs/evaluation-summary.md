@@ -4,13 +4,13 @@ Arcadia Venture Debt Fund I is fictional. The original INR 25 crore brief ran ag
 
 | Arcadia run | Assessed | Verified | Public claims | Diligence ranks | Model pairs |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Production Gemini | 86 | 63 | 260 | 3 | 2 |
+| Production Gemini | 87 | 64 | 270 | 3 | 3 |
 | Earlier local Qwen | 81 | 69 | 296 | 0 | 0 |
 | Earlier public HTTP | 70 | 55 | 245 | 5 | 0 |
 
-**Qualification.** Gemini ran both India and global investor scope. Six public search requests succeeded. The run took 100 seconds and ranked Alteria, Anicut and InnoVen for competing-manager diligence. It confirmed zero eligible investors. Sixty verified organisations lacked qualifying mandate evidence. The independently sourced 15-prospect list remains a separate diligence resource.
+**Qualification.** Gemini ran both India and global investor scope. Six public search requests succeeded. The final run took 107.4 seconds and ranked Alteria, Anicut and InnoVen for competing-manager diligence. It confirmed zero eligible investors. Sixty-one verified organisations lacked qualifying mandate evidence. The independently sourced 15-prospect list remains a separate diligence resource.
 
-**Dynamic outreach.** Gemini accepted two initial and follow-up pairs linked to official evidence. Chromium verified InnoVen's pending draft in Outreach Studio and Approval Centre. Anicut's initial email required manager approval before Investor Relations delivered it to the internal inbox. The review withheld Alteria's pair. A production Research Assistant answer cited the exact wording on Anicut's private credit strategy page.
+**Dynamic outreach.** Gemini accepted three initial and follow-up pairs linked to official evidence. The initial drafts use a specific source detail and identify the fund as fictional. Chromium verified the pending draft in Outreach Studio and Approval Centre. The test verified manager approval before Investor Relations delivered to the internal inbox. Research Assistant cited the exact wording on Anicut's private credit page.
 
 **Voice and regression.** Production Gemini answered a synthetic typed practice turn after approval and consent. It captured a proposed 40 crore commitment and review timeline and returned the published case minimum. Transcript export passed. The separate local Chromium check exercised offline microphone transcription. All 80 backend tests passed, along with frontend lint and build.
 
