@@ -56,6 +56,32 @@ def test_invalid_provider_json_retries_once_with_fallback(monkeypatch):
     assert model.calls == 2 and model.tokens == 22
 
 
+def test_gemini_requests_nested_draft_schema(monkeypatch):
+    import httpx
+
+    from backend.axiom.draft_agent import Pair
+    from backend.axiom import model as model_module
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("AXIOM_LOCAL_MODEL_URL", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "fixture")
+    message = {"subject": "Venture debt priorities", "body": "Could your team share its investment criteria?"}
+    expected = Pair(initial=message, follow_up=message, source=0, channel="Email-first",
+                    role="Investment team", rationale="Public organisational route")
+
+    def post(url, *, headers, timeout, json):
+        assert headers["x-goog-api-key"] == "fixture"
+        schema = json["generationConfig"]["responseJsonSchema"]
+        assert schema["properties"]["initial"]["required"] == ["subject", "body"]
+        assert schema["properties"]["channel"]["enum"] == ["Email-first", "Voice-first", "Research contact route"]
+        return httpx.Response(200, request=httpx.Request("POST", url), json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": expected.model_dump_json()}]},
+        }]})
+
+    monkeypatch.setattr(model_module.httpx, "post", post)
+    assert Model().generate("Write the email pair", {}, Pair) == expected
+
+
 def test_local_model_has_a_longer_bounded_timeout_and_sends_no_credential(monkeypatch):
     import httpx
 
