@@ -151,6 +151,7 @@ export function Voice(props: AppProps) {
   const canWrite = can(actor, 'voice.execute')
   const [orgId, setOrgId] = useState('')
   const [active, setActive] = useState<Session>()
+  const [rehearsalEngine, setRehearsalEngine] = useState<'gemini' | 'local'>()
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState('')
   const [recording, setRecording] = useState(false)
@@ -166,8 +167,11 @@ export function Voice(props: AppProps) {
   const investors = useData<{ items: Investor[] }>('/investors?' + query({ fund_id: fundId }))
   const actions = useData<Action[]>('/outreach/actions?' + query({ fund_id: fundId }), 6500)
   const sessions = useData<Session[]>('/voice/sessions?' + query({ fund_id: fundId }))
-  const capabilities = useData<{ local_transcription: boolean }>('/voice/capabilities')
+  const capabilities = useData<{ local_transcription: boolean; rehearsal?: {
+    organisation_id: string; examples: { id: string; label: string; text: string }[]
+  } }>('/voice/capabilities')
   const audioSupported = capabilities.data?.local_transcription
+  const rehearsal = capabilities.data?.rehearsal
   const voiceActions = actions.data?.filter(action => action.channel === 'voice') ?? []
   const organisation = investors.data?.items.find(item => item.id === orgId)
   const lines = active?.transcript ?? []
@@ -216,8 +220,9 @@ export function Voice(props: AppProps) {
       } else notify('Local audio playback is unavailable. Read the assistant’s response in the transcript.', true)
     }
   }
-  function display(session: Session, say: boolean) {
+  function display(session: Session, say: boolean, engine?: 'gemini' | 'local') {
     setActive(session); setInput(''); sessions.reload(); actions.reload()
+    setRehearsalEngine(engine)
     if (audioOn && say && session.transcript?.length) void play(session, session.transcript.length - 1)
   }
   async function request() {
@@ -243,6 +248,15 @@ export function Voice(props: AppProps) {
     interrupt(); setBusy('turn')
     try { display(await api<Session>(`/voice/sessions/${active.id}/turn`,'POST',{ text, expected_entries: lines.length }), true) }
     catch (error) { notify(messageOf(error),true) } finally { setBusy('') }
+  }
+  async function rehearse(example: string) {
+    if (!active) return
+    interrupt(); setBusy('rehearsal')
+    try {
+      const result = await api<{ session: Session; engine: 'gemini' | 'local' }>(
+        `/voice/sessions/${active.id}/rehearsal`, 'POST', { example, expected_entries: lines.length })
+      display(result.session, true, result.engine)
+    } catch (error) { notify(messageOf(error),true) } finally { setBusy('') }
   }
   async function end() {
     if (!active) return
@@ -364,6 +378,15 @@ export function Voice(props: AppProps) {
             <p>The participant decides whether to continue and save a text transcript. You can type replies or use offline microphone transcription where available.</p>
             <div className="action-row"><button disabled={!!busy} className="button primary" onClick={() => void send('Yes, I consent')}>Consent and continue</button>
               <button disabled={!!busy} className="button secondary" onClick={() => void send('No')}>Decline</button></div></div></div>}
+          {active.status === 'conversation' && canWrite && rehearsal && rehearsal.organisation_id === active.org_id &&
+            <div className="notice neutral"><div><strong>Gemini rehearsal</strong>
+              <p>Send a fictional example to Gemini. Your typed replies and microphone input stay in Axiom.</p>
+              <div className="action-row">{rehearsal.examples.map(example => <button key={example.id}
+                className="button secondary" title={example.text} disabled={!!busy || recording}
+                onClick={() => void rehearse(example.id)}>{example.label}</button>)}</div>
+              <p role="status">{busy === 'rehearsal' ? 'Running the example…' : rehearsalEngine === 'gemini' ?
+                'Gemini recognised the topic.' : rehearsalEngine === 'local' ? 'Used the local fallback.' : ''}</p>
+            </div></div>}
           {active.status === 'conversation' && canWrite && <form className="voice-compose" onSubmit={e => {e.preventDefault(); void send(input)}}>
             <button type="button" className={`button secondary ${recording ? 'recording' : ''}`} onClick={() => void capture()} disabled={!!busy}
               aria-label={recording ? 'Stop microphone' : 'Start microphone'}>{recording ? <MicOff size={17} /> : <Mic size={17} />}</button>

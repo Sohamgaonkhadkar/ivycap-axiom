@@ -3,6 +3,11 @@ import os
 import re
 from urllib.parse import parse_qsl, urlencode
 
+from backend.axiom import preview
+
+if preview.enabled():
+    os.environ.setdefault("AXIOM_STORAGE", "sqlite")
+    os.environ.setdefault("AXIOM_DATABASE", "/tmp/axiom-gemini-rehearsal.sqlite")
 os.environ.setdefault("AXIOM_STORAGE", "vercel")
 os.environ.setdefault("AXIOM_COOKIE_SECURE", "true")
 

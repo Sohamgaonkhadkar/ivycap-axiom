@@ -212,6 +212,7 @@ The first start creates the fictional fund and team. Run a new brief to collect 
 | `BLOB_READ_WRITE_TOKEN` · `AXIOM_BLOB_PATH` · `CRON_SECRET` | Configure private hosted storage and authenticate the Vercel maintenance request. A separate Blob path isolates a hosted test workspace. |
 | `TAVILY_API_KEY` | Optional bonus discovery channel. The evaluator used public HTTP and did not configure the paid provider. |
 | `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
+| `GEMINI_API_KEY` | Optional Sensitive Vercel Preview setting for the fictional Gemini rehearsal. The rehearsal uses a disposable SQLite Preview when the deployment has no Blob token. |
 
 [Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
 

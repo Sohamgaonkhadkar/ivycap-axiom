@@ -47,3 +47,7 @@ Chromium passed all 80 role and route combinations on that public release, inclu
 ## Supplemental shortlist
 
 The [public-evidence shortlist](outputs/arcadia-top-15-diligence.md) and [CSV](outputs/arcadia-top-15-diligence.csv) cover 13 institutional prospects and two distribution channels. They distinguish actual investments, sanctions, disclosed limits, and fund financing. All 25 evidence links and 13 organisational routes were reachable on recheck. The Calvert Impact Capital and DEG routes require another check. The 30 practice drafts passed the application’s message guard and 53 backend tests passed. The shortlist was researched separately from the automated benchmark. Use the published next diligence steps to verify legal eligibility and current allocation mandates. The two genuine practice calls remain pending.
+
+## Gemini rehearsal on Preview
+
+In a protected Preview configured with the Sensitive `GEMINI_API_KEY` and no Blob token, choose **Fictional Rehearsal Investor** on the Voice page. Request approval, approve the action in the Approval Centre, start the session and confirm consent. The **Gemini rehearsal** controls send one fixed example to the provider. The server validates the returned topic and answers from the approved fund snapshot. If Gemini fails, the example uses a known local answer. Ordinary typed replies, microphone audio and recorded transcripts follow the local workflow. Preview records use disposable SQLite storage and can reset on a cold start. Use the established local workflow for the two participant calls.

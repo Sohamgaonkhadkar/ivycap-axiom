@@ -2,7 +2,7 @@
 from datetime import datetime
 import re
 
-from . import evidence, outreach, research, store
+from . import evidence, gemini, outreach, preview, research, store
 
 END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversation)|goodbye)\b", re.I)
 YES = re.compile(r"(?:yes|yeah|yep|sure|okay|ok|absolutely|go ahead|you may continue|"
@@ -208,12 +208,35 @@ def persist(db, session, user, status, text=None, response=None):
     return retrieve(db, session["id"])
 
 
-def turn(db, session_id, user, text, expected_entries):
+def active_session(db, session_id, expected_entries):
     session = retrieve(db, session_id)
     if session["status"] in TERMINAL:
         outreach.reject(409, "The practice session is already closed")
     if expected_entries is not None and expected_entries != len(session["transcript"]):
         outreach.reject(409, "The transcript changed. Refresh before continuing.")
+    return session
+
+
+def rehearsal_context(db, session_id, expected_entries):
+    session = active_session(db, session_id, expected_entries)
+    if session["org_id"] != preview.ORGANISATION or session["status"] != "conversation" or not session["consent"]:
+        outreach.reject(409, "Start an approved fictional rehearsal and confirm consent first")
+    if len(session["transcript"]) >= 42:
+        outreach.reject(409, "This rehearsal has reached its turn limit")
+    action = outreach.action_context(db, session["action_id"])
+    outreach.require_unblocked(db, action)
+    return session, store.decode(action["fund_snapshot"])
+
+
+def rehearse(db, session_id, user, example, topic, expected_entries):
+    session, facts = rehearsal_context(db, session_id, expected_entries)
+    answer = fund_answer(gemini.QUESTIONS[topic or example], facts)
+    prompt = gemini.REHEARSALS[example][1]
+    return persist(db, session, user, "conversation", prompt, answer)
+
+
+def turn(db, session_id, user, text, expected_entries):
+    session = active_session(db, session_id, expected_entries)
     action = outreach.action_context(db, session["action_id"])
     facts = store.decode(action["fund_snapshot"])
     outcome = session["outcome"]

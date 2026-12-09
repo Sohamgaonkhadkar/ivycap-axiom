@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import api, outreach, store
+from . import api, outreach, preview, store
 from .blob_storage import StorageUnavailable, WriteConflict
 
 log = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ async def scheduler():
 
 @asynccontextmanager
 async def lifespan(application):
-    if store.uses_blob():
+    if store.uses_blob() or preview.enabled():
         yield
         return
     store.initialise()
@@ -51,6 +51,8 @@ async def apply_headers(request: Request, call_next):
             await run_in_threadpool(store.ensure_blob_ready)
         except (StorageUnavailable, WriteConflict):
             return JSONResponse({"detail": "The application database is temporarily unavailable"}, status_code=503)
+    elif needs_database and preview.enabled():
+        await run_in_threadpool(preview.ensure_ready)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"

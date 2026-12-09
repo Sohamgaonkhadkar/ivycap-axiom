@@ -92,6 +92,11 @@ class VoiceTurn(Input):
     expected_entries: int | None = Field(default=None, ge=1, le=80)
 
 
+class VoiceRehearsal(Input):
+    example: Literal["strategy", "duration", "sectors", "minimum"]
+    expected_entries: int = Field(ge=1, le=80)
+
+
 class Relationship(Input):
     stage: str | None = Field(default=None, max_length=50)
     interest: Literal["Unknown", "Hot", "Warm", "Cold"] | None = None

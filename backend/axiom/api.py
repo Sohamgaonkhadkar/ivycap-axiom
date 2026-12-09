@@ -17,7 +17,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import access, evidence, outreach, research, schemas as s, speech, store, voice
+from . import access, evidence, gemini, outreach, preview, research, schemas as s, speech, store, voice
 
 router = APIRouter(prefix="/api")
 SESSION = "axiom_session"
@@ -425,6 +425,20 @@ def voice_turn(session_id: str, body: s.VoiceTurn, user=Depends(permit("voice.ex
         return voice.turn(db, session_id, user["id"], body.text, body.expected_entries)
 
 
+@router.post("/voice/sessions/{session_id}/rehearsal")
+def voice_rehearsal(session_id: str, body: s.VoiceRehearsal, user=Depends(permit("voice.execute"))):
+    if not preview.enabled():
+        error(404, "Gemini rehearsal is unavailable in this deployment")
+    with store.connect() as db:
+        voice.rehearsal_context(db, session_id, body.expected_entries)
+    topic = gemini.classify(body.example)
+    with store.connect(write=True) as db:
+        return {
+            "session": voice.rehearse(db, session_id, user["id"], body.example, topic, body.expected_entries),
+            "engine": "gemini" if topic else "local",
+        }
+
+
 @router.post("/voice/sessions/{session_id}/end")
 def end_voice(session_id: str, user=Depends(permit("voice.execute"))):
     with store.connect(write=True) as db:
@@ -441,7 +455,13 @@ def download_voice(session_id: str, user=Depends(permit("voice.read"))):
 
 @router.get("/voice/capabilities")
 def speech_config(user=Depends(permit("voice.read"))):
-    return {"local_transcription": speech.available()}
+    config = {"local_transcription": speech.available()}
+    if preview.enabled() and access.allows(user, "voice.execute"):
+        config["rehearsal"] = {"organisation_id": preview.ORGANISATION, "examples": [
+            {"id": key, "label": label, "text": prompt}
+            for key, (label, prompt) in gemini.REHEARSALS.items()
+        ]}
+    return config
 
 
 @router.get("/voice/sessions/{session_id}/speech/{entry_index}")

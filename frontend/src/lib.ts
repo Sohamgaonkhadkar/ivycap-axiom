@@ -90,7 +90,7 @@ export type Claim = { id: number; type: string; value: string; url: string; titl
 export type Action = { id: string; org_id: string; run_id: string; action: string; channel: string; subject: string; body: string;
   status: string; name: string; created_at: string; position: number | null; strategy: Strategy | null; approved_by?: string; approved_at?: string;
   approved_destination?: string; due_at?: string; decision_note?: string; version: number; block: string | null }
-export type Session = { id: string; organisation: string; action_id: string; status: string; consent: number; created_at: string; ended_at?: string;
+export type Session = { id: string; organisation: string; org_id?: string; action_id: string; status: string; consent: number; created_at: string; ended_at?: string;
   transcript?: {speaker: string; text: string; at: string}[];
   outcome: { interest: string; summary?: string; commitment?: string; timeline?: string; objections: string[]; next_action?: string; meeting: boolean; follow_up: boolean }
 }
