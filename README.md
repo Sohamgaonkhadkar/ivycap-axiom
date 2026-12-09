@@ -1,66 +1,167 @@
 # IvyCap Axiom
 
-IvyCap Axiom helps a fund team find potential investors, check the evidence behind each lead, and practise the next conversation. It gives analysts a research workspace, fund managers an approval queue, Investor Relations a practice outreach workspace, and HR a view of fictional team operations.
+An investor research and practice outreach workspace built for the IvyCap Ventures assignment. Axiom turns a sourcing brief into a shortlist with public citations, routes versioned drafts through human approval, and records the next step after sandbox email or a consented browser conversation.
 
-[Open the live demo](https://ivycap-axiom.vercel.app) · [Read the architecture](ARCHITECTURE.md) · [Review the test results](TEST_REPORT.md)
+[Live demo](https://ivycap-axiom.vercel.app) · [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [Technology stack](#technology-stack) · [Run locally](#getting-started)
 
-## The business problem
-
-Investor research often starts across regulator websites, press pages, spreadsheets and personal notes. A name can move from a longlist to an outreach queue while its source, fit rationale or latest contact status is still unclear. Reviewers then spend time reconstructing how a decision was made. The handoff matters most when a draft changes, a prospect replies, or someone asks the team to stop contacting them.
-
-Axiom keeps the sourcing brief, evidence, shortlist, approvals and subsequent practice activity in one workspace. A reviewer can open the original source, see which questions still need diligence, and approve a specific action. The relationship tracker gives the next person enough context to pick up the work.
+![Executive overview showing the Arcadia research funnel, approval queue and workload](docs/screenshots/executive-overview.png)
 
 ## The assignment case
 
-The assessment uses **Arcadia Credit Partners** and **Arcadia Venture Debt Fund I** as fictional examples. Arcadia is the fund seeking investors. IvyCap Ventures is the organisation evaluating the assignment. The example fund has a ₹2,000 crore target, a ₹25 crore minimum commitment, and a mandate to lend to Series A–C VC-backed Indian startups. These facts give the sourcing and qualification workflows a common brief.
+**Arcadia Credit Partners** and **Arcadia Venture Debt Fund I** are fictional. The assignment supplies a ₹2,000 crore fund target, a ₹25 crore minimum commitment, and a mandate to lend to Series A–C VC-backed Indian startups. Those terms provide a shared brief for research, scoring, drafts and voice practice.
 
-The demo distinguishes four kinds of information.
-
-| Information | What it means |
-| --- | --- |
-| Arcadia fund terms | Fictional facts supplied in the assignment brief |
-| Investor evidence | Public organisation records and first-party sources with stored citations |
-| Team and historical operations | Synthetic staff, tasks and activity used to demonstrate planning and reporting |
-| Outreach and voice outcomes | Practice email, simulated replies and consented browser sessions |
-
-## What teams can do
-
-| Capability | Practical value |
-| --- | --- |
-| **AI Discovery** interprets a brief, applies exclusions and collects public sources | Researchers can review scope before running a job and see what the source checks found or missed |
-| **Investor Directory and Ranking** show evidence, score components and open questions | Reviewers can explain why a lead appears and what still requires diligence |
-| **Research Assistant** searches saved evidence by organisation or topic | Teams can retrieve a citation without starting another sourcing job |
-| **Outreach Studio and Approval Centre** keep drafts, decisions and delivery together | Reviewers approve a specific version, and Investor Relations can practise the handoff in the sandbox |
-| **AI Voice Practice** asks for consent and records qualifying information or a next step | Teams can rehearse typical questions and review a transcript when the participant consents |
-| **Relationship Tracker and Reports** show progress, replies, opt-outs and selected-period activity | Teams can see who owns the next step and export the information available to their role |
-| **Team & Workload** shows fictional assignments and overdue work | HR can manage the sample queue from a separate operational view |
+Investor evidence comes from public organisation sources. Staff records and historical operations are synthetic. Email runs in the internal sandbox, and browser calls are consented practice sessions.
 
 ## End-to-end workflow
 
 ```mermaid
-flowchart LR
-    Brief["Set fund brief and exclusions"] --> Evidence["Find organisations and verify sources"]
-    Evidence --> Shortlist["Review the shortlist and open questions"]
-    Shortlist --> Draft["Prepare a practice action"]
-    Draft --> Approval{"Human approval"}
-    Approval -->|Revise| Draft
-    Approval -->|Approve version| Practice["Sandbox email or consented voice practice"]
-    Practice --> Tracker["Record outcome and next step"]
-    Tracker --> Reports["Review pipeline and reports"]
-    Practice -->|Reply or opt-out| Stop["Stop applicable follow-ups"]
+flowchart TD
+    Brief["1. Set the fund, sourcing brief and exclusions"] --> Research["2. Retrieve public evidence and merge duplicates"]
+    Research --> Shortlist["3. Score candidates and draft practice actions"]
+    Shortlist --> Review{"4. Human reviews the action"}
+    Review -->|Request revision| Revision["Revise draft"]
+    Revision --> Review
+    Review -->|Approve version| Mail["5. Deliver sandbox email"]
+    Review -->|Approve voice action| Voice["5. Run consented browser practice"]
+    Mail --> Tracker["6. Record outcome and next step"]
+    Voice --> Tracker
+    Tracker --> Reports["7. Review pipeline and export reports"]
+    Tracker -->|Reply or opt-out| Suppress["Stop applicable follow-ups"]
 ```
 
-### Present it in five steps
+| Stage | Implementation |
+| --- | --- |
+| **Interpret** | A rules-based parser extracts geography, investor categories and the minimum commitment. The run stores an immutable snapshot of the fund facts. |
+| **Collect and verify** | A bounded worker reads public registers and first-party sites. It retains source excerpts, links and retrieval times, records failures, and merges duplicate organisations. |
+| **Rank and draft** | Fit weights allocate 25 points each to experience and capacity, 15 each to geography and strategic alignment, and 10 each to evidence and public contact route. Unverified capacity scores zero. The run saves up to 15 ranked prospects and drafts an initial message and follow-up for each. |
+| **Approve and execute** | A reviewer approves an exact action version, and the server checks that approval, destination and suppression before sandbox delivery or browser voice practice. |
+| **Track and report** | Relationship events record practice outcomes, replies and opt-outs. The workspace filters analytics and exports by role and data provenance. Research Assistant searches saved evidence for the active fund. |
 
-1. **Investment Analyst**. Preview the Arcadia brief in AI Discovery. Open a shortlisted investor, read an evidence excerpt and point out that identity, fit and eligibility answer different questions.
-2. **Investor Relations**. Open Outreach Studio, explain the proposed message, and save an edit. The decision trail shows which version needs approval.
-3. **Fund Manager**. Review the evidence in Approval Centre and approve the action. Switch back to Investor Relations and deliver the approved email to the sandbox. Record a simulated reply to stop a scheduled follow-up.
-4. **Investor Relations**. Request a voice practice action, get it approved by the Fund Manager, and run a consented text or voice rehearsal. Review the result and the next action in the tracker.
-5. **HR Manager**. Show the synthetic task queue and team report. Open an investment page directly to demonstrate how the workspace handles a restricted route.
+For a walkthrough, start as an **Investment Analyst** to preview the brief and open a cited shortlist entry. Switch to **Fund Manager** to review and approve an action, then to **Investor Relations** to deliver the approved practice action and inspect its tracker entry. **HR Manager** demonstrates the separate synthetic team workspace. [Four-minute demo script](docs/demo-script.md)
+
+## System architecture
+
+```mermaid
+flowchart LR
+    Browser["React workspace"] -->|Same-origin JSON API| API["FastAPI"]
+    API --> Policy["Session and role checks"]
+    Policy --> Research["Discovery and ranking"]
+    Policy --> Outreach["Approvals, email and voice"]
+    Policy --> Reporting["Scoped queries and exports"]
+    Research -->|Bounded HTTPS| Public["Public registries and official sites"]
+    Research --> DB[("SQLite")]
+    Outreach --> DB
+    Reporting --> DB
+    DB <-->|Hosted snapshots| Blob[("Private Vercel Blob")]
+```
+
+| Runtime | Frontend and API | Data and background work |
+| --- | --- | --- |
+| **Local** | Uvicorn runs FastAPI, which serves the Vite build and the API on port 3000. | File-backed SQLite uses write-ahead logging. A local worker runs discovery. The in-process scheduler checks for due follow-ups every 15 seconds. |
+| **Vercel** | Vercel serves static Vite assets and routes `/api/*` to a Python Function under the same origin. | A request loads a private Blob snapshot into SQLite in memory. Changed snapshots are written conditionally using the saved ETag. Discovery uses an ASGI background task, and Vercel Cron runs follow-up maintenance daily. |
+
+If another hosted request saves a newer snapshot first, the API returns `409 Conflict`. The application permits one active discovery run per database and persists run progress separately from the browser session. [Architecture, data relationships and deployment](ARCHITECTURE.md)
+
+## Technology stack
+
+| Layer | Technology | What it does in Axiom |
+| --- | --- | --- |
+| Frontend | React 19 · TypeScript 5.9 · Vite 7 | Renders a single workspace. API capabilities drive visible pages and actions. Vite builds the static bundle into `frontend/dist/`. |
+| API | Python 3.12 on Vercel · FastAPI · Pydantic 2 · Uvicorn | Validates request payloads, resolves the authenticated role and applies business rules. Uvicorn runs the service locally. |
+| Persistence | SQLite · Python `sqlite3` · Vercel Blob | Stores fund snapshots, claims, rankings, sessions, approval versions, deliveries, relationship events and the audit trail. |
+| Evidence processing | HTTPX · lxml · Python thread pools | Retrieves approved public sources, extracts attributable text and runs up to eight source checks concurrently. Optional Tavily prioritises recognised domains. |
+| Practice voice | Browser speech synthesis · on-device recognition where supported · optional Faster Whisper and FFmpeg Flite | Supports typed practice, compatible microphone input and optional offline speech handling. |
+| Deployment | Node.js 22 build · Vercel Python Functions · Vercel Cron | Builds the UI, serves the same-origin API and handles daily hosted maintenance. |
+| Verification | pytest · Playwright · Chromium | Checks workflows, access rules, direct URLs and role-specific reporting. |
+
+[Frontend dependencies](frontend/package.json) · [Lockfile](frontend/package-lock.json) · [Python requirements](requirements.txt) · [Vercel configuration](vercel.json)
+
+## Implementation details
+
+### Session policy and approval
+
+`POST /api/auth/login` sets an HTTP-only session cookie. Passwords use scrypt, and SQLite stores a SHA-256 digest of the session token. `GET /api/auth/me` returns the signed-in role, allowed pages and capabilities. Each protected FastAPI route checks the required permission before returning data or running an action.
+
+```mermaid
+sequenceDiagram
+    participant IR as Investor Relations
+    participant FM as Fund Manager
+    participant API as FastAPI
+    participant DB as SQLite
+    FM->>API: Approve action version
+    API->>DB: Save reviewer, content hash and allowed destination
+    IR->>API: Execute the approved email
+    API->>DB: Check approval, suppression and prior delivery
+    alt Prospect is suppressed
+        API-->>IR: Return 409 Conflict
+    else Existing sandbox delivery
+        API-->>IR: Return the recorded delivery
+    else Approval is missing or stale
+        API-->>IR: Return 409 Conflict
+    else Valid approval
+        API->>DB: Save delivery and audit events in one transaction
+        API-->>IR: Return the sandbox delivery
+    end
+```
+
+Editing a draft increments its version and clears approval. A unique `deliveries.action_id` constraint keeps repeated email execution from creating a second delivery. A follow-up requires its own approval, a delivered initial email, a due time and no stopping event. Browser voice requires separate approval and participant consent. Withdrawing consent during a session discards participant content.
+
+### Main records
+
+| Records | Relationship |
+| --- | --- |
+| `funds`, `runs`, `run_events` | A fund has many runs. Each run keeps the fund snapshot, interpreted brief and progress log. |
+| `organisations`, `claims`, `rankings` | An organisation can appear in multiple runs. Claims record text and citations. A ranking links an organisation to a run. |
+| `actions`, `deliveries`, `voice` | A run produces actions for organisations. An action can lead to one sandbox email delivery or a browser voice session. |
+| `relationships`, `relationship_events`, `audit` | The tracker groups outcomes by organisation and fund. The audit trail records actor-attributed and system events. |
+
+[SQLite schema](backend/axiom/store.py) · [Source retrieval](backend/axiom/evidence.py) · [Research and scoring](backend/axiom/research.py) · [Approval and delivery](backend/axiom/outreach.py)
+
+### API reference
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/auth/me` | Read the signed-in role and workspace capabilities |
+| `POST /api/research/interpret` | Preview interpreted scope without queuing a run |
+| `POST /api/research/runs` · `GET /api/research/runs/{run_id}` | Queue research with `202 Accepted` and poll its progress |
+| `GET /api/investors/{org_id}/evidence?run_id=…` | Retrieve cited excerpts for an organisation in one run |
+| `GET /api/research/runs/{run_id}/export?format=csv` | Export evidence and rankings. JSON may also include drafts, depending on role. |
+| `POST /api/approvals/{action_id}/approve` | Bind a decision to the current practice action version |
+| `POST /api/sandbox/email/{action_id}/execute` | Execute approved email in the simulated inbox |
+| `POST /api/voice/sessions/{session_id}/turn` | Submit a turn to a browser practice session |
+| `GET /api/analytics/overview?provenance=live` | Read a period summary for a data scope allowed by the role |
+
+A signed-out request to a protected route returns `401`. An authenticated request without the grant returns `403`. The complete schema is available in the running local app. [OpenAPI](http://127.0.0.1:3000/docs) · [API routes](backend/axiom/api.py) · [Request models](backend/axiom/schemas.py)
+
+<details>
+<summary>Preview a brief with curl</summary>
+
+Run this against the local demo to see how AI Discovery interprets a brief before queuing research.
+
+```bash
+(
+  set -e
+  cookie_jar=$(mktemp)
+  trap 'rm -f "$cookie_jar"' EXIT
+  base_url=http://127.0.0.1:3000
+  curl -fsS -c "$cookie_jar" -H 'Content-Type: application/json' \
+    -d '{"username":"analyst","password":"axiom-demo"}' \
+    "$base_url/api/auth/login" >/dev/null
+  curl -fsS -b "$cookie_jar" -H 'Content-Type: application/json' \
+    -d '{"fund_id":"arcadia","brief":"Find Indian wealth managers for Arcadia Venture Debt Fund I"}' \
+    "$base_url/api/research/interpret"
+  curl -fsS -b "$cookie_jar" -X POST "$base_url/api/auth/logout" >/dev/null
+)
+```
+
+</details>
 
 ## Roles and permissions
 
-Permissions apply to API requests, on-screen controls, dashboards and report contents. The matrix describes each account's scope in the shared assignment workspace.
+The backend policy controls API access, visible workspace pages and report scope. Fund Managers review actions, Investor Relations executes approved practice actions, and HR sees synthetic team operations. Analysts can export research evidence without draft access. Global exclusions require an Administrator. Fund Managers and Investor Relations can record permanent opt-outs from investor and relationship workflows.
+
+<details>
+<summary><strong>Full workspace permission matrix</strong></summary>
 
 | Module | Administrator | Investment Analyst | Fund Manager | Investor Relations | HR Manager |
 | --- | --- | --- | --- | --- | --- |
@@ -81,67 +182,13 @@ Permissions apply to API requests, on-screen controls, dashboards and report con
 | Safety & Audit | Global suppressions and full audit history | — | View suppression register and investment audit history | — | — |
 | Settings | Session, fund and safety links | Session | Session and permitted workspace links | Session and practice controls | Session |
 
-Investor Relations and Fund Managers can record permanent opt-outs from the investor or relationship workflow. New global exclusions require an Administrator. Research JSON includes practice drafts only for export roles that can also read Outreach Studio.
+</details>
 
-## System architecture
-
-```mermaid
-flowchart LR
-    User["Role-based workspace"] --> UI["React and TypeScript"]
-    UI -->|Same-origin requests| API["FastAPI and role policy"]
-    API --> Research["Research worker and fit rules"]
-    Research --> Public["Public registers and official websites"]
-    API --> Practice["Approvals, sandbox delivery and voice session"]
-    Practice -->|Optional audio| Speech["On-device or local speech"]
-    API --> DB[("SQLite")]
-    Research --> DB
-    Practice --> DB
-    DB -.-> Blob[("Private Vercel Blob snapshots on hosted demo")]
-```
-
-### Agent workflows
-
-- **Discovery and verification.** A rules-based parser interprets the brief. A bounded worker reads public registries and first-party sites, checks attributable evidence, and merges duplicate organisation records. A source failure or uncertain operating status stays visible.
-- **Ranking and drafts.** Deterministic scoring combines experience, geography, strategic fit, evidence and public contact route. Unverified capacity earns zero points. The system explains the result, separates channel partners and creates practice drafts from the frozen fund brief.
-- **Human approval.** FastAPI binds the reviewer, content version, channel and destination to the approval. Editing resets it. The execution path checks the approval again along with exclusions, previous replies and follow-up timing.
-- **Voice qualification.** A browser session discloses its practice purpose, asks for consent and uses structured prompts for commitment, timeline and next steps. The conversation stays within approved fund facts and refers return questions for human review.
-
-## Technology stack
-
-| Technology | Purpose | Why it fits this project |
-| --- | --- | --- |
-| React, TypeScript and Vite | Build and serve the single workspace UI | One UI can share components while adapting routes and actions to the account |
-| FastAPI and Pydantic | Validate requests and enforce permissions and business rules | Typed request models keep the policy and workflow checks inspectable |
-| SQLite | Store runs, sources, actions, approvals, sessions and audit events | A relational store supports transactions and constraints with a small local setup |
-| Vercel Functions and private Blob | Host the API and persist the demo database | Frontend and API share an origin, and conditional Blob writes protect saved state |
-| HTTPX and lxml | Retrieve and extract public source evidence | Bounded HTTP calls and structured parsing support traceable source checks |
-| Browser speech, optional Faster Whisper and Flite | Speak responses and optionally transcribe offline | Typed participation works everywhere, while compatible installations can add audio |
-| pytest and Playwright | Check workflow, API boundaries and browser behaviour | Tests exercise positive paths, denied requests and role-specific workspaces |
-
-## Safety and reliability
-
-- All email stays in the internal sandbox. Calls run as practice conversations in the browser. Voice requires individual approval and participant consent. Withdrawal during a session discards participant content.
-- Approval is specific to an action and version. The server revalidates destination and suppression before executing, and duplicate email delivery is prevented by a database constraint.
-- Verified evidence means the cited source supports the recorded claim. Legal eligibility, willingness to invest, commitment capacity and many transaction histories require additional diligence.
-- The API resolves roles from authenticated sessions and scopes reports, exports and row data. The public demo intentionally offers sign-in as all five sample roles. Keep confidential records in a restricted installation with separately configured credentials.
-
-## Testing and evaluation
-
-The archived Arcadia run assessed **80 candidates**, verified **66 organisation identities**, recorded **238 claims** from **65 source URLs**, and produced **15 rankings and 30 practice drafts**. The link recheck succeeded after one retry. Current operating status remained open for 11 archived identities. An alternate hosted pension brief verified 10 identities and honoured the exclusion.
-
-The five-role verification covers signed-in navigation, direct route denial, read and write permissions, scoped exports, team and audit filtering, and the Fund Manager-to-Investor Relations handoff. The role audit exercised typed voice practice. Hosted microphone behaviour still depends on the browser and installed speech pack. See the [test report](TEST_REPORT.md) for reproducible checks and release results.
-
-## Product screenshots
-
-| Review the pipeline | Review a practice action |
-| --- | --- |
-| ![Administrator executive overview with investor and approval metrics](docs/screenshots/executive-overview.png) | ![Fund Manager approval drawer with versioned review controls](docs/screenshots/approval-centre.png) |
-| **Search public-source evidence** | **Manage fictional team operations** |
-| ![Investment Analyst Research Assistant with source excerpts](docs/screenshots/research-assistant.png) | ![HR Manager dashboard with team and workload metrics](docs/screenshots/hr-overview.png) |
+[Role policy](backend/axiom/access.py) · [Detailed access rules](ARCHITECTURE.md#role-permission-matrix)
 
 ## Getting started
 
-Install Python 3.11+ and Node.js 22+. Run these commands from the repository root.
+Install Python 3.11+ and Node.js 22. Run these commands from your terminal.
 
 ```bash
 git clone https://github.com/Sohamgaonkhadkar/ivycap-axiom.git
@@ -154,9 +201,32 @@ npm run build --prefix frontend
 python -m uvicorn backend.axiom.main:app --host 127.0.0.1 --port 3000
 ```
 
-Open [the local workspace](http://127.0.0.1:3000). The first startup creates the fictional fund and team. Run the default brief in AI Discovery to populate evidence. The [archived evidence CSV](outputs/arcadia-evidence.csv) and [ranked shortlist](outputs/arcadia-top-15.md) are available for offline review. Local API documentation is at [OpenAPI](http://127.0.0.1:3000/docs).
+The first start creates the fictional fund and team. Run the default brief in AI Discovery to populate research, or inspect the archived [evidence CSV](outputs/arcadia-evidence.csv) and [ranked shortlist](outputs/arcadia-top-15.md). Open [the local workspace](http://127.0.0.1:3000).
 
-For restricted operation, copy [the environment template](.env.example) to `.env`, set `AXIOM_DEMO_MODE=false`, and provide a distinct password of at least 16 characters for each enabled account. The administrator password is required. Enable secure cookies behind HTTPS. Credentials are configured by the operator.
+### Configuration
+
+| Setting | Use |
+| --- | --- |
+| `AXIOM_DATABASE` | Path to the local SQLite file. The default is `data/axiom.sqlite`. |
+| `AXIOM_DEMO_MODE` · `AXIOM_*_PASSWORD` | For restricted operation, disable demo mode and supply a distinct password of at least 16 characters for each enabled account. The administrator password is required. |
+| `AXIOM_COOKIE_SECURE` | Enable secure session cookies when running behind HTTPS. |
+| `BLOB_READ_WRITE_TOKEN` · `AXIOM_BLOB_PATH` · `CRON_SECRET` | Configure private hosted storage and authenticate the Vercel maintenance request. A separate Blob path isolates a hosted test workspace. |
+| `TAVILY_API_KEY` | Optional source prioritisation. The default research path uses public entry points. |
+| `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
+
+[Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
+
+## Product screenshots
+
+| Fund Manager approval | Analyst evidence search | HR Manager workspace |
+| --- | --- | --- |
+| ![Approval drawer with the exact draft and review actions](docs/screenshots/approval-centre.png) | ![Research Assistant showing source excerpts and citations](docs/screenshots/research-assistant.png) | ![Synthetic team metrics and department workload](docs/screenshots/hr-overview.png) |
+
+## Testing and evaluation
+
+The archived Arcadia run assessed **80 candidates**, verified **66 organisation identities**, stored **238 claims across 65 source URLs**, and produced **15 rankings and 30 practice drafts**. Eleven archived identities still lacked evidence of current operations. Eligibility, willingness to invest and commitment capacity remain separate diligence questions.
+
+The RBAC release passed **40 pytest cases**. Chromium exercised **80 role and route combinations** on the local and public deployments, including **19 restricted direct visits** per run. The live pension brief verified 10 identities and applied its explicit exclusion. Voice tests covered typed practice, with hosted microphone recognition dependent on browser support and the installed speech pack.
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -164,9 +234,11 @@ python -m pytest -q
 npm run build --prefix frontend
 ```
 
+[Test report and browser checks](TEST_REPORT.md) · [Evaluation summary](docs/evaluation-summary.md)
+
 ## Live demo
 
-Choose a sample role and click **Enter demo workspace**. For manual sign-in, the demo usernames are `admin`, `analyst`, `manager`, `relations` and `hr`. The public sample password is `axiom-demo`. [Open IvyCap Axiom](https://ivycap-axiom.vercel.app)
+Choose a role and click **Enter demo workspace**. Manual sign-in supports `admin`, `analyst`, `manager`, `relations` and `hr` with the public demo password `axiom-demo`. The public demo shares a sample dataset across role sessions. [Open IvyCap Axiom](https://ivycap-axiom.vercel.app)
 
 ## One-month internship roadmap
 
@@ -177,4 +249,4 @@ Choose a sample role and click **Enter demo workspace**. For manual sign-in, the
 | 3 | Run consented practice and accessibility sessions | Record where the dialogue or navigation breaks and prioritise fixes from observed use |
 | 4 | Define an internal pilot and evaluate identity integration | Agree ownership, permissions, export policy and release checks before handling confidential data |
 
-[Presentation script](docs/demo-script.md) · [Design note](docs/architecture-note.md) · [Evaluation summary](docs/evaluation-summary.md) · [Handover](HANDOVER.md)
+[Presentation script](docs/demo-script.md) · [Design note](docs/architecture-note.md) · [Handover](HANDOVER.md)
