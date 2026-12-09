@@ -1,5 +1,9 @@
 # Handover
 
+## Practice microphone release
+
+Hosted voice practice checks Indian, US and UK English packs and requests automatic installation when the browser supports it. Gemini handles short clips and fallback playback after separate participant consent. The interface displays recognised text before sending. The app validates consent and suppression before processing and checks them again before returning a result. Production QA used a Chromium virtual microphone and confirmed live transcription, model dialogue and playback. The two genuine calls and demonstration remain candidate deliverables. [Voice verification](TEST_REPORT.md#production-microphone-and-audio-playback) · [Practice guide](docs/practice-calls.md)
+
 ## Final qualification and outreach work
 
 The archived Qwen run verified 69 identities. All 69 lacked the model-only mandate-fit label, 55 lacked qualifying investment experience, 16 lacked category or scope evidence, and six lacked operating-status evidence. Eight verification calls reviewed four records. The run rejected a positive IFC announcement and an aggregate SIDBI disclosure as conflicts, and the writer made zero calls. The separate IFC draft control exhausted its revisions on unsupported interest or capacity claims, placeholders and repetitive wording. [Archived run](outputs/agent-evaluation/qwen-retest/arcadia-summary.json) · [Archived draft control](outputs/agent-evaluation/qwen-retest/known-source-draft-control.json)
@@ -63,7 +67,7 @@ The five sample accounts share the demo dataset, with different permissions. The
 | `frontend/src/` | React workspace, 16 pages, evidence search, reporting and forms |
 | `outputs/`, `docs/` | Published evidence, shortlist, evaluation and assignment walkthrough |
 
-Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditional writes, leaves the public frontend and API on one origin, and runs daily follow-up maintenance. Use separate Blob paths for isolated deployment checks. Sandbox messages never use an external address. For hosted microphone capture, install a compatible on-device speech pack or use typed replies. Optional local Faster Whisper and Flite are documented in the README.
+Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditional writes, leaves the public frontend and API on one origin, and runs daily follow-up maintenance. Use separate Blob paths for isolated deployment checks. Sandbox messages go to the internal inbox. Hosted practice checks English packs or offers separately consented Gemini audio. Local Faster Whisper and Flite are optional. [Practice guide](docs/practice-calls.md)
 
 ## Submission checklist
 

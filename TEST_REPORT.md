@@ -6,6 +6,12 @@ The qualification and outreach implementation is on `main`. All 80 backend tests
 
 Runtime verification checks the commit in the public health response, database readiness, SPA routes and unauthenticated access to protected exports. [GitHub main](https://github.com/Sohamgaonkhadkar/ivycap-axiom/tree/main) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
 
+### Production microphone and audio playback
+
+Chromium exercised the approved voice workflow on Vercel at `422f884b829525b406976af9958fc80eb721a5e2`, using a synthetic WAV through its virtual microphone in the dedicated QA fund. The app rejected an unapproved start. After practice and text transcript consent, cloud transcription and synthesis still returned HTTP 409 until the operator recorded the separate Gemini audio consent. Gemini transcribed the microphone clip and the interface displayed it for review. Sending the checked text invoked live Gemini dialogue, captured INR 30 crore and next quarter, and returned the fictional INR 25 crore minimum.
+
+The live speech endpoint returned a 21.85-second WAV and Chromium played it. Disabling Gemini audio blocked a fresh synthesis request. The session closed and the consented text transcript exported successfully. Four Chromium fixtures verified installed US and UK English, automatic Indian English installation, and UK English installation after an Indian English install failure. A separate local check verified Faster Whisper microphone transcription, playback interruption, permission denial, typed recovery and transcript export. All 81 backend tests passed with frontend lint and build. [Production and pack measurements](outputs/agent-evaluation/production-voice.json)
+
 ### Automated qualification and model-reviewed email
 
 The archived Qwen run hit three independent bottlenecks. The planner's lone dynamic lead was unrelated and failed official retrieval. The evidence budget covered four semantic reviews in eight requests, leaving all 69 verified identities without a mandatory model-only mandate-fit label. Fifty-five also lacked relevant experience and 16 lacked category or scope evidence. An IFC announcement and an aggregate SIDBI disclosure were treated as restrictions. Without a diligence rank, the writer never ran. The isolated IFC control also showed failures that belong to writing and review, including inferred current interest or capacity and placeholder contacts. [Qwen run archive](outputs/agent-evaluation/qwen-retest/)

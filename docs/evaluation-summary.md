@@ -12,8 +12,8 @@ Arcadia Venture Debt Fund I is fictional. The original INR 25 crore brief ran ag
 
 **Dynamic outreach.** Gemini accepted three initial and follow-up pairs linked to official evidence. The initial drafts use a specific source detail and identify the fund as fictional. Chromium verified the pending draft in Outreach Studio and Approval Centre. The test verified manager approval before Investor Relations delivered to the internal inbox. Research Assistant cited the exact wording on Anicut's private credit page.
 
-**Voice and regression.** Production Gemini answered a synthetic typed practice turn after approval and consent. It captured a proposed 40 crore commitment and review timeline and returned the published case minimum. Transcript export passed. The separate local Chromium check exercised offline microphone transcription. All 80 backend tests passed, along with frontend lint and build.
+**Voice and regression.** On production, Chromium captured a synthetic microphone turn and Gemini transcribed it after separate consent. Live dialogue captured INR 30 crore and next quarter and answered with the INR 25 crore case minimum. Chromium played the spoken reply. Audio consent revocation and transcript export passed. All 81 backend tests, frontend lint and the build passed.
 
 **Open items.** The automated top-15 target remains unmet. Public sources did not establish current Arcadia mandate, capacity or legal eligibility. The candidate will conduct both genuine practice calls, export the two transcripts and record the demo.
 
-[Production measurements](../outputs/agent-evaluation/production-gemini.json) · [Detailed verification](../TEST_REPORT.md)
+[Research measurements](../outputs/agent-evaluation/production-gemini.json) · [Voice measurements](../outputs/agent-evaluation/production-voice.json) · [Detailed verification](../TEST_REPORT.md)

@@ -1,0 +1,93 @@
+{
+  "hosted": {
+    "revision": "422f884b829525b406976af9958fc80eb721a5e2",
+    "source": "Vercel production QA fund and Chromium virtual microphone",
+    "run_id": "1a9336b37b0528ccea",
+    "capabilities": {
+      "local_transcription": false,
+      "hosted_provider": "Gemini"
+    },
+    "organisation": "InnoVen Capital",
+    "approval_before_start": true,
+    "audio_blocked_without_separate_consent": true,
+    "transcription": {
+      "mode": "Gemini",
+      "text": "We are interested in private credit. We can consider 30 crore next quarter. What is the minimum commitment?",
+      "reviewed_before_submission": true
+    },
+    "dialogue": {
+      "mode": "Model-assisted · gemini-3.5-flash-lite",
+      "answer": "The minimum commitment in the fictional case brief is INR 25 crore. Arcadia Venture Debt Fund I (Release QA) is a fictional fund. Its objective is to Provide venture debt to VC-backed Indian startups. The case brief lists Series A to Series C. Which role on your team reviews this kind of opportunity?",
+      "commitment": "30 crore",
+      "timeline": "next quarter"
+    },
+    "playback": {
+      "provider": "Gemini",
+      "played_in_chromium": true,
+      "bytes": 1048890,
+      "format": "audio/wav",
+      "duration_seconds": 21.850958,
+      "current_time": 0.157451
+    },
+    "audio_consent_revoked": true,
+    "transcript_exported": true,
+    "qa_session_closed": true
+  },
+  "local_language_pack_fixtures": [
+    {
+      "states": {
+        "en-US": "available",
+        "en-GB": "available"
+      },
+      "install": {},
+      "expected": "en-US",
+      "calls": []
+    },
+    {
+      "states": {
+        "en-GB": "available"
+      },
+      "install": {},
+      "expected": "en-GB",
+      "calls": []
+    },
+    {
+      "states": {
+        "en-IN": "downloadable"
+      },
+      "install": {
+        "en-IN": true
+      },
+      "expected": "en-IN",
+      "calls": [
+        "en-IN"
+      ]
+    },
+    {
+      "states": {
+        "en-IN": "downloadable",
+        "en-GB": "downloadable"
+      },
+      "install": {
+        "en-IN": false,
+        "en-GB": true
+      },
+      "expected": "en-GB",
+      "calls": [
+        "en-IN",
+        "en-GB"
+      ]
+    }
+  ],
+  "local_offline_browser": {
+    "transcription": true,
+    "interruption": true,
+    "permission_denial_and_typed_recovery": true,
+    "transcript_export": true
+  },
+  "regression": {
+    "backend_tests_passed": 81,
+    "frontend_lint_passed": true,
+    "frontend_build_passed": true
+  }
+}

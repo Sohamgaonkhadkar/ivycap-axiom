@@ -96,7 +96,7 @@ If another hosted request saves a newer snapshot first, the API returns `409 Con
 | API | Python 3.12 on Vercel · FastAPI · Pydantic 2 · Uvicorn | Validates request payloads, resolves the authenticated role and applies business rules. Uvicorn runs the service locally. |
 | Persistence | SQLite · Python `sqlite3` · Vercel Blob | Stores fund snapshots, claims, rankings, sessions, approval versions, deliveries, relationship events and the audit trail. |
 | Evidence processing | HTTPX · lxml · pypdf · Python thread pools | Retrieves approved public sources, extracts attributable text and runs up to eight source checks concurrently. Tavily or MediaWiki/Wikidata supplies search leads. Text PDFs retain page-level citations. |
-| Practice voice | Browser speech synthesis · on-device recognition where supported · optional Faster Whisper and FFmpeg Flite | Supports typed practice, compatible microphone input and optional offline speech handling. |
+| Practice voice | On-device English recognition · consented Gemini audio fallback · optional Faster Whisper and Flite | Captures short microphone turns, lets participants review recognised text and plays the assistant’s replies. |
 | Deployment | Node.js 22 build · Vercel Python Functions · Vercel Cron | Builds the UI, serves the same-origin API and handles daily hosted maintenance. |
 | Verification | pytest · Playwright · Chromium | Checks workflows, access rules, direct URLs and role-specific reporting. |
 
@@ -246,6 +246,7 @@ The first start creates the fictional fund and team. Run a new brief to collect 
 | `AXIOM_STAGE_TOKEN_LIMIT` | Token budget per model stage. Optional dollar ceilings and an operator-supplied maximum price are documented in .env.example. |
 | `AXIOM_VOICE_MODEL` | Enables offering provider-assisted dialogue to new practice participants. Default false. |
 | `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
+| `AXIOM_SPEECH_MODEL` | Optional Gemini model for consented speech-to-text. Uses `gemini-3.5-flash-lite` by default. `GEMINI_API_KEY` enables the audio fallback. |
 
 [Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
 

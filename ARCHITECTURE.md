@@ -27,7 +27,7 @@ flowchart LR
     Research --> DB[("SQLite")]
     Workflow --> DB
     Reports --> DB
-    Workflow --> Speech["Optional offline speech"]
+    Workflow --> Speech["Offline speech or separately consented Gemini audio"]
     Browser --> Device["Browser synthesis and compatible on-device speech"]
 ```
 
@@ -109,7 +109,7 @@ flowchart TD
     Start --> Disclosure["Disclose AI assistance and request consent"]
     Disclosure --> Decision{"Consent recorded"}
     Decision -->|Declined| Close["End without participant content"]
-    Decision -->|Accepted| Turn["Type or use compatible offline audio"]
+    Decision -->|Accepted| Turn["Type, use local speech or allow Gemini audio"]
     Turn --> Review["Review text and submit the turn"]
     Review --> Facts["Respond from the approved fund snapshot"]
     Facts --> Outcome["Capture commitment, timeline or next step"]
