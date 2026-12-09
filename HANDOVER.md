@@ -25,7 +25,7 @@ Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditio
 
 ## Submission checklist
 
-- Core run metrics and reproducible tests are in [TEST_REPORT.md](TEST_REPORT.md). For the original case, the target is ₹2,000 crore and the minimum is ₹25 crore. Its mandate is Series A–C VC-backed Indian startups and loans of ₹10–75 crore with 24–36-month terms. Focus sectors are SaaS, fintech, consumer, climate and healthcare. The offer is restricted to private placement for eligible investors. The brief supplies no returns.
+- Core run metrics and reproducible tests are in [TEST_REPORT.md](TEST_REPORT.md). Print-ready [design note](docs/architecture-note.pdf) and [test report](docs/evaluation-summary.pdf) are one page each. For the original case, the target is ₹2,000 crore and the minimum is ₹25 crore. Its mandate is Series A–C VC-backed Indian startups and loans of ₹10–75 crore with 24–36-month terms. Focus sectors are SaaS, fintech, consumer, climate and healthcare. The offer is restricted to private placement for eligible investors. The brief supplies no returns.
 - Collect and export two separately approved practice conversations with consenting participants. Record a 3–5 minute demo video. Use the existing design note and test summary in Evaluation.
 - Keep public citations alongside the shortlist and drafts. Treat source references as evidence of the stated claim only. Investment capacity, willingness, eligibility and specific past transactions require appropriate sources and human diligence.
 
@@ -37,3 +37,9 @@ Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditio
 - Three final live briefs ran without code changes. The default assessed 70, verified 55 identities, recorded 50 operating signals or regulator listings, and ranked four diligence prospects in 44.7 seconds. These four consist of three possible competing managers and a channel partner. No direct investor met the public-evidence gate. The older 15 positions remain a reviewed diligence backlog.
 - A clean checkout of `87a8fee` installed dependencies, built with Node 22.23.5 and reached local API readiness in 79 seconds on the verification host. The cloned checkout reused the npm download cache. The overview, discovery, relationship tracker and voice screens passed at 390, 1100 and 1440 pixels without horizontal overflow.
 - Source availability and undated evidence still limit qualification. The optional paid search path, hosted on-device speech and true participant performance remain unverified. Review the [original assignment crosswalk](docs/assignment-compliance.md) and [practice-call steps](docs/practice-calls.md) before collecting participant evidence.
+
+## Production verification
+
+The protected Vercel preview built the application from `87a8fee` and returned that revision from `/api/health`. The same tracked runtime files were deployed to production. The public alias returned the exact revision, the expected frontend bundle and a ready database. An anonymous tracker export was rejected with `401`, Analyst export was rejected with `403`, and Investor Relations downloaded the filtered CSV. The production Blob configuration was preserved. [Public demo](https://ivycap-axiom.vercel.app)
+
+Chromium passed all 80 role and route combinations on that public release, including 61 allowed views and 19 restricted direct routes. The seeded dashboard retained its 66 archived identities. The check also covered role-specific controls and reports. The release did not need data reseeding. Subsequent GitHub changes contain documentation and evidence only.

@@ -4,7 +4,7 @@
 
 See the [one-page report](docs/evaluation-summary.md) for the current results and the [requirement matrix](docs/assignment-compliance.md) for scope. The previous verification entries below describe historical builds and datasets.
 
-The final revision ran `python -m pytest -q` (53 passed), frontend ESLint, a Node 22 production build and `tests/verify_workspaces.py` for all 80 local role/route combinations. The earlier hosted revision passed that browser matrix independently. The final preview and production checks are recorded in the handover after deployment. Commands to rerun measured engineering checks from the repository root:
+The final revision ran `python -m pytest -q` (53 passed), frontend ESLint, and a Node 22 production build. `tests/verify_workspaces.py` passed all 80 role and route combinations locally and on the final Vercel release `87a8fee`. The overview, tracker, voice and discovery screens also passed local checks at 390, 1100 and 1440 pixels. A fresh checkout reached readiness in 79 seconds with a reused npm download cache. The [handover](HANDOVER.md#production-verification) records the release's API and tracker permission checks. Run the following commands from the repository root to reproduce the engineering checks.
 
 ```sh
 python -m scripts.verify_research /tmp/axiom-research --archived outputs/arcadia-research.json
