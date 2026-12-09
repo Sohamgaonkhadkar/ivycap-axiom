@@ -48,6 +48,10 @@ The approved handoff test used a Fund Manager to approve the actions and Investo
 
 The Chromium script signs in using independent browser contexts. It compares the sidebar with the expected pages, visits all 16 URLs as every role, checks representative controls, and opens and inspects a role-scoped report download. It also produces the four README screenshots. [Browser verification script](tests/verify_workspaces.py)
 
+**Release verification.** The browser matrix passed locally and on the public Vercel release. Each run covered 80 role and route combinations, including 19 direct denials. The public alias served the new static bundle, and protected APIs returned HTTP 401 when called anonymously. The deployment was built from `2d25633`. [Live release](https://ivycap-axiom.vercel.app)
+
+**Documentation verification.** A fresh environment completed the documented dependency install, frontend build, FastAPI startup, OpenAPI load and demo sign-in. Chromium loaded the ten Mermaid frames on GitHub, and the diagrams also rendered as SVG in an independent Mermaid check. The four screenshots, repository links and matching permission matrices were verified. [README](README.md) · [Architecture](ARCHITECTURE.md)
+
 ### Reproduce locally
 
 Install the development requirements and build the frontend as described in the [README](README.md). Use a separate test database so that expected seed records are present.

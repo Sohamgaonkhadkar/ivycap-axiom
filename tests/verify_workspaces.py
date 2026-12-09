@@ -81,8 +81,10 @@ def check_role(browser, base, role, screenshots, ignore_https_errors):
             expect(page.get_by_text("Ranked prospects", exact=True)).to_have_count(0)
 
         visit("/analytics")
+        expect(page.get_by_role("heading", name=PAGES["/analytics"])).to_be_visible()
         source = page.get_by_label("Data source", exact=True)
         if len(REPORTS[role]) > 1:
+            expect(source.locator("option")).to_have_count(len(REPORTS[role]))
             assert source.locator("option").evaluate_all("(options) => options.map(option => option.value)") == REPORTS[role]
         else:
             expect(source).to_have_count(0)
@@ -120,6 +122,7 @@ def check_role(browser, base, role, screenshots, ignore_https_errors):
                 capture("approval-centre")
             visit("/outreach")
             subject = page.get_by_label("Subject", exact=True)
+            expect(subject).to_be_visible()
             if role == "manager":
                 expect(subject).not_to_be_editable()
             else:
