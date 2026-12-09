@@ -2,7 +2,7 @@
 
 Axiom uses a single React workspace and a FastAPI application. The two layers share an origin. The API owns authorisation, evidence processing and transitions that affect outreach. Arcadia is the fictional fund in the assignment. Public research, synthetic staff operations and practice activity have separate provenance.
 
-## Research execution on the development branch
+## Research execution
 
 The FastAPI preview and launch endpoints share structured brief interpretation. The LangGraph planner receives the approved constraints and observed domains. Its only acquisition tool runs a bounded query. MediaWiki and Wikidata provide a public alternative to Tavily. Discovery events include the actual query and returned domain count. A further query can target gaps found after first-party source checks.
 
@@ -81,7 +81,7 @@ flowchart TD
     List --> Review["Review eligibility and intent separately"]
 ```
 
-The score weights experience and capacity at 25 points each, geography and strategic alignment at 15 each, and evidence and contact route at 10 each. Capacity currently contributes zero because the source pipeline has no reliable cheque-size verification. The workflow records operating signals, source strength and contact routes separately. It records a possible distribution partner as a separate prospect type. A high score is a research signal and legal eligibility remains a human decision.
+The default weights assign 25 points each to experience and capacity, 15 each to geography and strategic alignment, and 10 each to evidence and contact route. A supported current LP ticket range can supply a capacity signal. Historical transactions contribute evidence of experience, and current capacity remains unknown without separate evidence. The workflow distinguishes institutional prospects, competing managers and distribution partners. Legal eligibility remains a human decision.
 
 ## Human approval
 
@@ -166,7 +166,7 @@ flowchart LR
 
 The [hosted site](https://ivycap-axiom.vercel.app) serves both layers from one Vercel project. The [Vercel configuration](vercel.json) routes pages and API requests separately. Blob snapshots rehydrate SQLite during an operation. A conditional write detects a conflicting update. The scheduled maintenance route requires a server-side secret and processes due practice follow-ups and expired jobs. Hosted follow-up maintenance runs daily. Local FastAPI uses a worker and a file-backed database.
 
-Build from the repository root. Connect a private Blob store through `BLOB_READ_WRITE_TOKEN` and configure `CRON_SECRET` for production maintenance. Keep the production database at its default path. An isolated test deployment can use `AXIOM_BLOB_PATH=axiom/qa.sqlite`. To import the archived public research into a configured Vercel demo database, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal. See the [environment template](.env.example). An optional split deployment can point the Vite frontend at a persistent FastAPI origin. [Split configuration](frontend/vercel.mjs)
+Production builds use the repository root on `main`. The deployment takes its private database and scheduled-maintenance credentials from the existing project configuration. The database schema adds new fields to existing snapshots during initialization. Smoke checks use the public revision and readiness endpoints and verify that protected routes require authentication. Previews use disposable SQLite. [Environment template](.env.example) · [Production checks](TEST_REPORT.md#production-release-verification)
 
 ## Role-permission matrix
 

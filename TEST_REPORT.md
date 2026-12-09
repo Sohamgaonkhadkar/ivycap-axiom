@@ -1,5 +1,11 @@
 # Test report
 
+## Production release verification
+
+The release combines the evidence-research implementation through `46e0daf7a09e3ea133fc3cad55f7efa75a3286e7` with the documentation on `main`. All 76 backend tests passed, along with frontend lint and the production build. An isolated database seeded by the previous production revision migrated successfully and retained its 66 organisations, 238 claims, 30 actions and 66 relationships.
+
+Runtime verification checks the commit in the public health response, database readiness, SPA routes and unauthenticated access to protected exports. [GitHub main](https://github.com/Sohamgaonkhadkar/ivycap-axiom/tree/main) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
+
 ## Retest on 10 December 2026 IST
 
 Implementation `8fb0cf32fc2bf04c86ba31f5fd7d0314fb85a767` was reproduced from branch checkpoint `f97364a55e0e56f2cc09d589f8bd65063b915cd1`. Three public-HTTP briefs ran through the authenticated launch route using fresh SQLite. Arcadia assessed 70 candidates, verified 55 identities and retained 245 claims. Fifty identities had a regulator listing or operating evidence. Five qualified for further diligence, including one direct prospect, three potential competing managers and one distribution channel. Across the three runs, 80 of 85 distinct cited URLs responded with HTTP success. [Run metrics](outputs/agent-evaluation/public-http-retest-metrics.json) · [Arcadia export](outputs/agent-evaluation/arcadia-http-retest.json)
@@ -32,9 +38,9 @@ Public Vercel health returned revision `87a8fee07604254a2f0636e808e0b2d37672535a
 
 ## Earlier final verification
 
-See the [one-page report](docs/evaluation-summary.md) for the current results and the [requirement matrix](docs/assignment-compliance.md) for scope. The previous verification entries below describe historical builds and datasets.
+See the [one-page report](docs/evaluation-summary.md) for the current results and the [requirement matrix](docs/assignment-compliance.md) for scope. The verification entries below describe historical builds and datasets.
 
-The final revision ran `python -m pytest -q` (53 passed), frontend ESLint, and a Node 22 production build. `tests/verify_workspaces.py` passed all 80 role and route combinations locally and on the final Vercel release `87a8fee`. The overview, tracker, voice and discovery screens also passed local checks at 390, 1100 and 1440 pixels. A fresh checkout reached readiness in 79 seconds with a reused npm download cache. The [handover](HANDOVER.md#production-verification) records the release's API and tracker permission checks. Run the following commands from the repository root to reproduce the engineering checks.
+The earlier release passed 53 backend tests, frontend ESLint and a Node 22 production build. `tests/verify_workspaces.py` passed all 80 role and route combinations locally and on Vercel release `87a8fee`. The overview, tracker, voice and discovery screens also passed local checks at 390, 1100 and 1440 pixels. A fresh checkout reached readiness in 79 seconds with a reused npm download cache. The [handover](HANDOVER.md#earlier-production-verification) records the API and tracker permission checks. Run the following commands from the repository root to reproduce the engineering checks.
 
 ```sh
 python -m scripts.verify_research /tmp/axiom-research --archived outputs/arcadia-research.json

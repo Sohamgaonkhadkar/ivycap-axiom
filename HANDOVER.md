@@ -1,5 +1,11 @@
 # Handover
 
+## Release on main
+
+The evidence-research release comes from `feat/evidence-research-graph` through `46e0daf7a09e3ea133fc3cad55f7efa75a3286e7`. Use `main` for the current release. The linked test report records which revision Vercel serves and the release smoke checks. [Production verification](TEST_REPORT.md#production-release-verification) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
+
+Current evidence includes 55 of 70 verified identities and five diligence ranks in the public-HTTP Arcadia run. The local Qwen run verified 69 of 81 identities, produced two supported Arcadia statements, and withheld all draft pairs. The independently researched 15-prospect list retains its own evidence and draft history. [Public-HTTP evidence](outputs/agent-evaluation/arcadia-http-retest.json) · [Local model results](outputs/agent-evaluation/qwen-retest/) · [Independent shortlist](outputs/arcadia-top-15-diligence.md)
+
 ## Local Qwen and evidence verification · 10 December 2026 IST
 
 The prior Cloud checkout, unpushed changes, bundle and Qwen logs were unavailable. The original assignment PDF and the agent upgrade brief were reviewed from the task attachments. Work resumed at GitHub checkpoint `f97364a55e0e56f2cc09d589f8bd65063b915cd1` on `feat/evidence-research-graph`. The live retest used `8fb0cf32fc2bf04c86ba31f5fd7d0314fb85a767`. The follow-up qualification guard is at `ddf86d8f5c619e932aa35dc4e74eae40e3373b94`.
@@ -19,7 +25,7 @@ The prior agent reported a fresh deterministic Arcadia run with 54 of 70 identit
 
 ## Latest checkpoint · 10 December 2026 IST
 
-Continue on `feat/evidence-research-graph`. The checkpoint commit adds current LP cheque-range scoring, ensures explicit privacy requests can proceed after another turn advances an active transcript, and tests the authenticated launch route through model-planned search, evidence review and draft publication using fixtures. See the [continuation prompt](docs/CONTINUATION_PROMPT.md) alongside the original assignment brief. Older entries below describe their own milestones.
+This historical feature-branch checkpoint added current LP cheque-range scoring, enabled explicit privacy requests after another turn advances an active transcript, and tested the authenticated launch route through model-planned search, evidence review and draft publication using fixtures. [Historical continuation prompt](docs/CONTINUATION_PROMPT.md)
 
 ### Evidence at handoff
 
@@ -66,7 +72,7 @@ Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditio
 - A clean checkout of `87a8fee` installed dependencies, built with Node 22.23.5 and reached local API readiness in 79 seconds on the verification host. The cloned checkout reused the npm download cache. The overview, discovery, relationship tracker and voice screens passed at 390, 1100 and 1440 pixels without horizontal overflow.
 - Source availability and undated evidence still limit qualification. The optional paid search path, hosted on-device speech and true participant performance remain unverified. Review the [original assignment crosswalk](docs/assignment-compliance.md) and [practice-call steps](docs/practice-calls.md) before collecting participant evidence.
 
-## Production verification
+## Earlier production verification
 
 The protected Vercel preview built the application from `87a8fee` and returned that revision from `/api/health`. The same tracked runtime files were deployed to production. The public alias returned the exact revision, the expected frontend bundle and a ready database. An anonymous tracker export was rejected with `401`, Analyst export was rejected with `403`, and Investor Relations downloaded the filtered CSV. The production Blob configuration was preserved. [Public demo](https://ivycap-axiom.vercel.app)
 

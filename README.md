@@ -4,6 +4,8 @@ An investor research and practice outreach workspace built for the IvyCap Ventur
 
 [Live demo](https://ivycap-axiom.vercel.app) · [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [Technology stack](#technology-stack) · [Run locally](#getting-started)
 
+The release on `main` includes evidence-grounded research, resumable acquisition, scoped citation review and the versioned sandbox approval flow. The public demo runs on Vercel. Build and runtime checks are recorded in the test report. [Release verification](TEST_REPORT.md#production-release-verification) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
+
 ![Executive overview showing the Arcadia research funnel, approval queue and workload](docs/screenshots/executive-overview.png)
 
 ## Product context
@@ -277,6 +279,8 @@ The script signs in and launches each brief through the product API. It saves th
 ## Testing and evaluation
 
 The public-HTTP Arcadia retest assessed 70 candidates and verified 55 identities. Fifty had a first-party operating signal or regulator listing. Five met the diligence threshold, up from four before targeted first-party retrieval. IFC's historical investment evidence supports an initial mandate review. Current Arcadia eligibility and commitment remain open. [Retest export](outputs/agent-evaluation/arcadia-http-retest.json) · [Independent 15-prospect diligence list](outputs/arcadia-top-15-diligence.md)
+
+The local Qwen Arcadia retest verified 69 of 81 identities and returned two source-supported Research Assistant statements. Its mandate screen retained zero ranked prospects and zero reviewed draft pairs. Across the three local-model briefs, manual review found support for six of seven generated statements. [Local model artifacts](outputs/agent-evaluation/qwen-retest/)
 
 A local 181.7-second synthetic practice run passed 12 labelled dialogue checks and four extraction checks. The local browser test used Chromium’s virtual microphone and the offline speech model. It exercised interruption, review before submission, reopening a session, a simulated microphone denial and transcript export. The latest suite covers permissions, versioned approvals, sandbox delivery, follow-up cancellation and durable workspace state.
 

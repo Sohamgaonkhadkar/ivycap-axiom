@@ -12,6 +12,8 @@
 - [x] Filterable practice tracker, CSV export and isolated workflow verification
 - [x] Three fresh public-source briefs and an individual review of all 15 archived diligence prospects
 - [x] Independently sourced top 15 with component scores, channel rationale and 30 sandbox drafts
+- [ ] Extend the automated Arcadia run beyond five evidence-supported diligence ranks
+- [ ] Produce a model-reviewed outreach pair from the authenticated research workflow
 - [ ] Confirm Arcadia-specific eligibility and current mandates in human diligence
 - [ ] Collect two genuine, consented participant practice transcripts or recordings
 - [ ] Export both consented practice transcripts

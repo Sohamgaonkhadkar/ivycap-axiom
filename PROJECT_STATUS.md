@@ -2,7 +2,13 @@
 
 IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and Arcadia Venture Debt Fund I are fictional. Public organisational evidence, synthetic employee operations and sandbox outreach have separate provenance.
 
-## Final refinement verification
+## Evidence research release
+
+- The release on `main` includes structured brief interpretation, bounded public search, checkpoint recovery, claim-level review and scoped Research Assistant answers. The GitHub and Vercel release checks are recorded in the test report. [Release verification](TEST_REPORT.md#production-release-verification)
+- The public-HTTP Arcadia retest verified 55 of 70 identities and ranked five for diligence. The local Qwen retest verified 69 of 81 identities and returned two supported Arcadia statements. Its mandate screen yielded zero ranks and zero reviewed draft pairs. [Measured results](docs/evaluation-summary.md) · [Live model artifacts](outputs/agent-evaluation/qwen-retest/)
+- The independent 15-prospect list contains public evidence, component scores, channel decisions and 30 practice drafts. Current eligibility and capacity remain open. [Diligence shortlist](outputs/arcadia-top-15-diligence.md)
+
+## Earlier refinement verification
 
 - Added a separate [15-prospect diligence shortlist](outputs/arcadia-top-15-diligence.md) with first-party deal evidence, score components, and 30 sandbox drafts. The strongest venture-debt comparators are IFC and SIDBI. The list includes two distribution channels. Arcadia-specific eligibility and current mandates remain open.
 - Updated discovery to follow official registry links and group candidates by direct fit, competing managers and distribution partners. The updated Arcadia run verified 55 identities and screened four diligence prospects. Public evidence did not establish an eligible direct allocator or a ₹25 crore commitment. [Measured results](docs/evaluation-summary.md)
