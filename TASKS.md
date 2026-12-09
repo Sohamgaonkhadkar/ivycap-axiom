@@ -11,6 +11,8 @@
 - [x] Relationship stage, practice outcome, next action and audit trail
 - [x] Filterable practice tracker, CSV export and isolated workflow verification
 - [x] Three fresh public-source briefs and an individual review of all 15 archived diligence prospects
+- [x] Independently sourced top 15 with component scores, channel rationale and 30 sandbox drafts
+- [ ] Confirm Arcadia-specific eligibility and current mandates in human diligence
 - [ ] Collect two genuine, consented participant practice transcripts or recordings
 - [ ] Export both consented practice transcripts
 - [ ] Record the 3–5 minute demo video

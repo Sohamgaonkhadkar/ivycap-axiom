@@ -236,7 +236,7 @@ npm run build --prefix frontend
 
 [Test report](docs/evaluation-summary.md) · [Verification procedures](TEST_REPORT.md) · [Design note](docs/architecture-note.md) · [Test report PDF](docs/evaluation-summary.pdf) · [Design note PDF](docs/architecture-note.pdf)
 
-[Verified organisations CSV](outputs/verified-organisations.csv) · [Current prospect dossiers and drafts](outputs/final-prospects.md) · [Practice tracker CSV](outputs/verification/outreach-tracker-practice.csv)
+[Top 15 public-evidence shortlist and drafts](outputs/arcadia-top-15-diligence.md) · [Shortlist CSV](outputs/arcadia-top-15-diligence.csv) · [Automated verified organisations CSV](outputs/verified-organisations.csv) · [Practice tracker CSV](outputs/verification/outreach-tracker-practice.csv)
 
 ## Limitations
 
