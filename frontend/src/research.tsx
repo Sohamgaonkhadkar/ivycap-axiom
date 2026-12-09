@@ -1,0 +1,225 @@
+import { ArrowDownToLine, ArrowRight, Check, ChevronRight, CircleAlert, CircleCheck, ExternalLink, FlaskConical,
+  Globe2, ListFilter, Search, ShieldCheck, Sparkles, Telescope, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
+import type { AppProps, Claim, Investor, ParsedBrief, Run } from './lib'
+import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from './ui'
+
+const defaultBrief = 'Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.'
+const stages = ['Understand brief','Discover organisations','Retrieve and verify sources','Deduplicate and rank','Generate outreach','Complete']
+
+export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
+  const [brief, setBrief] = useState(defaultBrief)
+  const [exclusions, setExclusions] = useState('')
+  const [target, setTarget] = useState(30)
+  const [scope, setScope] = useState('')
+  const [runId, setRunId] = useState('')
+  const [parsed, setParsed] = useState<ParsedBrief>()
+  const [busy, setBusy] = useState('')
+  const canRun = actor.role !== 'relations'
+  const history = useData<Run[]>('/research/runs?' + query({ fund_id: fundId }), 4500)
+  const active = history.data?.find(run => ['queued','running'].includes(run.status))
+  const selected = runId || active?.id || history.data?.[0]?.id
+  const run = useData<Run>(selected ? '/research/runs/' + selected : null, 2600)
+  const stage = run.data?.stage.toLowerCase().startsWith('complete') ? 'Complete' : run.data?.stage
+  const current = stages.indexOf(stage ?? '')
+  const complete = run.data && ['completed','partial'].includes(run.data.status)
+
+  function body() {
+    return { fund_id: fundId, brief, exclusions: exclusions.split(/[,\n]/).map(v => v.trim()).filter(Boolean), target, scope: scope || null }
+  }
+  async function launch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy('launch')
+    try {
+      const result = await api<{id: string}>('/research/runs', 'POST', body())
+      setRunId(result.id); history.reload(); notify('Live research started')
+    } catch (error) { notify(messageOf(error), true) } finally { setBusy('') }
+  }
+  async function interpret() {
+    setBusy('interpret')
+    try { setParsed(await api<ParsedBrief>('/research/interpret', 'POST', body())) }
+    catch (error) { notify(messageOf(error), true) } finally { setBusy('') }
+  }
+  async function cancel() {
+    if (!selected) return
+    try { await api('/research/runs/' + selected + '/cancel', 'POST'); notify('Cancellation requested'); run.reload() }
+    catch (error) { notify(messageOf(error), true) }
+  }
+  return <>
+    <Header label="Investments" title="AI Discovery" detail="Turn a sourcing brief into a shortlist supported by public records." />
+    <ErrorBox message={history.error || run.error} />
+    <div className="workflow-grid">
+      <Card className="form-card"><div className="section-heading"><div><h2>Sourcing brief</h2><p>Describe the organisations and investment criteria you want to assess.</p></div>
+        <span className="simple-icon"><Telescope size={20} /></span></div>
+      {canRun ? <form onSubmit={launch} className="stack">
+        <label>Investment brief<textarea value={brief} onChange={e => {setBrief(e.target.value); setParsed(undefined)}} rows={6} minLength={15} maxLength={3000} required /></label>
+        <label>Exclude organisations <span className="muted">Optional</span><textarea value={exclusions} onChange={e => {setExclusions(e.target.value); setParsed(undefined)}} rows={2} placeholder="Names or website domains, separated by commas or new lines" /></label>
+        <div className="form-grid"><label>Geographic scope<select value={scope} onChange={e => {setScope(e.target.value); setParsed(undefined)}}>
+          <option value="">Interpret from brief</option><option value="India">India</option><option value="Global">Global</option><option value="Both">India and global</option></select></label>
+          <label>Verification target<input type="number" min={1} max={60} value={target} onChange={e => setTarget(Number(e.target.value))} required /></label></div>
+        {parsed && <div className="notice neutral"><div><strong>Interpreted requirements</strong><p>{parsed.scope} scope · INR {fmt(parsed.minimum_crore)} crore minimum</p>
+          <div className="chips">{(parsed.categories.length ? parsed.categories : ['All categories']).map(category => <Pill key={category}>{category}</Pill>)}</div>
+          {!!parsed.exclusions.length && <p>Excluded from this run: {parsed.exclusions.join(', ')}</p>}
+        </div></div>}
+        <div className="form-actions"><button className="button primary" disabled={!!busy || !!active}><Sparkles size={17} />{busy === 'launch' ? 'Starting…' : 'Start live research'}</button>
+          <button className="button secondary" type="button" disabled={!!busy} onClick={() => void interpret()}>{busy === 'interpret' ? 'Interpreting…' : 'Preview brief'}</button></div>
+      </form> : <Empty title="Research monitoring" detail="An analyst or fund manager can start a new run." />}
+      </Card>
+      <Card className="progress-card"><div className="section-heading"><div><h2>Research progress</h2><p>{run.data ? 'Started ' + dateLabel(run.data.created_at, true) : 'No research run selected'}</p></div>
+        {run.data && <Status value={run.data.status} />}</div>
+        {run.data ? <>
+          <ol className="timeline">{stages.map((name,index) => <li key={name}
+            className={index < current || complete ? 'done' : index === current ? 'working' : ''}>
+            <span>{index < current || complete ? <Check size={13} /> : <span className="timeline-dot" />}</span><strong>{name}</strong>
+          </li>)}</ol>
+          <div className="progress-counts">{[['Candidates','candidates'],['Verified','verified'],['Ranked','ranked']].map(([label, key]) =>
+            <div key={key}><strong>{run.data?.counts[key as 'candidates'] ?? 0}</strong><small>{label}</small></div>)}</div>
+          {run.data.events?.length ? <details className="details"><summary>Execution log</summary>
+            <ul>{run.data.events.map((event,index) => <li key={index}>{event.detail}</li>)}</ul></details> : null}
+          <div className="form-actions">
+            {canRun && ['queued','running'].includes(run.data.status) && <button className="button secondary" onClick={() => void cancel()}>Cancel run</button>}
+            {complete && <button className="button secondary" onClick={() => navigate('/investors?run=' + run.data?.id)}>View verified results <ArrowRight size={16} /></button>}
+          </div>
+        </> : <Empty title={run.loading ? 'Loading run' : 'Ready for research'} detail="Progress and source verification appear here after a run starts." loading={run.loading} />}
+      </Card>
+    </div>
+    <Card className="spaced"><div className="section-heading padded"><div><h2>Research history</h2><p>Inspect the findings and execution log of previous runs.</p></div></div>
+      <div className="table-wrap"><table><thead><tr><th>Sourcing brief</th><th>Started</th><th>Status</th><th>Verified</th><th></th></tr></thead>
+        <tbody>{history.data?.map(item => <tr key={item.id}><td className="truncate-cell"><strong>{item.brief}</strong></td><td>{dateLabel(item.created_at, true)}</td>
+          <td><Status value={item.status} /></td><td>{item.counts.verified ?? 0} / {item.target}</td>
+          <td><button className="icon-button" aria-label={`Review research run ${item.id}`} onClick={() => setRunId(item.id)}><ChevronRight size={18} /></button></td></tr>)}</tbody></table></div>
+      {!history.data?.length && <Empty title="No research runs yet" loading={history.loading} />}</Card>
+  </>
+}
+
+export function EvidenceList({ claims }: { claims: Claim[] }) {
+  return <div className="evidence-list">{claims.map(claim => <div className="evidence-item" key={claim.id}>
+    <div className="inline-between"><div><span className="eyebrow">{claim.type}</span><h3>{claim.value}</h3></div><Pill tone={claim.status === 'verified' ? 'green' : 'amber'}>{claim.status}</Pill></div>
+    <blockquote>{claim.excerpt}</blockquote><a href={claim.url} target="_blank" rel="noopener noreferrer">{claim.title || 'Open source'} <ExternalLink size={13} /></a>
+    <small>{claim.reliability} · {claim.confidence} confidence · Retrieved {dateLabel(claim.retrieved_at)}{claim.published_at && ' · Published ' + dateLabel(claim.published_at)}</small>
+  </div>)}</div>
+}
+
+function InvestorDetail({ investor, notify, actor, navigate, reload }: { investor: Investor; notify: AppProps['notify']; actor: AppProps['actor']; navigate: AppProps['navigate']; reload: () => void }) {
+  const source = useData<Claim[]>(`/investors/${investor.id}/evidence?run_id=${investor.run_id}`)
+  const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState('Evidence')
+  const canAct = ['admin','manager','relations'].includes(actor.role)
+  async function optOut() {
+    if (!window.confirm(`Record a permanent practice opt-out for ${investor.name}?`)) return
+    setBusy(true)
+    try { await api('/safety/opted_out','POST',{ org_id: investor.id, reason: 'Manually recorded opt-out' }); notify('Permanent opt-out recorded'); reload() }
+    catch (error) { notify(messageOf(error), true) } finally { setBusy(false) }
+  }
+  return <>
+    <div className="chips"><Pill tone="green"><ShieldCheck size={13} />Verified identity</Pill><Pill>{investor.kind}</Pill>
+      {investor.block && <Pill tone="red">{pretty(investor.block)}</Pill>}</div>
+    <p className="muted">{investor.category} · {investor.region}</p>
+    <div className="tabs">{['Evidence','Ranking','Outreach'].map(value => <button key={value} className={value === tab ? 'active' : ''} onClick={() => setTab(value)}>{value}</button>)}</div>
+    {tab === 'Evidence' && <><ErrorBox message={source.error} />{source.data?.length ? <EvidenceList claims={source.data} /> :
+      <Empty title={source.loading ? 'Loading evidence' : 'No evidence for this run'} loading={source.loading} />}</>}
+    {tab === 'Ranking' && <div className="stack detail-stack">
+      <div className="inline-between"><h3>{investor.position ? `Rank #${investor.position}` : 'Directory prospect'}</h3><Pill tone="green">{investor.score} / 100</Pill></div>
+      <p>{investor.explanation}</p><Pill tone="amber">{investor.eligibility}</Pill>
+      {Object.entries(investor.breakdown).map(([key, points]) => <div className="score-bar" key={key}><span>{pretty(key)}</span>
+        <div><i style={{width: `${points / (key === 'capacity' || key === 'experience' ? 25 : ['evidence','contact'].includes(key) ? 10 : 15) * 100}%`}} /></div><strong>{points}</strong></div>)}
+      <h3>Unknown or needs review</h3><ul className="plain-list">{investor.missing.map(value => <li key={value}>{value}</li>)}</ul>
+    </div>}
+    {tab === 'Outreach' && <div className="stack detail-stack">
+      <div className="chips"><Pill tone="green">{investor.strategy.channel}</Pill><Pill>{investor.strategy.role}</Pill></div>
+      <p>{investor.strategy.rationale}</p><p>{investor.strategy.next}</p>
+      <button className="button secondary" onClick={() => navigate('/outreach?run=' + investor.run_id)}>View practice drafts <ChevronRight size={16} /></button>
+    </div>}
+    {canAct && !investor.block && <div className="form-actions"><button className="button danger" disabled={busy} onClick={() => void optOut()}>Record permanent opt-out</button></div>}
+  </>
+}
+
+export function Investors({ fundId, actor, notify, navigate, rankOnly = false }: AppProps & { rankOnly?: boolean }) {
+  const [q, setQ] = useState('')
+  const [category, setCategory] = useState('')
+  const [runId, setRunId] = useState(() => new URLSearchParams(window.location.search).get('run') ?? '')
+  const [current, setCurrent] = useState<Investor>()
+  const history = useData<Run[]>('/research/runs?' + query({ fund_id: fundId }))
+  const all = useData<{ run_id: string; items: Investor[]; categories: string[] }>('/investors?' + query({
+    fund_id: fundId, run_id: runId, q, category, ranked: rankOnly,
+  }))
+  const displayed = all.data?.items ?? []
+  const active = current && (displayed.find(item => item.id === current.id) ?? current)
+  return <>
+    <Header label="Investments" title={rankOnly ? 'Investor ranking' : 'Investor directory'}
+      detail={rankOnly ? 'Review the leading candidates, supporting evidence, and points requiring diligence.' :
+        'Inspect sourced organisations, verification details, and outreach restrictions.'}
+      actions={all.data?.run_id && <Download href={`/api/research/runs/${all.data.run_id}/export`}>Export evidence</Download>} />
+    <ErrorBox message={all.error} />
+    <div className="toolbar">
+      <label className="searchbox"><Search size={17} /><input aria-label="Search investors" placeholder="Search organisation or category" value={q} onChange={e => setQ(e.target.value)} /></label>
+      <select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
+        {all.data?.categories.map(item => <option key={item}>{item}</option>)}</select>
+      <select aria-label="Research run" value={runId} onChange={e => setRunId(e.target.value)}><option value="">Latest completed run</option>
+        {history.data?.filter(run => ['completed','partial'].includes(run.status)).map(run => <option key={run.id} value={run.id}>{dateLabel(run.created_at,true)} · {run.counts.verified ?? 0} verified</option>)}</select>
+    </div>
+    <Card><div className="section-heading padded list-heading"><div><h2>{rankOnly ? 'Ranked shortlist' : 'Verified organisations'}</h2><p>{displayed.length} {displayed.length === 1 ? 'organisation' : 'organisations'}</p></div>
+      {rankOnly && <Pill tone="amber">Eligibility requires human review</Pill>}</div>
+      {displayed.length ? <div className="table-wrap"><table><thead><tr>{rankOnly && <th>Rank</th>}<th>Organisation</th><th>Category</th>
+        <th>{rankOnly ? 'Fit score' : 'Evidence'}</th><th>{rankOnly ? 'Channel' : 'Prospect type'}</th><th></th></tr></thead>
+        <tbody>{displayed.map(item => <tr key={item.id}>
+          {rankOnly && <td><span className="rank-chip">{item.position}</span></td>}<td><button className="table-name" onClick={() => setCurrent(item)}>
+            <span className="avatar small">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.region}</small></span></button></td>
+          <td>{item.category}</td><td>{rankOnly ? <strong className="score">{item.score}<small> / 100</small></strong> :
+            item.block ? <Pill tone="red">{pretty(item.block)}</Pill> : <Pill tone="green"><ShieldCheck size={12} />Verified identity</Pill>}</td>
+          <td>{rankOnly ? item.strategy.channel : item.kind}</td><td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item)}><ChevronRight size={18} /></button></td>
+        </tr>)}</tbody></table></div> : <Empty title={all.loading ? 'Loading investor data' : 'No matching organisations'}
+          detail={all.data?.run_id ? 'Change the category or search terms.' : 'Run live research to populate the directory.'} loading={all.loading}
+          action={!all.data?.run_id && !all.loading && <button className="button secondary" onClick={() => navigate('/discovery')}>Open discovery</button>} />}
+    </Card>
+    {active && <Drawer title={active.name} close={() => setCurrent(undefined)}><InvestorDetail investor={active} actor={actor} notify={notify} navigate={navigate} reload={() => {all.reload(); setCurrent(undefined)}} /></Drawer>}
+  </>
+}
+
+type SearchResult = { name: string; score: number; reason: string; evidence: { type: string; value: string; url: string; title: string; excerpt: string }[] }
+export function Assistant({ fundId }: AppProps) {
+  const [input, setInput] = useState('')
+  const [q, setQ] = useState('')
+  const search = useData<{ results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
+  return <>
+    <Header label="Research & controls" title="Research assistant" detail="Search recorded investor evidence with natural-language keywords and open the original sources." />
+    <Card className="form-card"><form className="assistant-form" onSubmit={e => { e.preventDefault(); setQ(input.trim()) }}>
+      <label className="searchbox"><Search size={18} /><input aria-label="Research question" value={input} onChange={e => setInput(e.target.value)} maxLength={160} placeholder="Try Indian institutional investors with private credit experience" required /></label>
+      <button className="button primary"><Search size={16} />Search evidence</button></form></Card>
+    <ErrorBox message={search.error} />
+    {search.data?.results.length ? <div className="results-grid">{search.data.results.map(result => <Card key={result.name} className="form-card">
+      <div className="inline-between"><h2>{result.name}</h2><Pill tone="green">{result.score} / 100</Pill></div>
+      <p>{result.reason}</p><div className="stack compact">{result.evidence.slice(0,3).map((claim, n) => <a className="source-link" href={claim.url} key={n} target="_blank" rel="noreferrer">{claim.type} · {claim.title} <ExternalLink size={13} /></a>)}</div>
+    </Card>)}</div> : q && <Card className="spaced"><Empty title={search.loading ? 'Searching recorded evidence' : 'No evidence found'} loading={search.loading} /></Card>}
+  </>
+}
+
+export function Evaluation({ fundId }: AppProps) {
+  const evaluation = useData<Run[]>('/system/evaluation?' + query({ fund_id: fundId }))
+  const [current, setCurrent] = useState<Run>()
+  return <>
+    <Header label="Research & controls" title="Evaluation" detail="Review measured research outcomes and export evidence, rankings, and drafts." />
+    <ErrorBox message={evaluation.error} />
+    <div className="results-grid">{evaluation.data?.map(run => <Card key={run.id} className="form-card">
+      <div className="inline-between"><h2>Research run</h2><Status value={run.status} /></div>
+      <p className="muted">{dateLabel(run.created_at,true)} · {run.counts.elapsed_seconds ?? '—'} sec</p>
+      <div className="progress-counts"><div><strong>{run.counts.candidates ?? 0}</strong><small>Candidates</small></div>
+        <div><strong>{run.counts.verified ?? 0}</strong><small>Verified</small></div><div><strong>{run.counts.claims ?? 0}</strong><small>Evidence claims</small></div></div>
+      <div className="form-actions"><button className="button secondary" onClick={() => setCurrent(run)}>Run details</button>
+        <Download href={`/api/research/runs/${run.id}/export?format=json`}>JSON</Download><Download href={`/api/research/runs/${run.id}/export`}>CSV</Download></div>
+    </Card>)}</div>
+    {!evaluation.data?.length && <Card><Empty title={evaluation.loading ? 'Loading evaluation' : 'No completed research evaluation'} loading={evaluation.loading} /></Card>}
+    {current && <Drawer title="Run evaluation" close={() => setCurrent(undefined)}>
+      <div className="stack"><Status value={current.status} /><p>{current.brief}</p>
+        <dl className="facts-list">{Object.entries(current.counts).filter(([, v]) => typeof v === 'number').map(([key,value]) =>
+          <div key={key}><dt>{pretty(key)}</dt><dd>{value as number}</dd></div>)}</dl>
+        <h3>Source checks requiring review</h3>
+        {Object.keys(current.counts.source_failures ?? {}).length ?
+          <ul className="plain-list">{Object.entries(current.counts.source_failures ?? {}).map(([key,value]) => <li key={key}>{key} · {value}</li>)}</ul> :
+          <p className="muted">No source failures were recorded.</p>}
+      </div>
+    </Drawer>}
+  </>
+}

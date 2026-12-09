@@ -1,9 +1,11 @@
 # Project status
 
-Current phase is project foundation. Estimated completion 5% of core implementation.
+Current phase is integrated MVP verification. About 85% of P0 and 60% of P1 are implemented, based on the checklist in TASKS.md.
 
-- IN PROGRESS — Application setup, persistence and research integrations.
-- NOT STARTED — Ranking, outreach, voice, relationships, analytics, team and browser evaluation.
-- BLOCKED — Original assignment PDF has not been attached. Optional provider API keys are absent.
+- COMPLETED — Live default-brief research acquired 80 candidates, verified 66 identities, captured 238 cited claims, and ranked 15 organisations. Two drafts per ranked organisation were generated. The production TypeScript build passes.
+- IMPLEMENTED BUT UNTESTED — Integrated browser approval, sandbox delivery and scheduling, practice voice and export, historical filters, fictional task assignment, and session persistence. Automated verification is in progress.
+- IN PROGRESS — Submission exports and reports, reproducible tests, and browser verification.
+- BLOCKED — The original assignment PDF is missing. Two consenting human practice sessions still need to be conducted. GitHub push was deferred at the user's request. Optional Tavily credentials are absent and are unnecessary for the default live run.
+- NOT STARTED — Optional external test email, telephony, startup intelligence, and advanced ingestion.
 
-The workspace started without a repository or application files. Public website connectivity and npm registry connectivity were checked. See TEST_REPORT.md for implementation results as they are verified.
+The current preview database contains real public-source research and synthetic employees. It does not contain fabricated practice conversations. No paid search or model requests were made.
