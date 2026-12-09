@@ -53,7 +53,7 @@ def classify(example):
                     },
                 },
             },
-            timeout=7,
+            timeout=httpx.Timeout(15, connect=5),
         )
         response.raise_for_status()
         candidate = response.json()["candidates"][0]
@@ -66,6 +66,8 @@ def classify(example):
             return topic
     except httpx.HTTPStatusError as exc:
         log.info("Gemini rehearsal returned HTTP %s", exc.response.status_code)
+    except httpx.TimeoutException:
+        log.info("Gemini rehearsal timed out")
     except (httpx.RequestError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         log.info("Gemini rehearsal could not classify the sample")
     return None
