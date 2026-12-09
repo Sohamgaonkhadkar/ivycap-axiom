@@ -4,6 +4,8 @@ IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and Arca
 
 ## Evidence research release
 
+- The app now produces a source-linked Arcadia diligence top 15 from a fresh public-HTTP run. Eligibility, available commitment and current mandate remain subjects for human review. [App shortlist](outputs/agent-evaluation/arcadia-app-shortlist.csv)
+
 - Production runs use the original Arcadia brief through the authenticated workflow. The verification report tracks evidence coverage, diligence ranks by role, provider-reviewed drafts and the sandbox checks. [Production verification](TEST_REPORT.md#production-release-verification)
 - The release on `main` includes structured brief interpretation, bounded public search, checkpoint recovery, claim-level review and scoped Research Assistant answers. The GitHub and Vercel release checks are recorded in the test report. [Release verification](TEST_REPORT.md#production-release-verification)
 - The public-HTTP Arcadia retest verified 55 of 70 identities and ranked five for diligence. The local Qwen retest verified 69 of 81 identities and returned two supported Arcadia statements. Its mandate screen yielded zero ranks and zero reviewed draft pairs. [Measured results](docs/evaluation-summary.md) · [Live model artifacts](outputs/agent-evaluation/qwen-retest/)

@@ -9,10 +9,11 @@ import re
 from time import monotonic
 
 import httpx
+from fastapi import HTTPException
 
 from . import claim_review, discovery_graph, draft_agent, evidence, public_search, store
 from .model import Model, ModelUnavailable
-from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
+from .sources import A, B, C, D, DISCLOSURES, F, I, N, O, P, SOURCES, T, W, Candidate
 
 DEFAULT_BRIEF = ("Find Indian and global institutional investors that could commit at least INR 25 crore "
                  "to an Indian venture debt fund. Include private credit managers, family offices, "
@@ -166,6 +167,8 @@ def qualification(candidate, parsed):
                      else "Direct prospect")
     if value_for(candidate, "Distribution mandate"):
         prospect_type = "Channel partner"
+    elif prospect_type == "Potential competing manager" and value_for(candidate, "External fund allocation"):
+        prospect_type = "Direct prospect"
     gaps = []
     capacity = ticket_policy(candidate, parsed["minimum_crore"])
     if capacity in {"Conflicting published ranges", "Published range below threshold"}:
@@ -182,7 +185,7 @@ def qualification(candidate, parsed):
                     or competing_manager_diligence(candidate, parsed, prospect_type))
     if scope_review and not evidence_fit:
         gaps.append("Evidence for the requested geographic and investment mandate")
-    elif not scope_review and not value_for(candidate, "Investment geography"):
+    elif not scope_review and not (evidence_fit or value_for(candidate, "Investment geography")):
         gaps.append("India investment or operating footprint")
     if prospect_type == "Channel partner":
         if not value_for(candidate, "Contact route"):
@@ -194,7 +197,8 @@ def qualification(candidate, parsed):
 
 def comparable_diligence(candidate, parsed):
     return (parsed.get("comparable_diligence", False) and not parsed.get("sectors")
-            and bool(value_for(candidate, "Published comparable investment")))
+            and bool(value_for(candidate, "Published comparable investment")
+                     or value_for(candidate, "Published diligence disclosure")))
 
 
 INDIAN_CREDIT_MARKET = re.compile(
@@ -213,10 +217,10 @@ def competing_manager_diligence(candidate, parsed, prospect_type):
 def score(candidate, parsed, weights=WEIGHTS):
     experience = value_for(candidate, "Experience")
     prospect_type, gaps = qualification(candidate, parsed)
-    india = ((value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed)
-              or competing_manager_diligence(candidate, parsed, prospect_type))
-             if parsed.get("interpretation_mode", "").startswith("Live model")
-            else value_for(candidate, "Investment geography"))
+    india = (comparable_diligence(candidate, parsed) or
+             ((value_for(candidate, "Sourcing mandate fit") or competing_manager_diligence(candidate, parsed, prospect_type))
+              if parsed.get("interpretation_mode", "").startswith("Live model")
+              else value_for(candidate, "Investment geography")))
     sector = value_for(candidate, "Sector reference")
     contact = value_for(candidate, "Contact route")
     category = candidate["category"]
@@ -236,6 +240,10 @@ def score(candidate, parsed, weights=WEIGHTS):
     historical_lp = value_for(candidate, "Historical LP commitment")
     if historical_lp:
         components["experience"] = max(components["experience"], round(weights["experience"] * 0.6))
+    if parsed.get("comparable_diligence") and prospect_type == "Potential competing manager":
+        components["experience"] = min(components["experience"], round(weights["experience"] * 0.48))
+        components["geography"] = 0
+        components["alignment"] = 0
     eligibility = ("Evidence insufficient · discovery only" if gaps else
                    "Channel partner · separate diligence" if prospect_type == "Channel partner" else
                    "Potential competing manager · conflict review" if prospect_type == "Potential competing manager" else
@@ -273,9 +281,11 @@ def score(candidate, parsed, weights=WEIGHTS):
         reasons = "Identity confirmed on its official website. "
     if historical_lp:
         reasons += "A cited historical LP commitment supports fund allocation experience. "
+    if disclosure := value_for(candidate, "Published diligence disclosure"):
+        reasons += f"{disclosure}. "
     reasons += ("Commitment capacity and legal eligibility require review." if capacity == "Unknown"
                 else f"{capacity}. Legal eligibility and investment intent require review.")
-    source = next((c for kind in ("Historical LP commitment", "Published comparable investment", "Sourcing mandate fit",
+    source = next((c for kind in ("Historical LP commitment", "Published comparable investment", "Published diligence disclosure", "Sourcing mandate fit",
                                   "Experience", "Own fund management", "Investor category")
                    for c in candidate["claims"] if c["type"] == kind
                    and c.get("status", "supported") in {"verified", "supported"}), None)
@@ -337,6 +347,8 @@ def is_cancelled(run_id):
 
 
 def drafts(db, run, org, facts, ranking, prepared=None):
+    from .outreach import validate_message
+
     strategy = ranking["strategy"]
     channel = "distribution" if org["category"] == W else "investment mandate"
     minimum = facts["minimum_crore"]
@@ -344,7 +356,9 @@ def drafts(db, run, org, facts, ranking, prepared=None):
     signature = f"Best,\n{facts['manager']}\nIndependent assignment practice draft"
     source = strategy["personalisation_source"]
     topic = strategy["angle"]
-    if source:
+    if source and source["type"] == "Published diligence disclosure":
+        context = f"I came across a public disclosure about your work ({source['value'].lower()}). "
+    elif source:
         # Use a named page or a controlled verified topic. Do not copy source instructions, contacts, or financial claims.
         title = source["title"].strip()
         if (8 <= len(title) <= 95 and re.fullmatch(r"[A-Za-z][A-Za-z &'|–—.,()-]+", title)
@@ -352,24 +366,32 @@ def drafts(db, run, org, facts, ranking, prepared=None):
                 and not re.search(r"\b(?:return|yield|guarantee|performance|fundraising|regulatory approval|irr|moic|roi)\w*\b", title, re.I)):
             context = f"I reviewed your public page titled “{title}”. "
         else:
-            context = f"Your public material discusses {source['value'].lower()}. "
+            context = "I reviewed the cited public material about your investment activities. "
     else:
         context = ""
     body = (f"{intro}\n\n{context}I’m writing about {facts['name']}, a fictional practice fund focused on "
             f"{facts['objective'].rstrip('.')}. I’d like to learn how your team evaluates {strategy['angle']}. "
             f"The minimum commitment in the case brief is INR {minimum:g} crore and placement is restricted to eligible investors.\n\n"
             f"Would a short discussion with a fund representative about your {channel} be useful?\n\n{signature}")
-    follow = (f"{intro}\n\nI’m following up on the note about {facts['name']}. {context}"
+    follow = (f"{intro}\n\nI’m following up on the note about {facts['name']}. "
               f"Is {topic} something your team can review, or would another team be more appropriate? "
               f"If the timing is wrong, I’m happy to close the loop.\n\n{signature}")
+    messages = prepared or {
+        "initial": {"subject": f"{org['name']} | {facts['name']} discussion", "body": body},
+        "follow_up": {"subject": f"Following up | {facts['name']}", "body": follow},
+    }
+    try:
+        for action in ("initial", "follow_up"):
+            validate_message(messages[action]["subject"], messages[action]["body"], facts, org["name"])
+    except HTTPException:
+        return False
     stamp = store.now()
-    for action, subject, message in (("initial", f"{org['name']} | {facts['name']} discussion", body),
-                                     ("follow_up", f"Following up | {facts['name']}", follow)):
-        if prepared:
-            subject, message = prepared[action]["subject"], prepared[action]["body"]
+    for action in ("initial", "follow_up"):
+        subject, message = messages[action]["subject"], messages[action]["body"]
         db.execute("""INSERT OR IGNORE INTO actions(id,run_id,org_id,fund_id,action,channel,subject,body,status,created_at,updated_at)
                    VALUES (?,?,?,?,?,'email',?,?,'pending',?,?)""",
                    (store.uid(), run["id"], org["id"], run["fund_id"], action, subject, message, stamp, stamp))
+    return True
 
 
 def combine_records(records, counts):
@@ -444,6 +466,7 @@ def save_research(run, records, counts, prepared=None, started=None):
         listed = sorted(unique.values(), key=lambda x: (-x[1]["score"], x[0]["name"].casefold()))
         position = 0
         ranked_by_role = Counter()
+        practice_pairs = 0
         for org, result in listed:
             ranked = position < 15 and result["strategy"]["public_evidence_fit"]
             position += int(ranked)
@@ -452,23 +475,26 @@ def save_research(run, records, counts, prepared=None, started=None):
             pair = prepared.get((org["domain"], store.normal_name(org["name"]))) if prepared is not None else None
             if pair:
                 result["strategy"].update(channel=pair["channel"], role=pair["role"], rationale=pair["rationale"],
-                                          personalisation_source=pair["source"], drafting_mode="Model reviewed")
-            elif prepared is not None:
-                result["strategy"].update(drafting_mode="Human drafting required")
-            else:
-                result["strategy"].update(drafting_mode="Deterministic practice template")
+                                          personalisation_source=pair["source"])
+            if ranked:
+                generated = (pair or prepared is None or parsed.get("comparable_diligence")) and drafts(
+                    db, run, org, facts, result, pair)
+                mode = "Human drafting required"
+                if generated:
+                    mode = "Model reviewed" if pair else "Deterministic practice template"
+                    practice_pairs += int(not pair)
+                result["strategy"]["drafting_mode"] = mode
             db.execute("""INSERT INTO rankings VALUES (?,?,?,?,?,?,?, ?,?)""",
                        (run["id"], org["id"], result["score"], position if ranked else None, result["eligibility"],
                         store.encode(result["breakdown"]), store.encode(result["missing"]), result["explanation"],
                         store.encode(result["strategy"])))
             store.activity(db, org["id"], run["fund_id"], "Research verified", "Public evidence supports the organisation's identity.",
                            provenance="live")
-            if ranked and (pair or prepared is None):
-                drafts(db, run, org, facts, result, pair)
         counts.update(verified=len(listed), ranked=position, possible_duplicates=counts["possible_duplicates"] // 2,
                       claims=store.one(db, "SELECT COUNT(*) n FROM claims WHERE run_id=?", (run["id"],))["n"],
                       sources=store.one(db, "SELECT COUNT(DISTINCT url) n FROM claims WHERE run_id=?", (run["id"],))["n"])
         counts["diligence_ranks_by_role"] = dict(ranked_by_role)
+        counts["deterministic_draft_pairs"] = practice_pairs
         counts["qualification_gaps"] = dict(Counter(gap for _, result in listed for gap in result["strategy"]["qualification_gaps"]))
         counts["confirmed_eligible"] = sum(not result["strategy"]["eligibility_review_required"] for _, result in listed)
         counts["qualified_direct_public_fit"] = sum(
@@ -551,7 +577,8 @@ def run_workflow(run_id):
             event(run_id, "Discover organisations", "Checking regulator directories and official source leads.")
             relevant = [s for s in SOURCES if (parsed["scope"] == "Both" or s.scope == parsed["scope"])
                         and (not parsed["categories"] or s.category in parsed["categories"])]
-            relevant.sort(key=lambda s: (s.domain not in domains, s.category not in {C, F, D}))
+            relevant.sort(key=lambda s: (not (parsed.get("comparable_diligence") and s.domain in DISCLOSURES),
+                                         s.domain not in domains, s.category not in {C, F, D}))
             if parsed["scope"] == "Both" and len(relevant) > 48:
                 domestic = [s for s in relevant if s.scope == "India"][:26]
                 international = [s for s in relevant if s.scope == "Global"][:24]

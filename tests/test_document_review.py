@@ -99,6 +99,34 @@ def test_ticket_policy_distinguishes_current_lp_range_and_historical_activity():
     assert research.ticket_policy(record,50) == "Conflicting published ranges"
 
 
+def test_counterparty_disclosure_needs_attributed_evidence_and_does_not_confirm_eligibility(monkeypatch):
+    from backend.axiom import research, sources
+
+    candidate = next(item for item in sources.SOURCES if item.name == "Blue Earth Capital")
+    release = sources.DISCLOSURES[candidate.domain]
+    quote = ("NAIIF has raised and deployed INR 7 billion, including greenshoe option. Key global impact "
+             "investors like Blue Earth Capital, Anthos Fund & Asset Management and Calvert Impact Capital "
+             "had participated in the first close")
+    source = evidence.Page(release.url, "First close announcement", (quote,), (), None, digest="fixture")
+    monkeypatch.setattr(evidence, "page", lambda client, url, domain: None)
+    assert evidence.matched_disclosure(None, candidate, []) is None
+    monkeypatch.setattr(evidence, "page", lambda client, url, domain: source)
+    claim, lead, _ = evidence.matched_disclosure(None, candidate, [])
+    assert claim["excerpt"] == quote and claim["url"] == release.url
+    assert lead.external_allocation
+    assert evidence.matched_disclosure(None, sources.Candidate("Other firm", sources.C, "Global", candidate.url), []) is None
+    record = {"category": sources.C, "claims": [claim, {**claim, "type": "External fund allocation"}] + [
+        evidence.claim(kind, value, source, quote) for kind, value in (
+            ("Investor category", sources.C), ("Operating presence", "Official profile"), ("Experience", "Private credit"),
+        )]}
+    parsed = {**research.interpret(research.DEFAULT_BRIEF, 25), "interpretation_mode": "Live model · fixture"}
+    strategy = research.score(record, parsed)["strategy"]
+    assert strategy["prospect_type"] == "Direct prospect"
+    assert strategy["public_evidence_fit"] and strategy["eligibility_review_required"]
+    assert strategy["commitment_capacity"] == "Unknown"
+    assert not research.score(record, {**parsed, "sectors": ["Healthcare"]})["strategy"]["public_evidence_fit"]
+
+
 def test_first_party_credit_activity_only_qualifies_competing_manager_diligence():
     from backend.axiom import research
     from backend.axiom.sources import C, D

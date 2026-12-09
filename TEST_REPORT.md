@@ -1,5 +1,11 @@
 # Test report
 
+## App-generated Arcadia shortlist
+
+A fresh SQLite run used the authenticated research API with the original Arcadia brief and public HTTP sources. The worker assessed 70 organisations, verified 58 and ranked 15 for diligence with source excerpts. The shortlist includes 13 direct prospects and two distribution channels. All ranked source links responded on recheck. Arcadia-specific eligibility and current commitment capacity remain open. The run generated 30 pending, sandbox-only practice drafts without a configured model. [App export](outputs/agent-evaluation/arcadia-app-shortlist.csv)
+
+The worker checks live institution and counterparty disclosures against the named organisation and activity. It records indicative or adjacent evidence explicitly. A proposed investment on its own does not satisfy the comparable-activity gate. An external allocation may support a direct diligence prospect. A manager's own lending activity still requires a conflict check. The separate historically researched shortlist remains an independent reference. All 82 backend tests passed locally.
+
 ## Production release verification
 
 The qualification and outreach implementation is on `main`. All 80 backend tests passed, along with frontend lint and the production build. The current suite adds coverage for specific deal citations, first-party diligence, conflict rejection and the nested schema passed to Gemini.

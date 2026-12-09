@@ -14,7 +14,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import httpx
 from lxml import html
 
-from .sources import B, I, P
+from .sources import B, DISCLOSURES, I, P, SOURCES
 from .store import normal_name
 
 RBI = "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657"
@@ -203,7 +203,7 @@ def matches_name(text, candidate):
 
 CATEGORY_PATTERNS = {
     "Private credit manager": r"\b(private (?:debt|credit)|direct lend(?:ing|er)|venture debt|specialty finance|structured credit|credit strateg(?:y|ies))\b",
-    "Development finance": r"\b(development finance|development bank|development institution|private sector development|development impact)\b",
+    "Development finance": r"\b(development finance|development bank|development institution|private sector development|development impact|development cooperation)\b",
     "Fund of funds": r"\b(fund[s]? of funds|fund[- ]of[- ]funds)\b",
     "Insurer": r"\b(insurance company|life insurance|general insurance|insur(?:er|ance) products)\b",
     "Bank": r"\b(bank(?:ing)?|deposits)\b",
@@ -221,7 +221,7 @@ EXPERIENCE = (
 )
 COUNTRY = r"\b(?:India|Indian|Mumbai|Bengaluru|Bangalore|New Delhi|Gurugram|Chennai|Hyderabad)\b"
 CLOSURE = re.compile(r"\b(?:has ceased operations|was dissolved|no longer operates|entered liquidation)\b", re.I)
-ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?|currently invests?|have taken venture debt from us|extending venture debt)\b", re.I)
+ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?|currently invests?|have taken venture debt from us|extending venture debt|provides capital commitments to eligible|signed a subscription agreement to invest|approving a.{0,32}senior debt facility)\b", re.I)
 INVESTING = re.compile(
     r"\b(?:we (?:invest|lend|finance|provide|manage)|our (?:funds|investments|portfolio|loans|strategy)|"
     r"invest(?:ed|s|ing)? (?:in|up to)|(?:fund|investment|lending) strategy|investment team|portfolio companies|"
@@ -281,6 +281,33 @@ def comparable_investment(source, candidate):
     return None
 
 
+def disclosure_lead(candidate):
+    lead = DISCLOSURES.get(candidate.domain)
+    if lead and any(s.name == candidate.name and s.domain == candidate.domain for s in SOURCES):
+        return lead
+    return None
+
+
+def matched_disclosure(client, candidate, pages):
+    lead = disclosure_lead(candidate)
+    if not lead:
+        return None
+    source = next((record for record in pages if record.url == lead.url), None)
+    if source is None:
+        source = page(client, lead.url, official_domain(lead.url))
+    if source is None:
+        return None
+    pattern = re.compile(lead.reference, re.I)
+    for line in source.elements:
+        if NON_MANDATE.search(line):
+            continue
+        match = pattern.search(line)
+        if match and len(match.group()) <= 400:
+            return (claim("Published diligence disclosure", lead.description, source, match.group(), status="supported",
+                          confidence="Medium", reliability="Published institution or transaction counterparty"), lead, source)
+    return None
+
+
 def verify_official(client, candidate, sector_terms=()):
     root = urlsplit(candidate.url)
     host = candidate.domain
@@ -291,8 +318,15 @@ def verify_official(client, candidate, sector_terms=()):
     if not target:
         alternate = "https://" + (host if root.hostname.startswith("www.") else "www." + host) + "/"
         target = page(client, alternate, host)
+    if not target and (lead := disclosure_lead(candidate)) and lead.identity_url:
+        target = page(client, lead.identity_url, official_domain(lead.identity_url))
     if not target:
         return None, "unavailable"
+    def is_own_source(url):
+        domain = official_domain(url)
+        return domain == host or domain.endswith("." + host)
+
+    external_identity = not is_own_source(target.url)
     identity = next((element for element in target.elements if len(element) <= 430 and matches_name(element, candidate)), None)
     if not identity:
         return None, "identity not supported"
@@ -308,7 +342,7 @@ def verify_official(client, candidate, sector_terms=()):
         for source in pages:
             elements = [element for element in source.elements
                         if not NON_MANDATE.search(element) and predicate(element)
-                        and (source not in supplemental or matches_name(element, candidate))]
+                        and ((not external_identity and source not in supplemental) or matches_name(element, candidate))]
             excerpt = best_excerpt(elements, pattern)
             if excerpt:
                 return source, excerpt
@@ -330,17 +364,30 @@ def verify_official(client, candidate, sector_terms=()):
         return None, "possible closure"
     activity = extract(ACTIVITY.pattern)
     category_excerpt = extract(role, supported)
+    disclosure = matched_disclosure(client, candidate, pages)
+    if disclosure and not category_excerpt:
+        disclosure_page = disclosure[2]
+        attributable = [line for line in disclosure_page.elements if matches_name(line, candidate)]
+        description = best_excerpt(attributable, role)
+        category_excerpt = extract(role) or ((disclosure_page, description) if description else None)
     verified_category = candidate.category if category_excerpt else "Unclassified"
     claims = [claim("Identity", candidate.name, target, identity)]
     if category_excerpt:
         claims.append(claim("Investor category", verified_category, *category_excerpt))
     if activity:
-        claims.append(claim("Operating presence", "Live official page describes operations", *activity,
+        claims.append(claim("Operating presence", "Published source describes operating activity", *activity,
                             status="supported", confidence="Medium"))
     for label, pattern in EXPERIENCE:
         if match := extract(pattern, INVESTING.search):
             claims.append(claim("Experience", label, *match, status="supported", confidence="Medium"))
             break
+    if disclosure:
+        verified_disclosure, lead, _ = disclosure
+        claims.append(verified_disclosure)
+        if lead.external_allocation:
+            claims.append({**verified_disclosure, "type": "External fund allocation"})
+        if not any(c["type"] == "Experience" for c in claims):
+            claims.append({**verified_disclosure, "type": "Experience", "value": lead.experience})
     if match := extract(COUNTRY):
         claims.append(claim("India connection", "India referenced in official source", *match,
                             status="supported", confidence="Medium"))
@@ -363,7 +410,7 @@ def verify_official(client, candidate, sector_terms=()):
         if match := extract(r"\b" + re.escape(sector) + r"\b", supported):
             claims.append(claim("Sector reference", sector, *match, status="supported", confidence="Medium"))
             break
-    contact_links = dict.fromkeys(url for source in pages for url in source.contacts)
+    contact_links = dict.fromkeys(url for source in pages for url in source.contacts if is_own_source(url))
     for contact_url in list(contact_links)[:2]:
         if contact := page(client, contact_url, host):
             summary = best_excerpt(contact.elements, r"\b(contact|enquiries|investor relations|get in touch|reach us)\b")
@@ -384,6 +431,9 @@ def verify_official(client, candidate, sector_terms=()):
         if len(passages) >= 8:
             break
     region = "India-linked" if any(c["type"] == "India connection" for c in claims) else "Unverified"
+    for entry in claims:
+        if entry["reliability"] == "Official organisation" and not is_own_source(entry["url"]):
+            entry["reliability"] = "Public filing or transaction counterparty"
     return {"name": candidate.name, "domain": host, "category": verified_category, "region": region,
             "website": target.url, "passages": passages, "claims": claims, "origin": "official-site",
             "supplemental_evidence": bool(supplemental)}, None

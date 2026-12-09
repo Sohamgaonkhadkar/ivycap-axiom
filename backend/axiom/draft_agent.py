@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-PERSONALISATION_TYPES = ("Historical LP commitment", "Published comparable investment", "Sourcing mandate fit",
+PERSONALISATION_TYPES = ("Historical LP commitment", "Published comparable investment", "Published diligence disclosure", "Sourcing mandate fit",
                          "Allocator mandate", "Distribution mandate", "Experience", "Published investment activity")
 PLACEHOLDER = re.compile(r"\[[^\[\]]+\]|\{[^{}]+\}|<[^<>]+>|\b(?:recipient name|your name|insert name)\b", re.I)
 

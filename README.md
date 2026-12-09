@@ -6,6 +6,8 @@ An investor research and practice outreach workspace built for the IvyCap Ventur
 
 The release on `main` includes evidence-grounded research, resumable acquisition, scoped citation review and the versioned sandbox approval flow. The public demo runs on Vercel. Build and runtime checks are recorded in the test report. [Release verification](TEST_REPORT.md#production-release-verification) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
 
+The standard Arcadia brief produced an [app-generated, source-linked top 15 for diligence](outputs/agent-evaluation/arcadia-app-shortlist.csv). The export identifies direct prospects, potential competing managers and distribution channels. Each entry still requires a separate eligibility review. [Run details](TEST_REPORT.md#app-generated-arcadia-shortlist)
+
 ![Executive overview showing the Arcadia research funnel, approval queue and workload](docs/screenshots/executive-overview.png)
 
 ## Product context
