@@ -40,3 +40,7 @@ See [the one-page evaluation summary](docs/evaluation-summary.md) for the three 
 - Chromium opened 16 workspace routes. It checked the entry image, command search and investor detail links, directory pagination and sorting, Reports downloads, Settings, the outreach editor, pipeline board, and 390 px mobile navigation. Password sign-in and HR restrictions were verified.
 - The browser workflow passed individual approval, sandbox delivery, voice consent, audio playback, microphone transcription with a generated test input, transcript export, opt-out and analytics filters. Practice testing used an isolated database.
 - The Vercel configuration loaded locally with a test HTTPS origin and generated API and SPA rewrites. A Vercel deployment still requires the live backend origin.
+
+## Backend deployment packaging
+
+The FastAPI container passed readiness, demo sign-in, fund listing and report download checks. An authenticated session remained valid after restarting the container with its data volume mounted. The Vercel CLI compiled the Vite configuration locally. Public deployment requires an authorized Vercel account and a reachable HTTPS backend.

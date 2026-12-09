@@ -39,7 +39,7 @@ Set the model path printed by the installer in `.env` and restart. Microphone ac
 
 ## Deploy the frontend to Vercel
 
-1. Run FastAPI on an HTTPS host with a persistent disk for `AXIOM_DATABASE` and a single Uvicorn worker. The service holds sessions, research jobs, the sandbox scheduler and optional speech models. The Vercel static frontend can connect to this service once its public HTTPS endpoint is available.
+1. Run FastAPI on an HTTPS host with a persistent disk for `AXIOM_DATABASE` and a single Uvicorn worker. The service holds sessions, research jobs, the sandbox scheduler and optional speech models. The Vercel static frontend can connect to this service once its public HTTPS endpoint is available. Docker hosts can build the root `Dockerfile` and mount a persistent disk at `/app/data` writable by UID 10001. Use `/ready` for the backend health check. The container starts one API worker and uses the host's `PORT` when supplied. Start with a fresh database unless you intend to migrate existing sessions and records.
 2. Import the GitHub repository into Vercel and set the Root Directory to `frontend`. Select the Vite preset and Node.js 22 or later.
 3. Set `AXIOM_BACKEND_ORIGIN` to the FastAPI HTTPS origin in Vercel, for example `https://axiom-api.example.com`. The Vercel config passes same-origin `/api` requests through to FastAPI and supports direct links to workspace pages.
 4. Set `AXIOM_COOKIE_SECURE=true` on the backend behind HTTPS. For restricted access, set `AXIOM_DEMO_MODE=false` and provide `AXIOM_ADMIN_PASSWORD` in the backend environment. Leave demo mode enabled only when you intend to give visitors access to the practice workspace.
