@@ -1,5 +1,11 @@
 # Handover
 
+## Resume after the interrupted follow-up
+
+The previous agent reached its usage limit during a local open-weight model retest. Its follow-up code and final artifacts were unavailable from this workspace when the handover was updated. GitHub and this checkout both showed implementation checkpoint `9980b2a` before this documentation update. Recover newer local commits, logs and any Git bundle from the previous workspace before reproducing changes. [Resume prompt](docs/RESUME_AFTER_CUTOFF.md)
+
+The prior agent reported a fresh deterministic Arcadia run with 54 of 70 identities verified and four diligence prospects. It also reported three newly found identities from the local-model launch, including New Development Bank, and follow-up fixes for local inference timeout, explicit India-and-global scope and citation review. The agent reported all 80 desktop role and route checks, all 16 mobile pages at 390 px, and the synthetic microphone exercise. Confirm the revision and evidence for the retest, PDF exports and follow-up fixes when recovering its files. No final retest, updated PDFs, or verified bundle was available here.
+
 ## Latest checkpoint · 10 December 2026 IST
 
 Continue on `feat/evidence-research-graph`. The checkpoint commit adds current LP cheque-range scoring, ensures explicit privacy requests can proceed after another turn advances an active transcript, and tests the authenticated launch route through model-planned search, evidence review and draft publication using fixtures. See the [continuation prompt](docs/CONTINUATION_PROMPT.md) alongside the original assignment brief. Older entries below describe their own milestones.
