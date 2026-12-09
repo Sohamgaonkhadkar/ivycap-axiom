@@ -8,6 +8,8 @@ END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversa
 YES = re.compile(r"^\s*(?:yes|yeah|yep|sure|okay|ok|absolutely|i consent|i agree|go ahead|you may continue)\b", re.I)
 NO = re.compile(r"^\s*no\b|\b(?:not now|do not consent|don't consent|do not agree|don't agree|"
                 r"no consent|not a (?:good|convenient) time|not comfortable|can.t talk)\b", re.I)
+WITHDRAW = re.compile(r"\b(?:(?:withdraw|revoke) (?:my )?consent|do not consent|don.t consent|"
+                      r"(?:delete|remove|erase) (?:my |the )?transcript|(?:stop|don.t|do not) (?:recording|save the transcript))\b", re.I)
 INTEREST = re.compile(r"\b(?:not interested|not a fit|do not invest|don't invest|interested|would consider|would look|we invest)\b", re.I)
 NUMBER_WORD = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)"
 TICKET = re.compile(r"\b(?:(?:inr|rs\.?)\s+)?(?:\d[\d,.]*|" + NUMBER_WORD + r"(?:[ -]" + NUMBER_WORD +
@@ -172,6 +174,9 @@ def persist(db, session, user, status, text=None, response=None):
         if session["consent"]:
             store.activity(db, session["org_id"], session["fund_id"], "Practice voice session ended",
                            outcome["summary"], "Test contacted" if status == "completed" else None, outcome["interest"])
+            if status == "completed" and outcome["next_action"]:
+                db.execute("UPDATE relationships SET next_action=? WHERE org_id=? AND fund_id=?",
+                           (outcome["next_action"], session["org_id"], session["fund_id"]))
             if outcome["meeting"] and status == "completed":
                 store.activity(db, session["org_id"], session["fund_id"], "Practice meeting proposed",
                                "Participant requested human follow-up.", "Meeting proposed", outcome["interest"])
@@ -189,9 +194,18 @@ def turn(db, session_id, user, text, expected_entries):
     if expected_entries is not None and expected_entries != len(session["transcript"]):
         outreach.reject(409, "The transcript changed. Refresh before continuing.")
     action = outreach.action_context(db, session["action_id"])
-    outreach.require_unblocked(db, action)
     facts = store.decode(action["fund_snapshot"])
     outcome = session["outcome"]
+    if session["consent"] and WITHDRAW.search(text):
+        session["consent"] = 0
+        session["transcript"] = session["transcript"][:1]
+        outcome.clear()
+        outcome.update(interest="Unknown", commitment=None, timeline=None, objections=[], meeting=False,
+                       follow_up=False, next_action="Consent withdrawn and participant content discarded")
+        if outreach.OPT_OUT_REQUEST.search(text):
+            outreach.set_block(db, "", "opted_out", user, "Participant requested opt-out during browser practice", session["org_id"])
+        return persist(db, session, user, "cancelled", response="I’ve ended the practice session and discarded your responses.")
+    outreach.require_unblocked(db, action)
     if outreach.OPT_OUT_REQUEST.search(text):
         outcome.update(interest="Do Not Contact", next_action="Suppress future practice outreach")
         outreach.set_block(db, "", "opted_out", user, "Participant requested opt-out during browser practice", session["org_id"])

@@ -70,7 +70,7 @@ export function Settings({ actor, fund, navigate }: AppProps) {
           <div><dt>Outreach execution</dt><dd>Human approval required</dd></div>
           <div><dt>Voice and transcript</dt><dd>Participant consent required</dd></div>
           <div><dt>On-server speech transcription</dt><dd><Pill tone={voice.data?.local_transcription ? 'green' : undefined}>
-            {voice.data ? voice.data.local_transcription ? 'Available' : 'Browser speech or text' : 'Checking'}</Pill></dd></div></dl>
+            {voice.data ? voice.data.local_transcription ? 'Available' : 'On-device recognition or typed replies' : 'Checking'}</Pill></dd></div></dl>
         <div className="form-actions"><LinkButton onClick={() => navigate('/audit')}>Review safety controls</LinkButton></div>
       </Card>}
     </div>

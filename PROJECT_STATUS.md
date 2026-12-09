@@ -1,18 +1,20 @@
 # Project status
 
-Current phase is a verified local submission checkpoint. Estimated completion is about 90% of P0 assignment work and 70% of P1 extensions, based on TASKS.md.
+IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and Arcadia Venture Debt Fund I are fictional. Public organisational evidence, synthetic employee operations and sandbox outreach have separate provenance.
 
-- COMPLETED — Redesign based on the supplied frontend, with a live executive dashboard, command search, Reports and Settings pages, a pipeline board, and an outreach editor.
-- COMPLETED — Fund management, role-checked API, live brief-based sourcing, source retrieval, permanent suppressions, top-15 ranking, personalised practice email drafts, versioned approvals, sandbox delivery, follow-up scheduling, in-browser voice practice, text exports, relationship history, audit trail, historical filters, synthetic workload, and assignment documentation.
-- COMPLETED — Live default run with 66 verified identities, 238 claim records, 65 source URLs, 15 rankings, and 30 drafts. A narrowed brief verified 10 pension managers and applied its exclusion. The initial run and assignment reports are available as source-controlled exports.
-- COMPLETED — 20 automated API and logic tests, desktop and mobile browser checks, and a browser workflow covering speech transcription, consent, returns handling, transcript export and opt-out. The audio exercises used synthetic test input in an isolated database.
-- IN PROGRESS — Submission needs the two genuine participant practice transcripts. The Cloud preview supports consenting participants, reports their practice outcomes, and provides transcript downloads.
-- The original assignment PDF has not been supplied. GitHub is the user-designated repository. Vercel configuration is prepared and requires a persistent HTTPS backend for deployment.
-- NOT STARTED — Optional real test email and telephony integrations, PostgreSQL deployment, startup intelligence, and advanced ingestion. Optional Tavily integration remains untested with live credentials.
+## Submission audit, 9 December 2026 IST
 
-Known constraints include single-process SQLite, rules-based brief interpretation, limited source coverage by category, and unresolved legal eligibility or commitment capacity. Operating status remains open for 11 of the 66 verified identities. The recognition backend runs locally with the optional Faster Whisper base.en model. The preview database has public research and synthetic staff records, and no fabricated practice calls.
+- Synced GitHub through `534eac6` before applying the audit fixes. The original local frontend checkout was preserved.
+- Compared the seeded case facts against the original assignment PDF supplied by the recruiter. The recruiter’s email gives the submission deadline as 10 December 2026 EOD IST. The PDF uses an older 30 November date.
+- Reworked Historical Analytics with a readable responsive chart, period and scope filters, visible KPIs, filter-aware exports, and separate states for zero activity, unavailable data and request failure. Undefined rates display as unavailable. Monthly synthetic history is a fixed demonstration dataset. Team & workload reflects current fictional task changes.
+- Research Assistant searches saved claims by organisation or topic, shows actual source excerpts, and links to live discovery. Tests cover repeat and revised searches, no match, no saved evidence and request recovery.
+- Fixed brief parsing around organisation abbreviations and malformed amounts. Corrected approval validation for equivalent numeric formats, preserved follow-up scheduling on repeat approval, and linked consented voice outcomes to tracker next actions. Consent withdrawal discards participant content from the active practice session.
+- The archived default run found 80 candidates and verified 66 organisation identities, with 238 claims, 65 source URLs, 15 ranked prospects and 30 drafts. All 65 recorded URLs responded to a recheck after one retry. The archived run has 30 registry records and 25 first-party operating signals, with operating status open for 11 others. Identity, operating evidence, investing activity and legal eligibility are distinct.
+- An isolated live pension brief verified 10 organisations using 30 claims and applied one explicit exclusion. One entry point was unavailable. The live run passed on Vercel, and an isolated end-to-end workflow exercised approval, sandbox delivery, reply cancellation, voice qualification, the tracker and reporting.
+- All 16 routes were visually reviewed in Chromium at 1440, 1100 and 390 pixels. The test suite and release checks are summarised in [TEST_REPORT.md](TEST_REPORT.md).
 
-## Frontend polish checkpoint (9 December 2026)
-- Fixed the historical analytics chart layout: separated the chart surface from pill styling, restored full-width responsive SVG and filters, and made metric cards fill the available grid.
-- Research assistant now has example searches, actionable no-data and failure states, same-query retry, and source-linked results. Team and task views show loading and empty states.
-- Verified production build, 21 backend tests, and all 16 workspace routes at 1440px and 390px (32 route checks with no page overflow or runtime errors). The analytics filter changes and research result/no-match flows passed against a locally seeded public research archive. Production Vercel deployment still needs verification.
+## Hosting and open items
+
+The public site is [IvyCap Axiom](https://ivycap-axiom.vercel.app). Vercel hosts the frontend, FastAPI and private Blob-backed SQLite under one project. Email goes to the internal sandbox. Voice runs in the browser, with typed replies or optional offline transcription. Vercel runs future follow-up maintenance daily.
+
+The assignment still requires two genuine, consented practice-call recordings or transcripts and a 3–5 minute demo video. Automation outputs are QA fixtures. Verify the original submission materials before sending. Cheque size, actual allocation intent, legal eligibility and transaction-level history remain unknown when a credible public source does not establish them. The catalogue has uneven coverage by category, including corporate treasuries. Live collection and search interpretation are bounded. Optional Tavily was not used for audited runs.

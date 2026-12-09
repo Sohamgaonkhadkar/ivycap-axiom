@@ -8,6 +8,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     params.headers = { 'Content-Type': 'application/json' }
   }
   const response = await fetch('/api' + path, params)
+  if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('axiom-session-expired'))
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error('The Axiom service did not return an API response. Check the backend connection.')
   }
@@ -97,19 +98,26 @@ export type Analytics = {
   provenance: 'synthetic' | 'live' | 'practice';
   start: string;
   end: string;
-  totals: Record<string, number | Record<string, number>>;
+  totals: Record<string, number | null>;
+  available: boolean;
+  filters: Record<string,string>;
 }
 
 export function reportingLabel(value: string) {
-  return ({organisations_contacted: 'Organisations represented in practice', response_rate: 'Simulated reply rate',
+  return ({reviewed: 'Organisation reviews', organisations_verified: 'Distinct identities verified',
+    organisations_contacted: 'Organisations represented in practice', response_rate: 'Simulated reply rate',
     meeting_rate: 'Practice meeting rate'} as Record<string,string>)[value] ?? pretty(value)
 }
 
+export const reportingValue = (key: string, value: number | null, format = fmt) =>
+  value === null ? 'Unavailable' : `${format(value)}${key.endsWith('rate') ? '%' : ''}`
+
 export function exportOperations(data: Analytics) {
   const report = ['# IvyCap Axiom operations report', '', `Period ${dateLabel(data.start)} to ${dateLabel(data.end)} IST`,
-    `Data source ${data.provenance}`, '', ...Object.entries(data.totals).filter(([, value]) => typeof value === 'number')
-      .map(([key, value]) => `- ${reportingLabel(key)}: ${value}${key.endsWith('rate') ? '%' : ''}`),
-    '', `## ${data.metric}`, ...data.series.map(point => `- ${point.period}: ${point.value}`)].join('\n')
+    `Data source ${data.provenance}`, ...Object.entries(data.filters).map(([key,value]) => `${pretty(key)} ${value}`), '',
+    ...Object.entries(data.totals).map(([key, value]) => `- ${reportingLabel(key)}: ${reportingValue(key, value, String)}`),
+    '', `## ${data.metric}`, ...(data.available ? data.series.map(point => `- ${point.period}: ${point.value}`) :
+      ['No records are available for this fund and data source.'])].join('\n')
   const url = URL.createObjectURL(new Blob([report], {type:'text/markdown;charset=utf-8'}))
   const anchor = document.createElement('a')
   anchor.href = url

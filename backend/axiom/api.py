@@ -7,6 +7,7 @@ import io
 import os
 import secrets
 from pathlib import Path
+import re
 from threading import Lock
 import time
 from typing import Literal
@@ -153,7 +154,12 @@ def parsed_brief(db, body):
         error(409, "Select an active fund for research")
     if body.categories and set(body.categories) - set(research.CATEGORY_TERMS):
         error(422, "One or more investor categories are invalid")
-    result = research.interpret(body.brief, facts["minimum_crore"], body.exclusions, body.target, body.scope, body.categories)
+    if not re.search(r"[^\W\d_]{3,}", body.brief):
+        error(422, "Describe the investor types or investment criteria in words")
+    try:
+        result = research.interpret(body.brief, facts["minimum_crore"], body.exclusions, body.target, body.scope, body.categories)
+    except ValueError as exc:
+        error(422, str(exc))
     if result["minimum_crore"] <= 0 or result["minimum_crore"] > facts["target_crore"]:
         error(422, "The brief's minimum commitment is outside the selected fund's target")
     return result
@@ -220,9 +226,12 @@ def cancel_run(run_id: str, user=Depends(role("admin", "analyst", "manager"))):
 
 def resolve_run(db, run_id, fund_id):
     if run_id:
+        if not store.one(db, "SELECT 1 FROM runs WHERE id=? AND fund_id=?", (run_id, fund_id)):
+            error(404, "Research run was not found for the selected fund")
         return run_id
     row = store.one(db, """SELECT id FROM runs WHERE fund_id=? AND status IN ('completed','partial')
-                    ORDER BY created_at DESC,id DESC LIMIT 1""", (fund_id,))
+                    ORDER BY EXISTS(SELECT 1 FROM rankings WHERE run_id=runs.id) DESC,created_at DESC,id DESC LIMIT 1""",
+                    (fund_id,))
     return row["id"] if row else ""
 
 
@@ -567,9 +576,11 @@ def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), sta
     if user["role"] == "hr" and provenance != "synthetic":
         error(403, "HR can access synthetic team operations only")
     today = datetime.now(IST).date()
+    if (start is None) != (end is None):
+        error(422, "Choose both a start date and an end date")
     start, end = start or month_start(today, months), end or today
-    if start > end or (end - start).days > 730:
-        error(422, "Choose chronological dates covering at most two years")
+    if start > end or (end - start).days > 730 or start.year < 1900 or end.year >= 9999:
+        error(422, "Choose chronological dates covering at most two years within the supported calendar")
     lower = datetime.combine(start, datetime.min.time(), IST).astimezone(UTC).isoformat(timespec="seconds")
     upper = datetime.combine(end + timedelta(days=1), datetime.min.time(), IST).astimezone(UTC).isoformat(timespec="seconds")
     chart = defaultdict(int)
@@ -578,6 +589,10 @@ def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), sta
         chart[cursor.strftime("%Y-%m")] = 0
         cursor = month_start(cursor, 0)
     with store.connect() as db:
+        fund = store.one(db, "SELECT name FROM funds WHERE id=?", (fund_id,))
+        if not fund:
+            error(404, "The selected fund was not found")
+        filters = {"fund": fund["name"]}
         status = {"verified": 0, "ranked": 0, "approvals": 0, "relationships": 0, "outreach": 0, "research_runs": 0}
         recent = []
         if user["role"] != "hr":
@@ -595,42 +610,70 @@ def analytics(fund_id: str = "arcadia", months: int = Query(6, ge=1, le=12), sta
                     JOIN organisations o ON o.id=r.org_id WHERE r.fund_id=?
                     ORDER BY r.created_at DESC,r.id DESC LIMIT 5""", (fund_id,))
         if provenance == "synthetic":
+            available = bool(store.one(db, "SELECT 1 FROM history WHERE fund_id=? LIMIT 1", (fund_id,)))
+            if department:
+                filters["department"] = department
+            if employee:
+                person = store.one(db, "SELECT name,department FROM employees WHERE id=?", (employee,))
+                if not person or (department and person["department"] != department):
+                    error(422, "Choose an employee in the selected department")
+                filters["employee"] = person["name"]
             rows = store.many(db, """SELECT substr(date,1,7) period,event,SUM(value) total FROM history
                 WHERE date BETWEEN ? AND ? AND fund_id=? AND (?='' OR department=?) AND (?='' OR employee_id=?)
                 GROUP BY period,event""", (start.isoformat(), end.isoformat(), fund_id, department, department, employee, employee))
-            totals = defaultdict(int)
+            totals = {"reviewed": 0, "tasks_completed": 0}
             for row in rows:
-                totals[row["event"]] += row["total"]
+                totals[row["event"]] = totals.get(row["event"], 0) + row["total"]
                 if row["event"] == "reviewed":
                     chart[row["period"]] = row["total"]
-            subtotals = dict(totals)
+            subtotals = totals if available else {key: None for key in totals}
             metric = "Organisation reviews"
         else:
-            filters = (fund_id, provenance, lower, upper, category, category, channel, channel, channel)
-            events = store.many(db, """SELECT e.action,e.created_at,e.org_id FROM relationship_events e
+            available = provenance == "practice" or bool(store.one(db, "SELECT 1 FROM relationship_events "
+                "WHERE fund_id=? AND provenance='live' LIMIT 1", (fund_id,)))
+            if category:
+                filters["category"] = category
+            if channel in {"email", "voice"} and provenance == "practice":
+                filters["channel"] = channel
+            else:
+                channel = ""
+            events = store.many(db, """SELECT e.action,e.detail,e.created_at,e.org_id FROM relationship_events e
                 JOIN organisations o ON o.id=e.org_id WHERE e.fund_id=? AND e.provenance=? AND e.created_at>=?
-                AND e.created_at<? AND (?='' OR o.category=?)
-                AND (?='' OR (?='email' AND e.action='Sandbox email delivered') OR
-                            (?='voice' AND e.action='Practice voice session ended'))""", filters)
+                AND e.created_at<? AND (?='' OR o.category=?)""", (fund_id, provenance, lower, upper, category, category))
             contacted, replied, meetings = set(), set(), set()
             activity = defaultdict(int)
             for event in events:
+                action, detail = event["action"], event["detail"]
+                if channel == "email" and not (action == "Sandbox email delivered" or
+                        (action == "Simulated reply" and detail != "Manually recorded as practice activity.")):
+                    continue
+                if channel == "voice" and not (action == "Practice voice session ended" or
+                        (action == "Practice meeting proposed" and detail == "Participant requested human follow-up.")):
+                    continue
                 local_month = datetime.fromisoformat(event["created_at"]).astimezone(IST).strftime("%Y-%m")
                 chart[local_month] += 1
-                activity[event["action"]] += 1
-                if event["action"] in {"Sandbox email delivered", "Practice voice session ended"}:
+                activity[action] += 1
+                if action in {"Sandbox email delivered", "Practice voice session ended"}:
                     contacted.add(event["org_id"])
-                if event["action"] == "Simulated reply":
+                if action == "Simulated reply":
                     replied.add(event["org_id"])
-                if event["action"] == "Practice meeting scheduled":
+                if action == "Practice meeting scheduled":
                     meetings.add(event["org_id"])
-            subtotals = {"events": len(events), "organisations_contacted": len(contacted),
-                         "response_rate": round(100 * len(replied & contacted) / len(contacted), 1) if contacted else 0,
-                         "meeting_rate": round(100 * len(meetings & contacted) / len(contacted), 1) if contacted else 0,
-                         "activity": dict(activity)}
-            metric = "Live verification events" if provenance == "live" else "Practice relationship events"
+            event_count = sum(activity.values())
+            if provenance == "live":
+                subtotals = {"events": event_count if available else None,
+                             "organisations_verified": len({event["org_id"] for event in events}) if available else None}
+                metric = "Live verification events"
+            else:
+                subtotals = {"events": event_count, "organisations_contacted": len(contacted),
+                             "response_rate": round(100 * len(replied & contacted) / len(contacted), 1)
+                             if contacted and channel != "voice" else None,
+                             "meeting_rate": round(100 * len(meetings & contacted) / len(contacted), 1)
+                             if contacted and not channel else None}
+                metric = "Practice relationship events"
     return {"status": status, "recent": recent, "series": [{"period": k, "value": v} for k, v in sorted(chart.items())],
-            "metric": metric, "provenance": provenance, "start": start, "end": end, "totals": subtotals}
+            "metric": metric, "provenance": provenance, "start": start, "end": end, "totals": subtotals,
+            "available": available, "filters": filters}
 
 
 @router.get("/system/audit")
@@ -646,24 +689,48 @@ def evaluation(fund_id: str = "arcadia", user=Depends(investor_read)):
                AND status IN ('completed','partial','failed','cancelled','interrupted') ORDER BY created_at DESC LIMIT 30""", (fund_id,))]
 
 
+SEARCH_COMMON = set("a about all an and appear are any at by can could evidence find for from fund funds has have how i in is link me mention mentions of on or please recorded research show sources the their to verified was were what which who with would investors investor organisations organisation organizations organization".split())
+SEARCH_WORDS = {"insurers": "insurance", "insurer": "insurance", "pensions": "pension",
+                "managers": "manager", "offices": "office", "institutions": "institution",
+                "banks": "bank", "partners": "partner", "indian": "india", "alternatives": "alternative"}
+
+
+def search_words(value):
+    value = re.sub(r"\bfunds?[- ]of[- ]funds?\b", " fundoffunds ", value, flags=re.I)
+    return {SEARCH_WORDS.get(word, word) for word in re.findall(r"[^\W_]+", value.casefold())
+            if word not in SEARCH_COMMON}
+
+
 @router.get("/research/assistant")
 def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user=Depends(investor_read)):
     with store.connect() as db:
         run_id = resolve_run(db, "", fund_id)
-        rows = investor_rows(db, run_id, False)
-        terms = [v.casefold() for v in q.split() if len(v) >= 3 and v.casefold() not in
-                 {"show", "find", "which", "have", "with", "the", "verified", "investors", "organisation", "organisations"}]
+        run = store.one(db, "SELECT finished_at FROM runs WHERE id=?", (run_id,))
+        claims_by_org = defaultdict(list)
+        for claim in store.many(db, """SELECT id,org_id,type,value,url,title,excerpt,status,retrieved_at FROM claims
+                WHERE run_id=? AND status IN ('verified','supported') ORDER BY id""", (run_id,)):
+            claims_by_org[claim["org_id"]].append(dict(claim))
+        groups = [search_words(part) for part in re.split(r"\s+(?:and|or)\s+", q, flags=re.I)]
+        groups = [group for group in groups if group]
         results = []
-        for r in rows:
-            claims = store.many(db, "SELECT type,value,url,title,excerpt FROM claims WHERE org_id=? AND run_id=? ORDER BY id",
-                                (r["id"], run_id))
-            lookup = " ".join([r["name"], r["category"], r["region"], *[c["value"] for c in claims]]).casefold()
-            matched = sum(term in lookup for term in terms)
-            if not terms or matched:
-                results.append({"name": r["name"], "score": r["score"], "reason": r["explanation"],
-                                "evidence": claims[:6], "matched": matched})
-        results.sort(key=lambda r: (-r["matched"], -r["score"], r["name"]))
-    return {"run_id": run_id, "results": results[:12], "mode": "Evidence search"}
+        for row in investor_rows(db, run_id, False):
+            claims = claims_by_org[row["id"]]
+            profile = search_words(f"{row['name']} {row['category']} {row['region']}")
+            evidence_terms = set().union(*(search_words(f"{c['value']} {c['excerpt']}") for c in claims))
+            # A matching phrase must be supported in full. Conjunction-separated suggestions can match either group.
+            matches = [group for group in groups if group <= profile | evidence_terms]
+            if not claims or not matches:
+                continue
+            terms = set().union(*matches)
+            claims.sort(key=lambda c: (-len(terms & search_words(c["value"])),
+                                       -len(terms & search_words(c["excerpt"])), c["type"] != "Identity"))
+            relevance = len(terms) + 2 * len(terms & profile)
+            results.append((relevance, {"id": row["id"], "name": row["name"], "category": row["category"],
+                                        "score": row["score"], "reason": row["explanation"], "evidence": claims[:4]}))
+        results.sort(key=lambda match: (-match[0], -match[1]["score"], match[1]["name"]))
+    return {"run_id": run_id, "finished_at": run["finished_at"] if run else None,
+            "has_evidence": bool(claims_by_org), "has_search_terms": bool(groups),
+            "results": [result for _, result in results[:12]], "mode": "Evidence search"}
 
 
 @router.get("/submission/{file}")

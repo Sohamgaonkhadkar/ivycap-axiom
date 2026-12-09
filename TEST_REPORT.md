@@ -1,6 +1,6 @@
 # Test report
 
-Tests ran on 9 December 2026 IST using Python 3.12, Node.js 24 in Cloud, and headless Chromium for browser integration. The SPA requires Node.js 22+ to build, and the API supports Python 3.11+. The original assignment PDF was unavailable. The supplied text defined the acceptance checks.
+The submission audit ran on 9 December 2026 IST. The original five-page PDF and the recruiter’s email informed the acceptance checks. The SPA build requires Node.js 22+, and the API supports Python 3.11+.
 
 ## Research measurements
 
@@ -21,26 +21,13 @@ The initial run matched organisations to first-party identity signals or officia
 
 The separate run excluded LIC Pension Fund Limited and returned a different prospect set. The deployment used public RBI, IRDAI, PFRDA and first-party pages. Optional provider calls were disabled. [Default research export](outputs/arcadia-research.json)
 
-## Automated and browser checks
+## Submission audit checks
 
-- `python -m pytest -q` passed 20 tests. Tests cover role enforcement, CSRF, fund configuration, rankings, HTML evidence, redirect refusal, deduplication, research cancellation, approval hash invalidation, destination validation, concurrent delivery idempotency, timed follow-ups, simulated replies, opt-outs, consent and practice transcripts, analytics, and database persistence.
-- `npm run build --prefix frontend` passed strict TypeScript, unused symbol checks, and the production Vite build.
-- Ruff passed the error and unused-import checks over the backend and tests.
-- Headless Chromium loaded all 14 workspace routes and verified responsive navigation and the absence of horizontal page overflow at 390 px.
-- Local offline Faster Whisper transcribed three generated speech probes correctly in about 1.64 seconds for the first clip and 0.48–0.52 seconds after warm-up. Probes covered a returns question, a commitment and timeline, and an opt-out. These probes exercise audio input. Consenting human practice transcripts remain outstanding.
-- The browser walkthrough verified live ranking details and visible evidence, individual approval, sandbox delivery, and the local inbox. The test also started an approved voice session, played the disclosure, recorded consent, transcribed a controlled microphone input, verified the spoken-return guard, recorded a permanent practice opt-out, exported the transcript, and checked the relationship state. The voice test used an isolated database.
+- The automated suite covers authentication, roles and expired sessions, immutable fund snapshots, malformed and ambiguous briefs, public-source parsing and redirects, timeouts versus zero matches, deduplication, cancellations, approval safety, concurrent delivery, follow-up suppression, voice consent and withdrawal, report filters and database reopen.
+- The UI audit exercised all 16 routes in Chromium at 1440, 1100 and 390 pixels. Analytics checks covered every preset, custom ranges, employee and department filters, reported subtotals, export parity, failed loading and retry. Research checks covered recommendations, saved evidence excerpts, another query, no results, retry and session expiry.
+- A fresh isolated workflow created a fund with a ₹30 crore minimum and sourced a pension brief with an explicit HDFC Pension Management Co. Ltd exclusion. It verified 10 organisations and generated 30 claims from one public regulator list. One entry point was unavailable. The workflow checked a linked source, shortlist arithmetic and two drafts per ranked organisation. It blocked unapproved delivery, delivered an approved draft idempotently to the internal inbox, cancelled an approved future follow-up after a simulated reply, and carried an approved, consented voice outcome through the tracker and channel-filtered report. No real recipient was contacted.
+- The same scoped brief ran in a protected Vercel deployment using its own private Blob database. It confirmed 10 identities, one exclusion and the visible source shortfall. The default public site uses its original database path. Application restart and redeployment preserve records.
+- Rechecked all 65 distinct archived URLs. 64 responded on the first pass. Catamaran’s URL responded on a subsequent request. Link checks establish reachability in the audit environment. They do not independently verify every statement, legal eligibility or a willingness to invest.
+- Local Faster Whisper and Flite had previously passed controlled speech tests. Hosted microphone capture now requires on-device recognition and an installed language pack. The audit exercised typed dialogue. The hosted on-device microphone and genuine participant calls remain unverified.
 
-The installed FastAPI TestClient and AnyIO plugin emitted upstream deprecation warnings. No test failed in the final unit and API run.
-
-See [the one-page evaluation summary](docs/evaluation-summary.md) for the three principal remaining weaknesses.
-
-## Frontend redesign regression checks
-
-- Vite and TypeScript production build passed. All 20 FastAPI application and logic tests passed.
-- Chromium opened 16 workspace routes. It checked the entry image, command search and investor detail links, directory pagination and sorting, Reports downloads, Settings, the outreach editor, pipeline board, and 390 px mobile navigation. Password sign-in and HR restrictions were verified.
-- The browser workflow passed individual approval, sandbox delivery, voice consent, audio playback, microphone transcription with a generated test input, transcript export, opt-out and analytics filters. Practice testing used an isolated database.
-- The Vercel configuration loaded locally with a test HTTPS origin and generated API and SPA rewrites. A Vercel deployment still requires the live backend origin.
-
-## Backend deployment packaging
-
-The FastAPI container passed readiness, demo sign-in, fund listing and report download checks. An authenticated session remained valid after restarting the container with its data volume mounted. The Vercel CLI compiled the Vite configuration locally. Public deployment requires an authorized Vercel account and a reachable HTTPS backend.
+The installed FastAPI TestClient and AnyIO plugin emit upstream deprecation warnings. See the [one-page evaluation summary](docs/evaluation-summary.md) for the main limitations.

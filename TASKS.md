@@ -1,37 +1,30 @@
 # Work checklist
 
-## P0
+## Assignment workflow
 
-- [x] Fund facts, editable fund profiles, natural-language brief and per-run exclusions
-- [x] Public live verification, evidence, explainable ranking, and two practice drafts per ranked prospect
-- [x] Individual approvals, approval invalidation, sandbox delivery, scheduling and idempotency
-- [x] Permanent cross-run opt-outs, exclusions, simulated replies and audit trail
-- [x] Consent-based browser voice, transcript export and relationship history
-- [ ] Collect two genuine participant practice transcripts
+- [x] Verify the Arcadia case facts and application deadline against the original PDF and recruiter email
+- [x] Editable fund profiles, brief preview and source-specific exclusions
+- [x] Live public sourcing, organisation identity evidence, deduplication and ranked shortlist
+- [x] Source-linked fit explanations and two practice drafts per ranked prospect
+- [x] Independent approvals, approval invalidation, timed follow-ups, idempotent sandbox delivery and reply or opt-out cancellation
+- [x] Browser practice voice, AI disclosure, consent or withdrawal, returns refusal and transcript export
+- [x] Relationship stage, practice outcome, next action and audit trail
+- [ ] Collect two genuine, consented participant practice transcripts or recordings
+- [ ] Record the 3–5 minute demo video
 
-## P1
+## Workspace and verification
 
-- [x] Executive overview and historical analytics with date and provenance filters
-- [x] Fictional employee directory, workload metrics and task management
-- [x] Multi-fund configuration, progress monitor, scoped evidence search and operations report
-- [ ] Broader analytics filters and period-over-period comparison
-- [ ] Optional language model for constrained brief understanding and narrative research reports
+- [x] All 16 pages, desktop/laptop/mobile navigation, and accessibility labels on the analytics controls
+- [x] Historical Analytics chart, calendar and scope filters, reconciled KPIs, empty states and export parity
+- [x] Research Assistant suggestions, scoped evidence excerpts, repeat searches, empty states and retries
+- [x] Isolated full workflow checks, live alternate brief on Vercel, invalid inputs, mock source timeouts and database reopen
+- [x] Preserve separate fictional fund facts, synthetic staff activity, public evidence and practice outcomes
+- [x] Source exports, README, design note, test report and walkthrough
+- [ ] Extend verified transaction, operating-status and category coverage where credible public sources exist
 
-## P2
+## Deployment
 
-- [ ] Startup intelligence, semantic search, ingestion and calendar operations
-- [ ] Optional separately configured external practice integrations
-
-## Testing
-
-- [x] Core automated tests, browser workflow, two distinct real-source briefs, and persistence
-- [x] Offline voice test with generated audio, kept outside genuine practice records
-- [ ] Evaluate microphone accuracy with two consenting speakers in practice
-
-## Deployment and submission
-
-- [x] Local Git repository, owner-only Cloud preview, and authenticated source archive
-- [x] README, architecture note, test report, evidence and ranking exports, and demo script
-- [ ] Validate against the original assignment PDF after it is provided
-- [x] Redesign and Vercel routing configuration
-- [ ] Deploy the frontend to Vercel with a persistent HTTPS FastAPI backend
+- [x] Public GitHub repository and same-account Vercel frontend/API with private Vercel Blob
+- [x] Same-origin route and access checks against the public Vercel URL
+- [x] Isolated protected deployment for research execution checks
+- [ ] Optional external test integrations, broader source discovery and production-grade multi-tenant infrastructure

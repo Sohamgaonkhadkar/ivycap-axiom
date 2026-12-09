@@ -29,7 +29,7 @@ The SQLite database starts with the fictional Arcadia profile and labelled synth
 
 ### Speech
 
-Browser speech is available where the browser implements speech recognition and synthesis. Text input works on every supported browser. For reproducible offline microphone transcription and assistant speech, install FFmpeg with the Flite filter and run the optional installer in the activated Python environment.
+Browser speech synthesis reads assistant replies. Microphone input requires an installed on-device English (India) speech pack or the optional server-side offline transcriber. Text input works on every supported browser. For reproducible offline microphone transcription and assistant speech, install FFmpeg with the Flite filter and run the optional installer in the activated Python environment.
 
 ```bash
 bash scripts/install-speech.sh
@@ -41,9 +41,9 @@ Set the model path printed by the installer in `.env` and restart. Microphone ac
 
 Use the repository root for the Vercel project. The Vite build serves the frontend, and `api/index.py` runs FastAPI as a same-origin Python function. One private Vercel Blob store holds the demo SQLite database across invocations. Conditional writes reject conflicting updates, and the blob is never delivered to browsers.
 
-Connect a private Blob store to the project’s production environment as `BLOB_READ_WRITE_TOKEN`. Set a secret `CRON_SECRET` for the daily maintenance job. To reproduce the public research demo, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal with that project’s Blob token in the environment. The initializer creates a demo database, and the seed imports only the checked-in evidence export.
+Connect a private Blob store to the project’s production environment as `BLOB_READ_WRITE_TOKEN`. Set a secret `CRON_SECRET` for the daily maintenance job. Keep the production database at its default path. An isolated test deployment can set `AXIOM_BLOB_PATH` to a separate path such as `axiom/qa.sqlite`. To reproduce the public research demo, run `AXIOM_STORAGE=vercel python -m scripts.seed_vercel` from a trusted terminal with that project’s Blob token in the environment. The initializer creates a demo database, and the seed imports only the checked-in evidence export.
 
-Build with `npm run build` and deploy from the repository root. The app runs a research invocation in the Python function and stores workflow progress in Blob. The daily Vercel Cron job processes scheduled sandbox follow-ups, and a follow-up due immediately is processed when scheduled. The hosted demo uses browser speech and text input. Run the local speech installer for server-side audio rendering and offline transcription.
+Build with `npm run build` and deploy from the repository root. The app runs research in the Python function and stores progress in Blob. The daily Vercel Cron job processes scheduled sandbox follow-ups, and a follow-up due immediately is processed when scheduled. The hosted demo supports browser speech synthesis, on-device recognition where available, and text input. Run the local speech installer for server-side audio rendering and offline transcription.
 
 An optional split deployment uses `frontend/vercel.mjs` and the root backend `Dockerfile` on a persistent HTTPS host. Configure `AXIOM_BACKEND_ORIGIN` for that split frontend. The root Vercel deployment uses a same-origin API and needs no external backend URL.
 

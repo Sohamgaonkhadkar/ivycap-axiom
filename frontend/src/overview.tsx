@@ -24,7 +24,8 @@ export function ExecutiveOverview({ actor, fund, fundId, navigate }: AppProps) {
   const canResearch = ['admin','manager','analyst'].includes(actor.role)
   const canSeeTeam = ['admin','manager','hr'].includes(actor.role)
   const history = useData<Run[]>(hr ? null : '/research/runs?' + query({fund_id:fundId}))
-  const latest = history.data?.find(run => ['completed','partial'].includes(run.status))
+  const completed = history.data?.filter(run => ['completed','partial'].includes(run.status)) ?? []
+  const latest = completed.find(run => !!run.counts.verified) ?? completed[0]
   const evidence = useData<{items:Investor[]}>(latest ? '/investors?' + query({fund_id:fundId,run_id:latest.id}) : null)
   const overview = useData<Analytics>(hr ? null : '/analytics/overview?' + query({fund_id:fundId,months:1,provenance:'live'}))
   const team = useData<Workload>(canSeeTeam ? '/operations/team' : null)
@@ -39,8 +40,8 @@ export function ExecutiveOverview({ actor, fund, fundId, navigate }: AppProps) {
     { label:'Open tasks',value:team.data?.staff.reduce((sum,item) => sum+item.open,0),path:'/team',sub:'Across all departments' },
     { label:'Overdue tasks',value:team.data?.staff.reduce((sum,item) => sum+item.overdue,0),path:'/team',sub:'Open tasks past their due date' },
   ] : [
-    { label:'Candidates found',value:latest?.counts.candidates,path:'/discovery',sub:'Latest completed run' },
-    { label:'Verified organisations',value:latest?.counts.verified,path:'/investors',sub:'Latest completed run' },
+    { label:'Candidates found',value:latest?.counts.candidates,path:'/discovery',sub:'Selected evidence run' },
+    { label:'Verified organisations',value:latest?.counts.verified,path:'/investors',sub:'Organisation identities' },
     { label:'Ranked prospects',value:status?.ranked,path:'/ranking',sub:'Current shortlist' },
     { label:'Pending approvals',value:status?.approvals,path:'/approvals',sub:'Practice actions' },
     { label:'Tracked relationships',value:status?.relationships,path:'/relationships',sub:'Selected fund' },

@@ -6,7 +6,7 @@ import type { Actor } from './lib'
 import { Brand } from './shell'
 import { ErrorBox } from './ui'
 
-export function Login({ receive }: { receive: (actor: Actor) => void }) {
+export function Login({ receive, expired }: { receive: (actor: Actor) => void; expired: boolean }) {
   const config = useData<{demo_mode: boolean; roles: Record<string,string>}>('/auth/config')
   const [username,setUsername] = useState('admin')
   const [password,setPassword] = useState('')
@@ -34,7 +34,7 @@ export function Login({ receive }: { receive: (actor: Actor) => void }) {
       <div className="login-content">
         <h1>Research, relationships<br />and <em>approvals.</em></h1>
         <p>Find institutional investors, review the evidence, and rehearse outreach with human approval.</p>
-        <ErrorBox message={error || config.error} />
+        <ErrorBox message={error || config.error || (expired ? 'Your session has expired. Sign in to continue.' : '')} />
         <form className="stack" onSubmit={submit}>
           {config.data?.demo_mode
             ? <label>Workspace role<select value={username} onChange={event => setUsername(event.target.value)}>

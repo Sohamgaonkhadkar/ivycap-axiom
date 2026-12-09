@@ -40,7 +40,8 @@ def interpret(brief, minimum, exclusions=(), target=30, scope_override=None, cat
     guidance = main[0]
     excluded = list(exclusions)
     if len(main) > 1:
-        clause = re.split(r"\.(?:\s|$)|\n", main[1], maxsplit=1)[0]
+        clause = re.split(r"\.(?!\s+(?:ltd|limited|inc|llc|pvt|company|co|plc)\b)(?=\s|$)|\n",
+                          main[1], maxsplit=1, flags=re.I)[0]
         excluded.extend(v.strip(" .") for v in re.split(r",|;|\band\b", clause, flags=re.I) if v.strip(" ."))
     has_india = re.search(r"\bindia(?:n)?\b", guidance, re.I)
     has_global = re.search(r"\b(?:global|international|overseas|foreign|european|europe|united states|us-based)\b", guidance, re.I)
@@ -58,7 +59,9 @@ def interpret(brief, minimum, exclusions=(), target=30, scope_override=None, cat
         categories = []
     if categories_override is not None:
         categories = list(categories_override)
-    amount = re.search(r"\b(?:inr|rs\.?|₹)?\s*(\d[\d,.]*)\s*(?:crore|cr)\b", guidance, re.I)
+    amount = re.search(r"(?<!\w)([-+]?\d[\d,.]*)\s*(?:crores?|cr)\b", guidance, re.I)
+    if amount and not re.fullmatch(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?", amount.group(1)):
+        raise ValueError("Enter the minimum as a positive amount in crore, for example INR 25 crore")
     requested_min = float(amount.group(1).replace(",", "")) if amount else minimum
     sectors = [sector for sector in SECTORS if re.search(r"\b" + sector + r"\b", guidance, re.I)]
     return {"scope": scope, "categories": categories, "minimum_crore": requested_min,
@@ -101,7 +104,7 @@ def score(candidate, parsed, weights=WEIGHTS):
         "experience": weights["experience"] if experience in {"Venture debt", "Private credit"} else
         round(weights["experience"] * 0.48) if experience == "Alternatives" else 0,
         "capacity": 0,
-        "geography": weights["geography"] if india and parsed["scope"] in {"India", "Both"} else 0,
+        "geography": weights["geography"] if india else 0,
         "alignment": weights["alignment"] if sector and requested else round(weights["alignment"] * 0.6)
         if (experience and requested) or (requested and category in {F, D, W}) else 0,
         "evidence": weights["evidence"] if value_for(candidate, "Registry listing") else
@@ -263,7 +266,7 @@ def save_research(run, records, counts):
                        (run["id"], org["id"], result["score"], position if ranked else None, result["eligibility"],
                         store.encode(result["breakdown"]), store.encode(result["missing"]), result["explanation"],
                         store.encode(result["strategy"])))
-            store.activity(db, org["id"], run["fund_id"], "Research verified", "Verified public evidence retrieved.",
+            store.activity(db, org["id"], run["fund_id"], "Research verified", "Public evidence supports the organisation's identity.",
                            provenance="live")
             if ranked:
                 drafts(db, run, org, facts, result)
@@ -316,7 +319,11 @@ def run_workflow(run_id):
                 label = pending[task]
                 try:
                     result = task.result()
-                except (ValueError, OSError, httpx.HTTPError):
+                except httpx.TimeoutException:
+                    result = (None, "source timeout")
+                except httpx.HTTPError:
+                    result = (None, "source request failed")
+                except (ValueError, OSError):
                     result = (None, "source parse failure")
                 if isinstance(result, list):
                     counts["candidates"] += len(result)
@@ -346,6 +353,11 @@ def run_workflow(run_id):
             return
         counts["elapsed_seconds"] = round((datetime.now(UTC) - started).total_seconds(), 1)
         fulfilled = counts["verified"] >= run["target"] and counts["ranked"] >= min(run["target"], 15)
+        source_count = len(relevant) + len(registries)
+        unavailable = {"unavailable", "source timeout", "source request failed", "source parse failure", "No directory rows available"}
+        if source_count and sum(reason in unavailable for reason in counts["source_failures"].values()) == source_count:
+            finish(run_id, "failed", "No usable public sources could be retrieved for this brief. Review the source checks and retry.", counts)
+            return
         status = "completed" if fulfilled else "partial"
         finish(run_id, status, f"Verified {counts['verified']} organisations against a target of {run['target']}; "
                f"ranked {counts['ranked']}.", counts)

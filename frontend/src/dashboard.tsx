@@ -1,7 +1,7 @@
 import { ArrowDownToLine, CheckCircle2, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, dateLabel, exportOperations, fmt, initials, messageOf, reportingLabel, query, useData } from './lib'
+import { api, dateLabel, exportOperations, fmt, initials, messageOf, reportingLabel, reportingValue, query, useData } from './lib'
 import type { Analytics, AppProps, Fund, FundFacts } from './lib'
 import { Card, Empty, ErrorBox, Header, Pill } from './ui'
 
@@ -9,36 +9,51 @@ const options = [1, 2, 3, 4, 6, 12]
 
 function Chart({ data }: { data: Analytics }) {
   const [focus, setFocus] = useState<number | null>(null)
+  const chart = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(640)
+  useEffect(() => {
+    if (!chart.current) return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))))
+    observer.observe(chart.current)
+    return () => observer.disconnect()
+  }, [])
   const series = data.series
-  const peak = Math.max(10, ...series.map(item => item.value))
+  const peak = Math.max(1, ...series.map(item => item.value))
   const tick = Math.max(1, Math.ceil(peak / 4))
-  const y = (value: number) => 185 - value / (tick * 4) * 154
-  const x = (index: number) => series.length > 1 ? 53 + index / (series.length - 1) * 568 : 337
+  const height = width < 540 ? 235 : 315
+  const left = 52, right = width - 36, bottom = height - 36
+  const y = (value: number) => bottom - value / (tick * 4) * (bottom - 21)
+  const x = (index: number) => series.length > 1 ? left + index / (series.length - 1) * (right - left) : (left + right) / 2
   const coordinates = series.map((item, index) => `${x(index)},${y(item.value)}`)
   const selectedIndex = focus === null || !series[focus] ? series.length - 1 : focus
   const selected = series[selectedIndex]
   const labels = (period: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' })
     .format(new Date(period + '-01T00:00:00Z'))
-  if (!selected || series.every(item => item.value === 0)) return <Empty title="No recorded activity in this period" detail="Try another date range or data source. Zero activity is not a loading error." />
-  const showEvery = Math.max(1, Math.ceil(series.length / 8))
-  return <div className="chart">
-    <div className="chart-value"><span className="chart-dot" /><strong>{fmt(selected.value)}</strong><span>{data.metric} · {labels(selected.period)}</span></div>
-    <svg viewBox="0 0 649 224" role="img" aria-label={`${data.metric}, ${series.map(item => labels(item.period) + ': ' + item.value).join(', ')}`}>
+  if (!data.available) return <Empty title="Data unavailable for this fund" detail="This data source has no records for the selected fund." />
+  if (!selected || series.every(item => item.value === 0)) return <Empty title="No recorded activity in this period" detail="The selected filters returned zero activity. Try another period or filter." />
+  const showEvery = Math.max(1, Math.ceil((series.length - 1) / Math.max(1, Math.floor((right - left) / 62))))
+  const showLabel = (index: number) => index === series.length - 1 ||
+    (index % showEvery === 0 && x(series.length - 1) - x(index) >= 55)
+  return <div className="chart" ref={chart}>
+    <div className="chart-toolbar"><div className="chart-value"><span className="chart-dot" /><strong>{fmt(selected.value)}</strong><span>{data.metric} · {labels(selected.period)}</span></div>
+      {series.length > 1 && <label className="chart-month"><span className="sr-only">Chart month</span>
+        <select aria-label="Chart month" value={selectedIndex} onChange={event => setFocus(Number(event.target.value))}>
+          {series.map((entry, index) => <option value={index} key={entry.period}>{labels(entry.period)}</option>)}
+        </select></label>}</div>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${data.metric}, ${series.map(item => labels(item.period) + ': ' + item.value).join(', ')}`}>
       <defs><linearGradient id="chart-fill" x2="0" y2="1"><stop stopColor="#bdd6a8" stopOpacity=".61" /><stop offset="1" stopColor="#ecf2e5" stopOpacity=".2" /></linearGradient></defs>
       {[0, 1, 2, 3, 4].map(row => <g key={row}>
-        <line x1="53" x2="621" y1={y(row * tick)} y2={y(row * tick)} className="chart-grid" />
-        <text x="42" y={y(row * tick) + 4} textAnchor="end" className="chart-text">{row * tick}</text>
+        <line x1={left} x2={right} y1={y(row * tick)} y2={y(row * tick)} className="chart-grid" />
+        <text x={left - 10} y={y(row * tick) + 4} textAnchor="end" className="chart-text">{fmt(row * tick)}</text>
       </g>)}
-      <polygon points={`${x(0)},185 ${coordinates.join(' ')} ${x(series.length - 1)},185`} fill="url(#chart-fill)" />
+      <polygon points={`${x(0)},${bottom} ${coordinates.join(' ')} ${x(series.length - 1)},${bottom}`} fill="url(#chart-fill)" />
       <polyline points={coordinates.join(' ')} fill="none" stroke="#426c48" strokeWidth="3" strokeLinejoin="round" />
       {series.map((item, index) => <g key={item.period}>
-        {index % showEvery === 0 && <text x={x(index)} y="211" textAnchor="middle" className="chart-text">{labels(item.period)}</text>}
+        {showLabel(index) && <text x={x(index)} y={height - 11} textAnchor="middle" className="chart-text">{labels(item.period)}</text>}
         <circle cx={x(index)} cy={y(item.value)} r={index === selectedIndex ? 6 : 3.6} fill={index === selectedIndex ? '#426c48' : '#fff'} stroke="#426c48" strokeWidth="2" />
-        <rect x={Math.max(45, x(index) - 16)} y="21" width="32" height="167" fill="transparent" onMouseEnter={() => setFocus(index)} />
+        <rect x={x(index) - 12} y="21" width="24" height={bottom - 14} fill="transparent" onPointerEnter={() => setFocus(index)} onClick={() => setFocus(index)} />
       </g>)}
     </svg>
-    {series.length > 1 && <label className="sr-only-label">Chart month <select value={selectedIndex} onChange={event => setFocus(Number(event.target.value))}>
-      {series.map((entry, index) => <option value={index} key={entry.period}>{labels(entry.period)}</option>)}</select></label>}
   </div>
 }
 
@@ -82,30 +97,30 @@ export function HistoricalAnalytics({ fundId, actor }: AppProps) {
         <option value="custom">Custom dates</option></select>
       </div>
       <div className="filter-grid">
-        {!hr && <label>Data source<select value={provenance} onChange={e => setProvenance(e.target.value)}>
+        {!hr && <label className="analytics-source">Data source<select aria-label="Data source" value={provenance} onChange={e => setProvenance(e.target.value)}>
           <option value="synthetic">Synthetic operations</option><option value="live">Live research</option>
           <option value="practice">Practice outreach</option></select></label>}
         {provenance === 'synthetic' && team.data && <>
-          <label>Department<select value={department} onChange={e => {setDepartment(e.target.value); setEmployee('')}}><option value="">All departments</option>
+          <label>Department<select aria-label="Department" value={department} onChange={e => {setDepartment(e.target.value); setEmployee('')}}><option value="">All departments</option>
             {team.data.departments.map(d => <option key={d}>{d}</option>)}</select></label>
-          <label>Employee<select value={employee} onChange={e => setEmployee(e.target.value)}><option value="">All employees</option>
+          <label>Employee<select aria-label="Employee" value={employee} onChange={e => setEmployee(e.target.value)}><option value="">All employees</option>
             {team.data.staff.filter(person => !department || person.department === department).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label></>}
-        {!hr && provenance !== 'synthetic' && <label>Investor category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
+        {!hr && provenance !== 'synthetic' && <label>Investor category<select aria-label="Investor category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>
           {categories.data?.categories.map(value => <option key={value}>{value}</option>)}</select></label>}
-        {provenance === 'practice' && <label>Channel<select value={channel} onChange={e => setChannel(e.target.value)}>
+        {provenance === 'practice' && <label>Channel<select aria-label="Channel" value={channel} onChange={e => setChannel(e.target.value)}>
           <option value="">All channels</option><option value="email">Email</option><option value="voice">Voice</option></select></label>}
         {useCustom && <><label>Start date<input type="date" max={end || undefined} value={start} onChange={e => setStart(e.target.value)} /></label>
           <label>End date<input type="date" min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} /></label></>}
       </div>
+      {data && !analytics.loading && <div className="metrics-grid short">{Object.entries(data.totals)
+        .map(([key, value]) => <Card className="metric-card" key={key}><div className="metric-label">{reportingLabel(key)}</div>
+          <div className={value === null ? 'metric-unavailable' : 'metric-number'}>{reportingValue(key, value)}</div></Card>)}</div>}
       {!datesReady ? <Empty title="Choose a start date and an end date" detail="The end date must fall on or after the start date." /> :
-        analytics.loading ? <Empty title="Loading activity" loading /> : data ? <Chart data={data} /> : <Empty title={analytics.error ? "Unable to load activity" : "No activity"} action={analytics.error && <button className="button secondary" onClick={analytics.reload}>Retry</button>} />}
+        analytics.loading ? <Empty title="Loading activity" loading /> : data ? <Chart key={JSON.stringify(data.filters) + data.start + data.end + data.provenance} data={data} /> : <Empty title={analytics.error ? "Unable to load activity" : "Data unavailable"} action={analytics.error && <button className="button secondary" onClick={analytics.reload}>Retry</button>} />}
       <div className="section-foot"><Pill tone={provenance === 'synthetic' ? 'amber' : 'green'}>
         {provenance === 'synthetic' ? 'Synthetic operations data' : provenance === 'live' ? 'Live research data' : 'Practice outreach data'}</Pill>
         {data && <span>{dateLabel(data.start)} – {dateLabel(data.end)} · IST</span>}</div>
     </Card>
-    {data && <div className="metrics-grid short">{Object.entries(data.totals).filter(([, value]) => typeof value === 'number')
-      .map(([key, number]) => <Card className="metric-card" key={key}><div className="metric-label">{reportingLabel(key)}</div>
-        <div className="metric-number">{fmt(number as number)}{key.endsWith('rate') ? '%' : ''}</div></Card>)}</div>}
   </>
 }
 

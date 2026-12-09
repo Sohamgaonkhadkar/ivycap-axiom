@@ -141,8 +141,10 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
 }
 
 type BrowserRecognition = { lang: string; interimResults: boolean; start: () => void; stop: () => void;
-  onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror?: () => void; onend?: () => void }
-type SpeechWindow = Window & { SpeechRecognition?: new () => BrowserRecognition; webkitSpeechRecognition?: new () => BrowserRecognition }
+  processLocally?: boolean; onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror?: () => void; onend?: () => void }
+type RecognitionClass = { new (): BrowserRecognition;
+  available?: (options: {langs:string[]; processLocally:boolean}) => Promise<string> }
+type SpeechWindow = Window & { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass }
 const closed = ['completed','declined','cancelled','opted_out']
 
 export function Voice(props: AppProps) {
@@ -283,8 +285,16 @@ export function Voice(props: AppProps) {
     }
     const speechWindow = window as SpeechWindow
     const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
-    if (!Recognition) { notify('Speech recognition is unavailable in this browser. Type your reply to continue.',true); return }
+    if (!Recognition?.available) { notify('On-device speech recognition is unavailable in this browser. Type your reply to continue.',true); return }
+    try {
+      if (await Recognition.available({langs:['en-IN'], processLocally:true}) !== 'available') {
+        notify('The on-device English (India) speech pack is unavailable. Type your reply to continue.',true)
+        return
+      }
+    } catch { notify('Could not check on-device speech recognition. Type your reply to continue.',true); return }
     const recognizer = new Recognition()
+    if (!('processLocally' in recognizer)) { notify('On-device speech recognition is unavailable. Type your reply to continue.',true); return }
+    recognizer.processLocally = true
     recognition.current = recognizer
     recognizer.lang = 'en-IN'; recognizer.interimResults = false
     recognizer.onresult = event => setInput(event.results[0]?.[0]?.transcript ?? '')
@@ -329,10 +339,13 @@ export function Voice(props: AppProps) {
               {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
                 if (window.confirm('Did the participant ask to opt out permanently?')) void send('Please do not contact me again')
               }}>Record opt-out</button>}
-              <button className="button danger" onClick={() => void end()}>End session</button>
+              {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
+                if (window.confirm('End the practice session and discard the participant’s responses?')) void send('I withdraw my consent')
+              }}>Withdraw consent</button>}
+              <button className="button danger" disabled={!!busy || recording} onClick={() => void end()}>End session</button>
             </>}</div>
           {active.status === 'awaiting_consent' && canWrite && <div className="notice neutral"><div><strong>Confirm participant consent</strong>
-            <p>The participant decides whether to continue and save a text transcript. Microphone audio is processed for transcription when enabled.</p>
+            <p>The participant decides whether to continue and save a text transcript. You can type replies or use offline microphone transcription where available.</p>
             <div className="action-row"><button disabled={!!busy} className="button primary" onClick={() => void send('Yes, I consent')}>Consent and continue</button>
               <button disabled={!!busy} className="button secondary" onClick={() => void send('No')}>Decline</button></div></div></div>}
           {active.status === 'conversation' && canWrite && <form className="voice-compose" onSubmit={e => {e.preventDefault(); void send(input)}}>
@@ -343,7 +356,7 @@ export function Voice(props: AppProps) {
             <button className="button primary" disabled={!!busy || recording || !input.trim()}>Send</button></form>}
           {terminal && <div className="stack outcome"><h3>Practice outcome</h3><p>{active.outcome.summary ?? 'The practice session has ended.'}</p>
             {active.outcome.next_action && <p>{active.outcome.next_action}</p>}
-            <Download href={`/api/voice/sessions/${active.id}/transcript`}>Export transcript</Download></div>}
+            {!!active.consent && <Download href={`/api/voice/sessions/${active.id}/transcript`}>Export transcript</Download>}</div>}
         </>}
       </Card>
     </div>

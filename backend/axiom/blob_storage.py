@@ -17,12 +17,13 @@ class StorageUnavailable(RuntimeError):
 
 
 class BlobDatabase:
-    pathname = "axiom/demo.sqlite"
-
-    def __init__(self, token, transport=None):
+    def __init__(self, token, transport=None, pathname="axiom/demo.sqlite"):
         match = re.fullmatch(r"vercel_blob_rw_([a-zA-Z0-9]+)_.+", token or "")
         if not match:
             raise StorageUnavailable("A private Blob read-write token is required")
+        if not re.fullmatch(r"axiom/[a-z0-9_-]+\.sqlite", pathname):
+            raise StorageUnavailable("Configure a valid private database path")
+        self.pathname = pathname
         self.headers = {"Authorization": f"Bearer {token}"}
         self.store_id = match.group(1)
         self.url = f"https://{self.store_id}.private.blob.vercel-storage.com/{self.pathname}"
@@ -101,5 +102,6 @@ def configured_database():
     global _database
     with _database_lock:
         if _database is None:
-            _database = BlobDatabase(os.getenv("BLOB_READ_WRITE_TOKEN"))
+            _database = BlobDatabase(os.getenv("BLOB_READ_WRITE_TOKEN"),
+                                     pathname=os.getenv("AXIOM_BLOB_PATH", "axiom/demo.sqlite"))
         return _database

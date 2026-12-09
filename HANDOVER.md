@@ -1,31 +1,28 @@
 # Handover
 
-The objective is a runnable independent IvyCap Ventures assignment demo. Arcadia Venture Debt Fund I is fictional. The submission deadline is 10 December 2026, EOD IST.
+The recruiter’s latest email gives the assignment deadline as **10 December 2026 EOD IST**. The original five-page assignment PDF was reviewed from that email. Keep the private email and PDF out of the public source repository. The public assignment site is [IvyCap Axiom](https://ivycap-axiom.vercel.app).
 
-## Current checkpoint
+## Run and review
 
-- The user designated the public `Sohamgaonkhadkar/ivycap-axiom` repository. The redesign is built in a separate checkout so the original local frontend remains available. Use `git log -1 --oneline` for the current checkpoint.
-- SQLite version 1 and WAL are active. Runtime databases are excluded from the archive and Git. The default preview database contains live run `4b036bcd8c33abc868`, with 66 identities, 238 claims, 15 rankings, and 30 drafts. The alternate brief ran in a separate evaluation database with 10 verified organisations.
-- Review `TEST_REPORT.md` and `docs/evaluation-summary.md` for observed results. The local application passed 20 automated tests, TypeScript and Ruff checks, and desktop, mobile and consented-audio workflow testing with synthetic test audio.
-- The user's genuine practice transcripts and assignment PDF remain pending. Participants can complete two separately approved sessions in the preview. Export each as Markdown. Confirm any PDF-specific requirements after receiving the original.
+Use the GitHub `main` branch and the setup commands in [README.md](README.md). Run `python -m pytest -q` and `npm run build --prefix frontend`. The redesigned checkout lives separately from the earlier local frontend. `git log -1 --oneline` identifies the checked-out revision. Authenticated source ZIP availability is optional.
 
-## Implementation map
+Open AI Discovery to run a new brief or add exclusions. Research Assistant searches saved evidence for the active fund. Use Historical Analytics to export the selected filters and use Reports for broader operational and evidence exports. The original public Arcadia dataset is preserved in `outputs/`. Operational history is a synthetic snapshot. The team queue tracks current fictional tasks, while the relationship tracker and practice reports reflect recorded practice actions.
+
+## Runtime map
 
 | File | Responsibility |
 |---|---|
-| `backend/axiom/store.py` | Schema, authenticated users, seed facts, synthetic operations, provenance and audit |
-| `backend/axiom/evidence.py`, `sources.py` | Public regulator and official website acquisition and excerpts |
-| `backend/axiom/research.py` | Brief parsing, explicit research stages, deterministic ranking and draft messages |
-| `backend/axiom/outreach.py` | Approval hashes, exclusions, opt-outs, follow-up scheduler rules and sandbox delivery |
-| `backend/axiom/voice.py`, `speech.py` | Scoped practice dialogue, text exports, offline Faster Whisper and Flite |
-| `backend/axiom/api.py`, `main.py` | Authenticated REST endpoints and single-origin deployment |
-| `frontend/src/` | TypeScript UI, navigation, role-specific screens and API integration |
-| `outputs/`, `docs/` | Recorded live evidence, scored shortlist and assignment reports |
+| `backend/axiom/store.py`, `blob_storage.py` | SQLite, sessions, synthetic fixtures, provenance and private Blob persistence |
+| `backend/axiom/sources.py`, `evidence.py`, `research.py` | Bounded public sourcing, extraction, deduplication, fit scoring and draft generation |
+| `backend/axiom/outreach.py`, `voice.py`, `speech.py` | Versioned approvals, sandbox email, follow-up and suppression rules, consent and practice dialogue |
+| `backend/axiom/api.py`, `api/index.py` | Authenticated API and same-origin routing on Vercel |
+| `frontend/src/` | React workspace, 16 pages, evidence search, reporting and forms |
+| `outputs/`, `docs/` | Published evidence, shortlist, evaluation and assignment walkthrough |
 
-FastAPI serves the React build locally. The Vercel configuration supports a separate frontend connected to a persistent FastAPI backend. The attached mock provider was a design reference. Workspace data and actions use the existing API. A single worker serialises research jobs and uses a bounded source pool. Research run events and final citations persist, while interrupted research requires a new run. Business safety lives in transactional database services. OpenAPI at `/docs` lists auth, funds, research, evidence, outreach, approval, sandbox, voice, relationships, analytics, team and submission routes.
+Local runs use SQLite with WAL. Vercel uses private Blob snapshots with conditional writes, leaves the public frontend and API on one origin, and runs daily follow-up maintenance. Use separate Blob paths for isolated deployment checks. Sandbox messages never use an external address. For hosted microphone capture, install a compatible on-device speech pack or use typed replies. Optional local Faster Whisper and Flite are documented in the README.
 
-## Run and continue
+## Submission checklist
 
-Use the install and startup commands in README.md. Run `python -m pytest -q` and `npm run build --prefix frontend`. Configure the optional offline provider with FFmpeg and `bash scripts/install-speech.sh`. The only optional search credential is `TAVILY_API_KEY`. `.env.example` documents all runtime variables, including the local database and optional authenticated source archive.
-
-Next priority is conducting the two human practice sessions and checking the original PDF. Generate the final submission bundle from a verified commit. Deploy to Vercel after a persistent HTTPS FastAPI backend is configured using the README steps. Live research can be rerun from AI Discovery after local setup.
+- Core run metrics and reproducible tests are in [TEST_REPORT.md](TEST_REPORT.md). For the original case, the target is ₹2,000 crore and the minimum is ₹25 crore. Its mandate is Series A–C VC-backed Indian startups and loans of ₹10–75 crore with 24–36-month terms. Focus sectors are SaaS, fintech, consumer, climate and healthcare. The offer is restricted to private placement for eligible investors. The brief supplies no returns.
+- Collect and export two separately approved practice conversations with consenting participants. Record a 3–5 minute demo video. Use the existing design note and test summary in Evaluation.
+- Keep public citations alongside the shortlist and drafts. Treat source references as evidence of the stated claim only. Investment capacity, willingness, eligibility and specific past transactions require appropriate sources and human diligence.

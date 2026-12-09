@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 import httpx
 import pytest
@@ -113,7 +114,14 @@ def test_fund_update_and_brief_parsing(client):
     assert brief.json()["categories"] == ["Bank"]
     assert brief.json()["exclusions"] == ["Sample Bank", "Data Bank"]
     assert brief.json()["minimum_crore"] == 50
+    assert research.interpret("Find Indian pensions. Exclude HDFC Pension Management Co. Ltd.", 25)["exclusions"] == ["HDFC Pension Management Co. Ltd"]
     assert client.patch(f"/api/funds/{fund_id}", json={**core, "objective":"guaranteed returns"}).status_code == 422
+
+
+def test_new_fund_decimal_amounts_approve_equivalent_display_values():
+    outreach.validate_message("Discussion", "Target size INR 2,000 crore; minimum INR 30 crore", {"target":2000.0, "minimum":30.0}, ORG)
+    with pytest.raises(HTTPException, match="outside the approved fund facts"):
+        outreach.validate_message("Discussion", "Minimum INR 31 crore", {"minimum":30.0}, ORG)
 
 
 def test_ranking_penalises_missing_capacity_and_separates_channel():
@@ -302,7 +310,9 @@ def test_voice_calls_capture_practice_qualification(campaign):
     assert data["outcome"]["timeline"] == "Next quarter"
     assert data["outcome"]["meeting"] is True
     assert data["status"] == "completed"
-    assert client.get("/api/relationships").json()[0]["stage"] == "Meeting proposed"
+    tracker = client.get("/api/relationships").json()[0]
+    assert tracker["stage"] == "Meeting proposed"
+    assert tracker["next_action"] == "Review practice meeting request"
 
 
 def test_analytics_dates_filters_and_team_tasks(client):
@@ -313,13 +323,90 @@ def test_analytics_dates_filters_and_team_tasks(client):
     assert len(six["series"]) == 6
     assert six["totals"]["reviewed"] > one["totals"]["reviewed"] > 0
     assert client.get("/api/analytics/overview?start=2026-12-09&end=2026-11-09").status_code == 422
-    assert client.get("/api/analytics/overview?provenance=practice&channel=voice").json()["totals"]["response_rate"] == 0
+    assert client.get("/api/analytics/overview?provenance=practice&channel=voice").json()["totals"]["response_rate"] is None
     team = client.get("/api/operations/team").json()
     assert team["provenance"] == "synthetic"
     person = team["staff"][0]["id"]
     task = client.post("/api/operations/tasks", json={"employee_id":person,"title":"Synthetic test task","due":"2026-12-10"})
     assert task.status_code == 201
     assert client.patch(f"/api/operations/tasks/{task.json()['id']}", json={"status":"Done"}).status_code == 200
+
+
+def test_analytics_empty_dates_and_scope(client):
+    log_in(client)
+    for months in (1, 2, 3, 4, 6, 12):
+        data = client.get("/api/analytics/overview", params={"months":months}).json()
+        assert len(data["series"]) == months
+        assert sum(month["value"] for month in data["series"]) == data["totals"]["reviewed"]
+    params = {"months":12, "department":"Investment Research", "employee":"anika"}
+    employee = client.get("/api/analytics/overview", params=params).json()
+    department = client.get("/api/analytics/overview", params={**params, "employee":""}).json()
+    assert 0 < employee["totals"]["reviewed"] < department["totals"]["reviewed"]
+    assert employee["filters"]["employee"] == "Anika Rao"
+    assert client.get("/api/analytics/overview", params={**params, "employee":"maya"}).status_code == 422
+    empty = client.get("/api/analytics/overview?start=2000-01-01&end=2000-02-15").json()
+    assert empty["available"] and empty["totals"] == {"reviewed": 0, "tasks_completed": 0}
+    unavailable = client.get("/api/analytics/overview?provenance=live").json()
+    assert not unavailable["available"] and unavailable["totals"]["events"] is None
+    assert client.get("/api/analytics/overview?start=2000-01-01").status_code == 422
+    assert client.get("/api/analytics/overview?start=9999-12-01&end=9999-12-31").status_code == 422
+
+
+def test_analytics_practice_contact_and_reply_attribution(campaign):
+    client, _, _, actions = campaign
+    initial, follow = actions["initial"]["id"], actions["follow_up"]["id"]
+    decide(client, initial)
+    delivery = deliver(client, initial).json()
+    decide(client, follow)
+    path = f"/api/outreach/actions/{follow}/schedule"
+    assert client.post(path, json={"days":5}).status_code == 200
+    decide(client, follow)  # A stale repeat approval must preserve the schedule.
+    assert next(a for a in client.get("/api/outreach/actions").json() if a["id"] == follow)["status"] == "scheduled"
+    assert client.post(f"/api/sandbox/inbox/{delivery['id']}/reply", json={"message":"Practice reply"}).status_code == 200
+    report = client.get("/api/analytics/overview?provenance=practice&channel=email").json()
+    assert report["totals"] == {"events":2, "organisations_contacted":1, "response_rate":100, "meeting_rate":None}
+    assert sum(month["value"] for month in report["series"]) == 2
+    live = client.get("/api/analytics/overview?provenance=live").json()
+    assert live["totals"] == {"events":1, "organisations_verified":1}
+
+
+def test_saved_search_relevance_and_scope(campaign):
+    client, run_id, _, _ = campaign
+    for term in ("Which organisations mention private credit?", "Synthetic Fixture Capital?"):
+        result = client.get("/api/research/assistant", params={"q":term}).json()
+        assert result["run_id"] == run_id and result["finished_at"]
+        assert result["results"][0]["name"] == ORG
+        assert result["results"][0]["evidence"][0]["url"].startswith("https://")
+    result = client.get("/api/research/assistant", params={"q":"private credit lunar unicorn"}).json()
+    assert result["has_evidence"] and result["has_search_terms"] and result["results"] == []
+    assert not client.get("/api/research/assistant", params={"q":"which organisations?"}).json()["has_search_terms"]
+    preview = client.get("/api/research/assistant", params={"q":"private credit", "fund_id":"unused"}).json()
+    assert not preview["has_evidence"]
+    assert client.get("/api/investors", params={"run_id":run_id, "fund_id":"unused"}).status_code == 404
+
+
+def test_invalid_brief_and_expired_session(client):
+    log_in(client)
+    for invalid in ("", "...............,..", "Find banks with 25..5 crore", "Find pensions with -25 crore"):
+        assert client.post("/api/research/interpret", json={"brief":invalid}).status_code == 422
+    broad = client.post("/api/research/interpret", json={"brief":"Find organisations for an investment"}).json()
+    assert broad["scope"] == "Both" and broad["categories"] == []
+    with store.connect(write=True) as db:
+        db.execute("UPDATE sessions SET expires='2000-01-01T00:00:00+00:00'")
+    assert client.get("/api/analytics/overview").status_code == 401
+
+
+def test_voice_consent_withdrawal_discards_participant_data(campaign):
+    client, session = prepare_voice(campaign)
+    path = f"/api/voice/sessions/{session['id']}"
+    for text in ("Yes, I consent", "We can commit 35 crore next quarter", "I withdraw my consent"):
+        response = client.post(path + "/turn", json={"text":text})
+        assert response.status_code == 200
+    saved = client.get(path).json()
+    assert saved["status"] == "cancelled" and not saved["consent"]
+    assert saved["outcome"]["commitment"] is None and saved["outcome"]["timeline"] is None
+    assert all(entry["speaker"] == "Assistant" for entry in saved["transcript"])
+    assert "35 crore" not in client.get(path + "/transcript").text
 
 
 def test_research_cancellation_persists(client, monkeypatch):
@@ -342,6 +429,26 @@ def test_research_cancellation_persists(client, monkeypatch):
         release.set()
     research.EXECUTOR.submit(lambda: None).result(timeout=8)
     assert client.get(f"/api/research/runs/{run_id}").json()["status"] == "cancelled"
+
+
+def test_research_distinguishes_provider_failure_from_no_matches(client, monkeypatch):
+    monkeypatch.setattr(research, "SOURCES", [Candidate(ORG, C, "India", "https://fixture.example")])
+    monkeypatch.setattr(evidence, "REGISTRIES", {})
+    log_in(client)
+    existing = write_run()
+    def unavailable(*_):
+        raise httpx.ReadTimeout("Unavailable provider")
+    monkeypatch.setattr(evidence, "verify_official", unavailable)
+    failed = client.post("/api/research/runs", json={"brief":BRIEF}).json()["id"]
+    research.EXECUTOR.submit(lambda: None).result(timeout=8)
+    error = client.get(f"/api/research/runs/{failed}").json()
+    assert error["status"] == "failed" and error["counts"]["source_failures"][ORG] == "source timeout"
+    monkeypatch.setattr(evidence, "verify_official", lambda *_: (None, "identity not supported"))
+    empty = client.post("/api/research/runs", json={"brief":BRIEF}).json()["id"]
+    research.EXECUTOR.submit(lambda: None).result(timeout=8)
+    result = client.get(f"/api/research/runs/{empty}").json()
+    assert result["status"] == "partial" and result["counts"]["verified"] == 0
+    assert client.get("/api/investors").json()["run_id"] == existing
 
 
 def test_simulated_optout_reply_blocks_other_campaign_actions(campaign):

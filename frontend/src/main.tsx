@@ -42,7 +42,11 @@ function Workspace({ actor, leave }: {actor:Actor; leave: () => void}) {
     const time = window.setTimeout(() => setToast(undefined),5200)
     return () => window.clearTimeout(time)
   },[toast])
-  function selectFund(id: string) { setRequestedFund(id); sessionStorage.setItem('axiom-current-fund',id) }
+  function selectFund(id: string) {
+    if (id !== fundId && window.location.search) history.replaceState({}, '', window.location.pathname)
+    setRequestedFund(id)
+    sessionStorage.setItem('axiom-current-fund',id)
+  }
   function navigate(path: string) {
     if (window.location.pathname + window.location.search !== path) history.pushState({},'',path)
     setRoute(routePath()); setRouteVersion(value => value+1); window.scrollTo(0,0)
@@ -85,13 +89,16 @@ function Workspace({ actor, leave }: {actor:Actor; leave: () => void}) {
 
 function App() {
   const [actor,setActor] = useState<Actor | null>()
+  const [expired, setExpired] = useState(false)
   useEffect(() => {
     let mounted = true
+    const expire = () => {setExpired(true); setActor(null)}
+    window.addEventListener('axiom-session-expired', expire)
     void api<Actor>('/auth/me').then(value => {if (mounted) setActor(value)}).catch(() => {if (mounted) setActor(null)})
-    return () => {mounted = false}
+    return () => {mounted = false; window.removeEventListener('axiom-session-expired', expire)}
   },[])
   if (actor === undefined) return <main className="initial-state"><Brand /><Empty title="Loading workspace" loading /></main>
-  if (!actor) return <Login receive={setActor} />
+  if (!actor) return <Login expired={expired} receive={value => {setExpired(false); setActor(value)}} />
   return <Workspace actor={actor} leave={() => setActor(null)} />
 }
 

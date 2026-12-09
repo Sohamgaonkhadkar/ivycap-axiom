@@ -1,5 +1,6 @@
 """Transactional approvals, suppressions, and exactly-once local practice delivery."""
 from datetime import datetime, timedelta
+from decimal import Decimal
 import hashlib
 import hmac
 import re
@@ -34,7 +35,7 @@ def reject(status, detail):
 
 
 def numeric_values(text):
-    return set(re.findall(r"(?<!\w)\d+(?:,\d{3})*(?:\.\d+)?(?!\w)", text))
+    return {Decimal(value.replace(",", "")) for value in re.findall(r"(?<!\w)\d+(?:,\d{3})*(?:\.\d+)?(?!\w)", text)}
 
 
 def validate_message(subject, body, fund, name):
@@ -100,6 +101,13 @@ def decide(db, action_id, user, decision, note=""):
         reject(409, "This action is no longer open for review")
     if decision == "approve":
         require_unblocked(db, action)
+        if action["status"] in {"approved", "scheduled"}:
+            try:
+                validate_approval(db, action)
+            except HTTPException:
+                pass  # A new human approval can replace a damaged or obsolete approval.
+            else:
+                return
         if action["channel"] == "email":
             validate_message(action["subject"], action["body"], store.decode(action["fund_snapshot"]), action["name"])
         stamp = store.now()

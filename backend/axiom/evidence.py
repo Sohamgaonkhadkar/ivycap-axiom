@@ -154,7 +154,7 @@ EXPERIENCE = (
 )
 COUNTRY = r"\b(?:India|Indian|Mumbai|Bengaluru|Bangalore|New Delhi|Gurugram|Chennai|Hyderabad)\b"
 CLOSURE = re.compile(r"\b(?:has ceased operations|was dissolved|no longer operates|entered liquidation)\b", re.I)
-ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?)\b", re.I)
+ACTIVITY = re.compile(r"\b(?:we (?:invest|provide|finance|offer|manage|partner|focus|support)|our (?:business|solutions|strategies|services|loans|investments|funds)|investments? in|registered pension funds?|currently invests?|have taken venture debt from us|extending venture debt)\b", re.I)
 
 
 def claim(kind, value, source, excerpt, status="verified", confidence="High", reliability="Official organisation"):
@@ -189,17 +189,19 @@ def verify_official(client, candidate, sector_terms=()):
         return None, "identity not supported"
     if best_excerpt(target.elements, CLOSURE.pattern):
         return None, "possible closure"
-    category_excerpt = best_excerpt(target.elements, CATEGORY_PATTERNS[candidate.category])
+    evidence_elements = [element for element in target.elements if not re.match(r"\s*(?:ask|learn) about\b", element, re.I)]
+    activity = best_excerpt(evidence_elements, ACTIVITY.pattern)
+    category_pattern = CATEGORY_PATTERNS[candidate.category]
+    category_excerpt = activity if activity and re.search(category_pattern, activity, re.I) else best_excerpt(evidence_elements, category_pattern)
     verified_category = candidate.category if category_excerpt else "Unclassified"
     claims = [claim("Identity", candidate.name, target, identity)]
     if category_excerpt:
         claims.append(claim("Investor category", verified_category, target, category_excerpt))
-    activity = best_excerpt(target.elements, ACTIVITY.pattern)
     if activity:
         claims.append(claim("Operating presence", "Live official page describes operations", target, activity,
                             status="supported", confidence="Medium"))
     for label, pattern in EXPERIENCE:
-        match = best_excerpt(target.elements, pattern)
+        match = activity if activity and re.search(pattern, activity, re.I) else best_excerpt(evidence_elements, pattern)
         if match:
             claims.append(claim("Experience", label, target, match, status="supported", confidence="Medium"))
             break

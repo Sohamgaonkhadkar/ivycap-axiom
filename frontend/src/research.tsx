@@ -2,14 +2,15 @@ import { ArrowRight, Check, ChevronRight, ExternalLink, Search, ShieldCheck, Spa
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
-import type { AppProps, Claim, Investor, ParsedBrief, Run } from './lib'
+import type { AppProps, Claim, Fund, Investor, ParsedBrief, Run } from './lib'
 import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from './ui'
 
-const defaultBrief = 'Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.'
+const defaultBrief = (fund: Fund) => `Find Indian and global institutional investors that could commit at least INR ${fund.facts.minimum_crore} crore to a fund focused on ${fund.facts.type.toLowerCase()} in ${fund.facts.geography}. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and wealth distribution partners.`
 const stages = ['Understand brief','Discover organisations','Retrieve and verify sources','Deduplicate and rank','Generate outreach','Complete']
 
-export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
-  const [brief, setBrief] = useState(defaultBrief)
+export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
+  const [customBrief, setBrief] = useState<string>()
+  const brief = customBrief ?? (fund ? defaultBrief(fund) : '')
   const [exclusions, setExclusions] = useState('')
   const [target, setTarget] = useState(30)
   const [scope, setScope] = useState('')
@@ -57,13 +58,13 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
         <label>Exclude organisations <span className="muted">Optional</span><textarea value={exclusions} onChange={e => {setExclusions(e.target.value); setParsed(undefined)}} rows={2} placeholder="Names or website domains, separated by commas or new lines" /></label>
         <div className="form-grid"><label>Geographic scope<select value={scope} onChange={e => {setScope(e.target.value); setParsed(undefined)}}>
           <option value="">Interpret from brief</option><option value="India">India</option><option value="Global">Global</option><option value="Both">India and global</option></select></label>
-          <label>Verification target<input type="number" min={1} max={60} value={target} onChange={e => setTarget(Number(e.target.value))} required /></label></div>
+          <label>Verification target<input type="number" min={1} max={60} value={target} onChange={e => {setTarget(Number(e.target.value)); setParsed(undefined)}} required /></label></div>
         {parsed && <div className="notice neutral"><div><strong>Interpreted requirements</strong><p>{parsed.scope} scope · INR {fmt(parsed.minimum_crore)} crore minimum</p>
           <div className="chips">{(parsed.categories.length ? parsed.categories : ['All categories']).map(category => <Pill key={category}>{category}</Pill>)}</div>
           {!!parsed.exclusions.length && <p>Excluded from this run: {parsed.exclusions.join(', ')}</p>}
         </div></div>}
-        <div className="form-actions"><button className="button primary" disabled={!!busy || !!active}><Sparkles size={17} />{busy === 'launch' ? 'Starting…' : 'Start live research'}</button>
-          <button className="button secondary" type="button" disabled={!!busy} onClick={() => void interpret()}>{busy === 'interpret' ? 'Interpreting…' : 'Preview brief'}</button></div>
+        <div className="form-actions"><button className="button primary" disabled={!!busy || !!active || brief.trim().length < 15}><Sparkles size={17} />{busy === 'launch' ? 'Starting…' : 'Start live research'}</button>
+          <button className="button secondary" type="button" disabled={!!busy || brief.trim().length < 15} onClick={() => void interpret()}>{busy === 'interpret' ? 'Interpreting…' : 'Preview brief'}</button></div>
       </form> : <Empty title="Research monitoring" detail="Administrators, analysts and fund managers can start research." />}
       </Card>
       <Card className="progress-card"><div className="section-heading"><div><h2>Research progress</h2><p>{run.data ? 'Started ' + dateLabel(run.data.created_at, true) : 'No research run selected'}</p></div>
@@ -79,7 +80,7 @@ export function Discovery({ fundId, actor, notify, navigate }: AppProps) {
             <ul>{run.data.events.map((event,index) => <li key={index}>{event.detail}</li>)}</ul></details> : null}
           <div className="form-actions">
             {canRun && ['queued','running'].includes(run.data.status) && <button className="button secondary" onClick={() => void cancel()}>Cancel run</button>}
-            {complete && <button className="button secondary" onClick={() => navigate('/investors?run=' + run.data?.id)}>View verified results <ArrowRight size={16} /></button>}
+            {complete && !!run.data.counts.verified && <button className="button secondary" onClick={() => navigate('/investors?run=' + run.data?.id)}>View verified results <ArrowRight size={16} /></button>}
           </div>
         </> : <Empty title={run.loading ? 'Loading run' : 'Ready for research'} detail="Progress and source verification appear here after a run starts." loading={run.loading} />}
       </Card>
@@ -198,12 +199,13 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
   </>
 }
 
-type SearchResult = { name: string; score: number; reason: string; evidence: { type: string; value: string; url: string; title: string; excerpt: string }[] }
+type SearchResult = { id: string; name: string; category: string; score: number; reason: string;
+  evidence: Pick<Claim, 'id' | 'type' | 'value' | 'url' | 'title' | 'excerpt' | 'status' | 'retrieved_at'>[] }
 export function Assistant({ fundId, navigate }: AppProps) {
   const [input, setInput] = useState('')
   const [q, setQ] = useState('')
-  const search = useData<{ run_id: string | null; results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
-  const suggestions = ['Indian private credit managers', 'Pension funds and insurers', 'Development finance institutions', 'Family offices and wealth partners']
+  const search = useData<{ finished_at: string | null; has_evidence: boolean; has_search_terms: boolean; results: SearchResult[] }>(q ? '/research/assistant?' + query({ fund_id: fundId, q }) : null)
+  const suggestions = ['Which organisations mention private credit?', 'Which pension funds or insurers appear?', 'Which development finance institutions appear?', 'Which family offices or wealth managers appear?']
   function submit(value: string) {
     const term = value.trim()
     if (!term) return
@@ -212,25 +214,32 @@ export function Assistant({ fundId, navigate }: AppProps) {
     else setQ(term)
   }
   return <>
-    <Header label="Research & controls" title="Research assistant" detail="Search recorded investor evidence with natural-language keywords and open the original sources." />
+    <Header label="Research & controls" title="Research assistant" detail="Search saved investor evidence and read the original sources."
+      actions={<button className="button secondary" onClick={() => navigate('/discovery')}>Open live discovery <ArrowRight size={15} /></button>} />
     <Card className="form-card"><form className="assistant-form" onSubmit={e => { e.preventDefault(); submit(input) }}>
-      <label className="searchbox"><Search size={18} /><input aria-label="Research question" value={input} onChange={e => setInput(e.target.value)} maxLength={160} placeholder="Try Indian institutional investors with private credit experience" required /></label>
+      <label className="searchbox"><Search size={18} /><input aria-label="Research question" value={input} onChange={e => setInput(e.target.value)} maxLength={160} placeholder="Search by investor or topic" required /></label>
       <button className="button primary" disabled={!input.trim() || search.loading}><Search size={16} />{search.loading ? 'Searching…' : 'Search evidence'}</button></form></Card>
     <ErrorBox message={search.error} />
     {!q && <Card className="research-start spaced">
-      <div><div className="eyebrow">Evidence workspace</div><h2>What would you like to research?</h2><p>Explore investor profiles and source-linked claims from the active fund's saved research. This searches existing evidence; it does not generate new facts or search the live web.</p></div>
+      <div><h2>What would you like to research?</h2><p>Explore source excerpts from the active fund’s latest saved discovery run with evidence. Open live discovery to collect new evidence.</p></div>
       <div className="research-suggestions">{suggestions.map(value => <button key={value} onClick={() => submit(value)}>{value}<ArrowRight size={16}/></button>)}</div>
-      <div className="form-actions"><button className="button secondary" onClick={() => navigate('/discovery')}>Start new live research <ArrowRight size={15}/></button></div>
     </Card>}
     {q && (search.loading ? <Card className="spaced"><Empty title="Searching recorded evidence" loading /></Card>
       : search.error ? <Card className="spaced"><Empty title="Search could not be completed" detail="Retry the request or check the service connection." action={<button className="button secondary" onClick={search.reload}>Retry search</button>} /></Card>
       : search.data?.results.length ? <>
-        <div className="section-heading research-results-heading"><div><h2>{search.data.results.length} matching organisations</h2><p>Recorded evidence for “{q}” · score is the existing investor fit score</p></div></div>
-        <div className="results-grid">{search.data.results.map(result => <Card key={result.name} className="form-card research-result">
-          <div className="inline-between"><h2>{result.name}</h2><Pill tone="green">{result.score} / 100</Pill></div>
-          <p>{result.reason}</p><div className="stack compact">{result.evidence.slice(0,3).map((claim, n) => <a className="source-link" href={claim.url} key={n} target="_blank" rel="noreferrer">{claim.type} · {claim.title} <ExternalLink size={13} /></a>)}</div>
+        <div className="section-heading research-results-heading"><div><h2>{search.data.results.length} matching organisations</h2><p>Saved evidence for “{q}” · discovery run completed {dateLabel(search.data.finished_at)}</p></div></div>
+        <div className="results-grid">{search.data.results.map(result => <Card key={result.id} className="form-card research-result">
+          <div className="inline-between"><h2>{result.name}</h2><Pill>{result.score} / 100 fit</Pill></div>
+          <p>{result.category} · {result.reason}</p><div className="stack compact">{result.evidence.slice(0,2).map(claim => <div className="evidence-item" key={claim.id}>
+            <strong>{claim.type} · {claim.value}</strong><blockquote>{claim.excerpt}</blockquote>
+            <a className="source-link" href={claim.url} target="_blank" rel="noopener noreferrer">{claim.title || 'Open source'} <ExternalLink size={13} /></a>
+            <small>{claim.status === 'verified' ? 'Verified record' : 'Evidence-supported assessment'} · Retrieved {dateLabel(claim.retrieved_at)}</small>
+          </div>)}</div>
         </Card>)}</div>
-      </> : <Card className="spaced"><Empty title={search.data?.run_id ? 'No matching evidence' : 'No completed research run'} detail={search.data?.run_id ? 'Try a shorter query, investor name or category.' : 'Complete a discovery run for this fund before searching its evidence.'} action={<button className="button secondary" onClick={() => search.data?.run_id ? (setQ(''), setInput('')) : navigate('/discovery')}>{search.data?.run_id ? 'Try another search' : 'Open discovery'}</button>} /></Card>)}
+      </> : <Card className="spaced"><Empty
+        title={!search.data?.has_evidence ? 'No saved evidence for this fund' : search.data.has_search_terms ? 'No matching evidence' : 'Enter a specific research question'}
+        detail={search.data?.has_evidence ? 'Try a shorter query, an organisation name or an investor category.' : 'Complete a live discovery run before searching its evidence.'}
+        action={<button className="button secondary" onClick={() => search.data?.has_evidence ? (setQ(''), setInput('')) : navigate('/discovery')}>{search.data?.has_evidence ? 'Try another search' : 'Open discovery'}</button>} /></Card>)}
   </>
 }
 
