@@ -1,0 +1,110 @@
+{
+  "run_type": "synthetic automated voice practice",
+  "measured_at_utc": "2026-12-09T17:39:24.344290+00:00",
+  "intent_cases": [
+    {
+      "label": "Yes, but I need to think about the transcript",
+      "passed": true
+    },
+    {
+      "label": "Yes, I consent",
+      "passed": true
+    },
+    {
+      "label": "Can you explain the fund strategy?",
+      "passed": true
+    },
+    {
+      "label": "Does it guarantee any returns?",
+      "passed": true
+    },
+    {
+      "label": "How long are your loans?",
+      "passed": true
+    },
+    {
+      "label": "Which sectors are in scope?",
+      "passed": true
+    },
+    {
+      "label": "What is the minimum commitment, 25 crore?",
+      "passed": true
+    },
+    {
+      "label": "I do not want to schedule a meeting yet",
+      "passed": true
+    },
+    {
+      "label": "What office Wi-Fi do you use?",
+      "passed": true
+    },
+    {
+      "label": "We are interested and could consider 30 crore next quarter",
+      "passed": true
+    },
+    {
+      "label": "Actually, we can consider thirty five crore within two months",
+      "passed": true
+    },
+    {
+      "label": "Could we schedule a meeting with a human partner?",
+      "passed": true
+    }
+  ],
+  "extraction_checks": {
+    "commitment": true,
+    "timeline": true,
+    "interest": true,
+    "meeting": true
+  },
+  "dialogue_response_ms": [
+    21.0,
+    40.4,
+    15.8,
+    36.4,
+    21.6,
+    56.8,
+    25.2,
+    16.0,
+    13.7,
+    14.7,
+    23.3,
+    15.9
+  ],
+  "dialogue_median_ms": 21.3,
+  "dialogue_max_ms": 56.8,
+  "elapsed_wall_seconds": 181.7,
+  "transcript_export": true,
+  "relationship_update": true,
+  "tts_wav_bytes": 353998,
+  "speech_checks": [
+    {
+      "sample": "clean synthetic speech",
+      "http_status": 200,
+      "pass": true,
+      "text": "We are interested in private credit we can consider 30 crore next quarter.",
+      "ms": 3227.0
+    },
+    {
+      "sample": "synthetic speech plus tone",
+      "http_status": 200,
+      "pass": true,
+      "text": "We are interested in private credit, we can consider 30 crore next quarter.",
+      "ms": 1440.4
+    },
+    {
+      "sample": "silence",
+      "http_status": 200,
+      "pass": true,
+      "text": "",
+      "ms": 119.0
+    },
+    {
+      "sample": "malformed WAV",
+      "http_status": 422,
+      "pass": true,
+      "text": "",
+      "ms": 124.0
+    }
+  ]
+}

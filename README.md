@@ -6,9 +6,9 @@ An investor research and practice outreach workspace built for the IvyCap Ventur
 
 ![Executive overview showing the Arcadia research funnel, approval queue and workload](docs/screenshots/executive-overview.png)
 
-## The assignment case
+## Product context
 
-**Arcadia Credit Partners** and **Arcadia Venture Debt Fund I** are fictional. The assignment supplies a ₹2,000 crore fund target, a ₹25 crore minimum commitment, and a mandate to lend to Series A–C VC-backed Indian startups. Those terms provide a shared brief for research, scoring, drafts and voice practice.
+**Arcadia Credit Partners** and **Arcadia Venture Debt Fund I** are fictional. IvyCap Axiom is an independent prototype for the IvyCap Ventures assignment. The assignment supplies a ₹2,000 crore fund target, a ₹25 crore minimum commitment, and a mandate to lend to Series A–C VC-backed Indian startups. Those terms provide a shared brief for research, scoring, drafts and voice practice.
 
 Investor evidence comes from public organisation sources. Staff records and historical operations are synthetic. Email runs in the internal sandbox, and browser calls are consented practice sessions.
 
@@ -32,12 +32,10 @@ flowchart TD
 | Stage | Implementation |
 | --- | --- |
 | **Interpret** | A rules-based parser extracts geography, investor categories and the minimum commitment. The run stores an immutable snapshot of the fund facts. |
-| **Collect and verify** | A bounded worker reads public registers and first-party sites. It retains source excerpts, links and retrieval times, records failures, and merges duplicate organisations. |
-| **Rank and draft** | Fit weights allocate 25 points each to experience and capacity, 15 each to geography and strategic alignment, and 10 each to evidence and public contact route. Unverified capacity scores zero. The run saves up to 15 ranked prospects and drafts an initial message and follow-up for each. |
+| **Collect and verify** | A bounded worker reads regulator directories, follows official site links for newly discovered organisations, and checks first-party mandate pages. It retains attributed excerpts and records unavailable sources or ambiguous shared domains. |
+| **Rank and draft** | Fit weights allocate 25 points each to experience and capacity, 15 each to geography and strategic alignment, and 10 each to evidence and public contact route. Unverified capacity scores zero. The run ranks up to 15 prospects with sufficient public evidence and labels direct prospects, partner routes and potential conflicts separately. Each draft records its supporting claim. |
 | **Approve and execute** | A reviewer approves an exact action version, and the server checks that approval, destination and suppression before sandbox delivery or browser voice practice. |
-| **Track and report** | Relationship events record practice outcomes, replies and opt-outs. The workspace filters analytics and exports by role and data provenance. Research Assistant searches saved evidence for the active fund. |
-
-For a walkthrough, start as an **Investment Analyst** to preview the brief and open a cited shortlist entry. Switch to **Fund Manager** to review and approve an action, then to **Investor Relations** to deliver the approved practice action and inspect its tracker entry. **HR Manager** demonstrates the separate synthetic team workspace. [Four-minute demo script](docs/demo-script.md)
+| **Track and report** | Relationship events record practice outcomes, replies and opt-outs. The tracker CSV includes practice stage, actions, last interaction and next follow-up. The workspace filters analytics and exports by role and data provenance. Research Assistant searches saved evidence for the active fund. |
 
 ## System architecture
 
@@ -128,6 +126,7 @@ Editing a draft increments its version and clears approval. A unique `deliveries
 | `GET /api/research/runs/{run_id}/export?format=csv` | Export evidence and rankings. JSON may also include drafts, depending on role. |
 | `POST /api/approvals/{action_id}/approve` | Bind a decision to the current practice action version |
 | `POST /api/sandbox/email/{action_id}/execute` | Execute approved email in the simulated inbox |
+| `GET /api/relationships/export` | Export role-scoped tracker rows filtered by fund, stage, category and channel |
 | `POST /api/voice/sessions/{session_id}/turn` | Submit a turn to a browser practice session |
 | `GET /api/analytics/overview?provenance=live` | Read a period summary for a data scope allowed by the role |
 
@@ -201,7 +200,7 @@ npm run build --prefix frontend
 python -m uvicorn backend.axiom.main:app --host 127.0.0.1 --port 3000
 ```
 
-The first start creates the fictional fund and team. Run the default brief in AI Discovery to populate research, or inspect the archived [evidence CSV](outputs/arcadia-evidence.csv) and [ranked shortlist](outputs/arcadia-top-15.md). Open [the local workspace](http://127.0.0.1:3000).
+The first start creates the fictional fund and team. Run a new brief to collect live results. The historical [evidence CSV](outputs/arcadia-evidence.csv) and [individual shortlist review](docs/shortlist-review.md) remain available for inspection. Open [the local workspace](http://127.0.0.1:3000).
 
 ### Configuration
 
@@ -211,7 +210,7 @@ The first start creates the fictional fund and team. Run the default brief in AI
 | `AXIOM_DEMO_MODE` · `AXIOM_*_PASSWORD` | For restricted operation, disable demo mode and supply a distinct password of at least 16 characters for each enabled account. The administrator password is required. |
 | `AXIOM_COOKIE_SECURE` | Enable secure session cookies when running behind HTTPS. |
 | `BLOB_READ_WRITE_TOKEN` · `AXIOM_BLOB_PATH` · `CRON_SECRET` | Configure private hosted storage and authenticate the Vercel maintenance request. A separate Blob path isolates a hosted test workspace. |
-| `TAVILY_API_KEY` | Optional source prioritisation. The default research path uses public entry points. |
+| `TAVILY_API_KEY` | Optional bonus discovery channel. The evaluator used public HTTP and did not configure the paid provider. |
 | `AXIOM_WHISPER_MODEL` | Optional path to a locally installed speech model. Typed practice needs no model. |
 
 [Environment template](.env.example) · [Hosted deployment](ARCHITECTURE.md#deployment) · [Optional offline speech setup](scripts/install-speech.sh)
@@ -224,29 +223,25 @@ The first start creates the fictional fund and team. Run the default brief in AI
 
 ## Testing and evaluation
 
-The archived Arcadia run assessed **80 candidates**, verified **66 organisation identities**, stored **238 claims across 65 source URLs**, and produced **15 rankings and 30 practice drafts**. Eleven archived identities still lacked evidence of current operations. Eligibility, willingness to invest and commitment capacity remain separate diligence questions.
+The historical Arcadia export assessed 80 candidates, verified 66 identities and retained 15 exploratory ranks. The revised repeat run assessed 70 candidates and verified 55 identities, with 50 showing a first-party operating signal or a regulator listing. Four met the public-evidence prospecting threshold and required manager conflict review. Verification did not establish a direct allocator eligible for Arcadia or a ₹25 crore commitment.
 
-The RBAC release passed **40 pytest cases**. Chromium exercised **80 role and route combinations** on the local and public deployments, including **19 restricted direct visits** per run. The live pension brief verified 10 identities and applied its explicit exclusion. Voice tests covered typed practice, with hosted microphone recognition dependent on browser support and the installed speech pack.
+A local 181.7-second synthetic practice run passed 12 labelled dialogue checks and four extraction checks. The local browser test used Chromium’s virtual microphone and the offline speech model. It exercised interruption, review before submission, reopening a session, a simulated microphone denial and transcript export. The latest suite covers permissions, versioned approvals, sandbox delivery, follow-up cancellation and durable workspace state.
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
+npm run lint --prefix frontend
 npm run build --prefix frontend
 ```
 
-[Test report and browser checks](TEST_REPORT.md) · [Evaluation summary](docs/evaluation-summary.md)
+[Test report](docs/evaluation-summary.md) · [Verification procedures](TEST_REPORT.md) · [Design note](docs/architecture-note.md)
+
+[Verified organisations CSV](outputs/verified-organisations.csv) · [Current prospect dossiers and drafts](outputs/final-prospects.md) · [Practice tracker CSV](outputs/verification/outreach-tracker-practice.csv)
+
+## Limitations
+
+Public websites establish only the specific facts cited. Access failures, undated language, attribution across related organisations and weak public cheque-size evidence reduce shortlist coverage. The workflow uses conservative rules and bounded browsing rather than an LLM-based web planner. Local transcription requires FFmpeg and an installed model. Browser recognition requires a compatible on-device speech pack.
 
 ## Live demo
 
 Choose a role and click **Enter demo workspace**. Manual sign-in supports `admin`, `analyst`, `manager`, `relations` and `hr` with the public demo password `axiom-demo`. The public demo shares a sample dataset across role sessions. [Open IvyCap Axiom](https://ivycap-axiom.vercel.app)
-
-## One-month internship roadmap
-
-| Week | Proposed improvement | Success measure |
-| --- | --- | --- |
-| 1 | Review the sourcing rubric and add domain-specific source fixtures | Reviewers can reproduce known errors and compare evidence coverage by investor category |
-| 2 | Improve handoffs with clearer ownership and review queues | A reviewer can identify waiting actions and stale research without opening multiple screens |
-| 3 | Run consented practice and accessibility sessions | Record where the dialogue or navigation breaks and prioritise fixes from observed use |
-| 4 | Define an internal pilot and evaluate identity integration | Agree ownership, permissions, export policy and release checks before handling confidential data |
-
-[Presentation script](docs/demo-script.md) · [Design note](docs/architecture-note.md) · [Handover](HANDOVER.md)

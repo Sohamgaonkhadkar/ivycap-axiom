@@ -1,0 +1,1264 @@
+{
+  "run": {
+    "id": "c4844756126b7c7c3f",
+    "fund_id": "arcadia",
+    "user_id": "admin",
+    "brief": "Find only Indian pension investors that can consider INR 25 crore.",
+    "parsed": {
+      "scope": "India",
+      "categories": [
+        "Pension investor"
+      ],
+      "minimum_crore": 25.0,
+      "sectors": [],
+      "exclusions": [
+        "HDFC Pension Management Co. Ltd.",
+        "sbipensionfunds.com"
+      ],
+      "target": 10,
+      "queries": [
+        "India Pension investor institutional investment mandate "
+      ]
+    },
+    "status": "partial",
+    "stage": "Complete · partial result",
+    "target": 10,
+    "counts": {
+      "candidates": 12,
+      "verified": 10,
+      "ranked": 0,
+      "claims": 40,
+      "sources": 5,
+      "rejected": 1,
+      "duplicates": 2,
+      "possible_duplicates": 0,
+      "blocked": 1,
+      "source_failures": {
+        "Employees' Provident Fund Organisation": "unavailable",
+        "Website for Axis Pension Fund Management Limited": "identity not supported",
+        "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+        "Website for HDFC Pension Management Co. Ltd": "identity not supported",
+        "Website for ICICI Pension Fund Management Limited": "unavailable",
+        "Website for Kotak Mahindra Pension Fund Ltd": "unavailable",
+        "Website for LIC Pension Fund Ltd": "unavailable",
+        "Website for Aditya Birla Sun Life Pension Management Ltd": "identity not supported",
+        "Website for SBI Pension Funds (P) Ltd": "unavailable"
+      },
+      "paid_search_requests": 0,
+      "paid_search_successes": 0,
+      "dynamic_search_leads": 0,
+      "dynamic_registry_checks": 10,
+      "ambiguous_shared_domains": 0,
+      "qualified_direct_public_fit": 0,
+      "operating_evidence": 10,
+      "elapsed_seconds": 18.1
+    },
+    "created_at": "2026-12-09T17:44:03+00:00",
+    "finished_at": "2026-12-09T17:44:21+00:00",
+    "cancel": 0
+  },
+  "investors": [
+    {
+      "organisation": {
+        "id": "e993b0d4a3ec98c1fa",
+        "name": "PPFAS Pension Fund Managers Pvt Ltd",
+        "canonical_name": "ppfas pension fund managers",
+        "domain": "pension.ppfas.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://pension.ppfas.com",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 20,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 10
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://pension.ppfas.com",
+            "https://pension.ppfas.com/contact/",
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://pension.ppfas.com",
+            "excerpt": "© 2026 PPFAS Pension Fund Managers Pvt Ltd. All rights reserved",
+            "title": "PPFAS Pension Fund : NPS Pension Fund Manager"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 242,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Identity",
+          "value": "PPFAS Pension Fund Managers Pvt Ltd",
+          "url": "https://pension.ppfas.com",
+          "title": "PPFAS Pension Fund : NPS Pension Fund Manager",
+          "excerpt": "PPFAS PENSION FUND MANAGERS PRIVATE LIMITED (CIN: U66302MH2026PTC471259)",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 243,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://pension.ppfas.com",
+          "title": "PPFAS Pension Fund : NPS Pension Fund Manager",
+          "excerpt": "© 2026 PPFAS Pension Fund Managers Pvt Ltd. All rights reserved",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 244,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "India connection",
+          "value": "India referenced in official source",
+          "url": "https://pension.ppfas.com",
+          "title": "PPFAS Pension Fund : NPS Pension Fund Manager",
+          "excerpt": "Registered Office: 81/82, 8th Floor, Sakhar Bhavan, Nariman Point, Mumbai, Maharashtra - 400021, India.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 245,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://pension.ppfas.com/contact/",
+          "title": "PPFAS Pension : Contact Us",
+          "excerpt": "PPFAS Pension : Contact Us",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 246,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Identity",
+          "value": "PPFAS Pension Fund Managers Pvt Ltd",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "PPFAS Pension Fund Managers Pvt Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 247,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "PPFAS Pension Fund Managers Pvt Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 248,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "e993b0d4a3ec98c1fa",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "PPFAS Pension Fund Managers Pvt Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "71d4872d542ea74e06",
+        "name": "Tata Pension Management Private Limited",
+        "canonical_name": "tata pension management",
+        "domain": "tatapensionfund.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://tatapensionfund.com/",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 20,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 10
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://tatapensionfund.com/",
+            "https://tatapensionfund.com/contact-us",
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://tatapensionfund.com/",
+            "excerpt": "Tata Pension Management Private Limited has been appointed as a Pension Fund Manager (PFM) by the Pension Fund Regulatory and Development Authority (\"PFRDA\"), for managing funds under National Pension System (NPS). The company is sponsored by Tata Asset Management Private Limited.",
+            "title": "Tata Pension Fund – NPS Investment Platform"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 249,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Identity",
+          "value": "Tata Pension Management Private Limited",
+          "url": "https://tatapensionfund.com/",
+          "title": "Tata Pension Fund – NPS Investment Platform",
+          "excerpt": "Tata Pension Management Private Limited has been appointed as a Pension Fund Manager (PFM) by the Pension Fund Regulatory and Development Authority (\"PFRDA\"), for managing funds under National Pension System (NPS). The company is sponsored by Tata Asset Management Private Limited.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 250,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://tatapensionfund.com/",
+          "title": "Tata Pension Fund – NPS Investment Platform",
+          "excerpt": "Tata Pension Management Private Limited has been appointed as a Pension Fund Manager (PFM) by the Pension Fund Regulatory and Development Authority (\"PFRDA\"), for managing funds under National Pension System (NPS). The company is sponsored by Tata Asset Management Private Limited.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 251,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://tatapensionfund.com/",
+          "title": "Tata Pension Fund – NPS Investment Platform",
+          "excerpt": "The First 30 Years: This is when we're young and getting ready for the future. We focus on education, early jobs and figuring out career options.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 252,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "India connection",
+          "value": "India referenced in official source",
+          "url": "https://tatapensionfund.com/",
+          "title": "Tata Pension Fund – NPS Investment Platform",
+          "excerpt": "That’s how long Tata has been contributing to the development of India. We have introduced several financial firsts in the country. And that’s how we have always been a part of India’s future story. It’s now time for us to partner with you, as you write your future.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 253,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Published investment activity",
+          "value": "First-party published investment activity",
+          "url": "https://tatapensionfund.com/",
+          "title": "Tata Pension Fund – NPS Investment Platform",
+          "excerpt": "Pension amount invested in annuity plan",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 254,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://tatapensionfund.com/contact-us",
+          "title": "Contact Us | Tata Pension Fund",
+          "excerpt": "Contact Us | Tata Pension Fund",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 255,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Identity",
+          "value": "Tata Pension Management Private Limited",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Tata Pension Management Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 256,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Tata Pension Management Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 257,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "71d4872d542ea74e06",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Tata Pension Management Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "681dbda339724c54ae",
+        "name": "Aditya Birla Sun Life Pension Management Ltd",
+        "canonical_name": "aditya birla sun life pension management",
+        "domain": "pensionfund.adityabirlacapital.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://pensionfund.adityabirlacapital.com/Public_Disclosure.aspx",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "Aditya Birla Sun Life Pension Management Ltd",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 258,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "681dbda339724c54ae",
+          "type": "Identity",
+          "value": "Aditya Birla Sun Life Pension Management Ltd",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Aditya Birla Sun Life Pension Management Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 259,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "681dbda339724c54ae",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Aditya Birla Sun Life Pension Management Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 260,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "681dbda339724c54ae",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Aditya Birla Sun Life Pension Management Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "9d103ab37f47ae2f1d",
+        "name": "Axis Pension Fund Management Limited",
+        "canonical_name": "axis pension fund management",
+        "domain": "axispensionfund.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.axispensionfund.com/public-disclosures/policies",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "Axis Pension Fund Management Limited",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 261,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9d103ab37f47ae2f1d",
+          "type": "Identity",
+          "value": "Axis Pension Fund Management Limited",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Axis Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 262,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9d103ab37f47ae2f1d",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Axis Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 263,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9d103ab37f47ae2f1d",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Axis Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "a45bba9e85e747787a",
+        "name": "DSP Pension Fund Managers Private Limited",
+        "canonical_name": "dsp pension fund managers",
+        "domain": "dsppension.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.dsppension.com/public-disclosures",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "DSP Pension Fund Managers Private Limited",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 264,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "a45bba9e85e747787a",
+          "type": "Identity",
+          "value": "DSP Pension Fund Managers Private Limited",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "DSP Pension Fund Managers Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 265,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "a45bba9e85e747787a",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "DSP Pension Fund Managers Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 266,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "a45bba9e85e747787a",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "DSP Pension Fund Managers Private Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "9a2f80dadec1034bbf",
+        "name": "ICICI Pension Fund Management Limited",
+        "canonical_name": "icici pension fund management",
+        "domain": "iciciprupension.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.iciciprupension.com/public_disclosure",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "ICICI Pension Fund Management Limited",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 267,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9a2f80dadec1034bbf",
+          "type": "Identity",
+          "value": "ICICI Pension Fund Management Limited",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "ICICI Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 268,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9a2f80dadec1034bbf",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "ICICI Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 269,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "9a2f80dadec1034bbf",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "ICICI Pension Fund Management Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "133c28f83b56d1861a",
+        "name": "Kotak Mahindra Pension Fund Ltd",
+        "canonical_name": "kotak mahindra pension fund",
+        "domain": "kotakpensionfund.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.kotakpensionfund.com",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "Kotak Mahindra Pension Fund Ltd",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 270,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "133c28f83b56d1861a",
+          "type": "Identity",
+          "value": "Kotak Mahindra Pension Fund Ltd",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Kotak Mahindra Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 271,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "133c28f83b56d1861a",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Kotak Mahindra Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 272,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "133c28f83b56d1861a",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "Kotak Mahindra Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "0a460494f98d9330b0",
+        "name": "LIC Pension Fund Ltd",
+        "canonical_name": "lic pension fund",
+        "domain": "licpensionfund.in",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.licpensionfund.in/index.php?option=com_content&view=article&id=46",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "LIC Pension Fund Ltd",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 273,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "0a460494f98d9330b0",
+          "type": "Identity",
+          "value": "LIC Pension Fund Ltd",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "LIC Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 274,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "0a460494f98d9330b0",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "LIC Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 275,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "0a460494f98d9330b0",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "LIC Pension Fund Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "39599e9793baa8fdca",
+        "name": "SBI Pension Funds (P) Ltd",
+        "canonical_name": "sbi pension funds p",
+        "domain": "sbipensionfunds.co.in",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.sbipensionfunds.co.in/disclosures/policies",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "SBI Pension Funds (P) Ltd",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 276,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "39599e9793baa8fdca",
+          "type": "Identity",
+          "value": "SBI Pension Funds (P) Ltd",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "SBI Pension Funds (P) Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 277,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "39599e9793baa8fdca",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "SBI Pension Funds (P) Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 278,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "39599e9793baa8fdca",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "SBI Pension Funds (P) Ltd",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "75a284183e243728e9",
+        "name": "UTI Pension Fund Limited",
+        "canonical_name": "uti pension fund",
+        "domain": "utipension.com",
+        "category": "Pension investor",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.utipension.com",
+        "verified_at": "2026-12-09T17:44:21+00:00",
+        "run_id": "c4844756126b7c7c3f",
+        "score": 10,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 0,
+          "evidence": 10,
+          "contact": 0
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "Public contact route",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "An Indian regulator lists this entity. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Alternatives investment team",
+          "angle": "investment policy and exposure limits",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about investment policy and exposure limits.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Pension investor",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "excerpt": "UTI Pension Fund Limited",
+            "title": "PFRDA · Registered Pension Funds"
+          }
+        },
+        "activity_status": "Regulator listed",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 279,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "75a284183e243728e9",
+          "type": "Identity",
+          "value": "UTI Pension Fund Limited",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "UTI Pension Fund Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 280,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "75a284183e243728e9",
+          "type": "Registry listing",
+          "value": "PFRDA · Registered Pension Funds",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "UTI Pension Fund Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 281,
+          "run_id": "c4844756126b7c7c3f",
+          "org_id": "75a284183e243728e9",
+          "type": "Investor category",
+          "value": "Pension investor",
+          "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+          "title": "PFRDA · Registered Pension Funds",
+          "excerpt": "UTI Pension Fund Limited",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:21+00:00",
+          "reliability": "Regulator",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    }
+  ]
+}

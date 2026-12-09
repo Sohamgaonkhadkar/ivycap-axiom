@@ -1,5 +1,22 @@
 # Test report
 
+## Final verification
+
+See the [one-page report](docs/evaluation-summary.md) for the current results and the [requirement matrix](docs/assignment-compliance.md) for scope. The previous verification entries below describe historical builds and datasets.
+
+The final revision ran `python -m pytest -q` (53 passed), frontend ESLint, a Node 22 production build and `tests/verify_workspaces.py` for all 80 local role/route combinations. The earlier hosted revision passed that browser matrix independently. The final preview and production checks are recorded in the handover after deployment. Commands to rerun measured engineering checks from the repository root:
+
+```sh
+python -m scripts.verify_research /tmp/axiom-research --archived outputs/arcadia-research.json
+python -m scripts.verify_workflow /tmp/axiom-workflow
+AXIOM_WHISPER_MODEL=/path/to/faster-whisper-base.en python -m scripts.verify_voice /tmp/axiom-voice.json --audio --pace-seconds 16
+python tests/verify_workspaces.py --base-url http://127.0.0.1:3000 --chromium /usr/bin/chromium
+python tests/verify_voice_browser.py --base-url http://127.0.0.1:3000 --chromium /usr/bin/chromium --sample /path/to/synthetic.wav
+```
+
+For browser tests, initialise and seed only a disposable local database with `store.initialise()` followed by `scripts.seed_vercel.seed_public_research()`. For the voice browser check, enable the local Whisper model and use a Flite or locally rendered WAV containing “We are interested in private credit. We can consider thirty crore next quarter.” The integration tests use temporary data. Genuine calls and transcripts are outside these checks.
+
+
 The submission audit ran on 9 December 2026 IST. The original five-page PDF and the recruiter’s email informed the acceptance checks. The SPA build requires Node.js 22+, and the API supports Python 3.11+.
 
 ## Research measurements

@@ -1,15 +1,12 @@
-# IvyCap Axiom demo script
+# IvyCap Axiom · Demo outline
 
-This four-minute walkthrough uses the archived public research and sandbox. Choose the demo roles from the sign-in screen. To avoid altering the shared public state while rehearsing, run the demo locally with a separate test database.
+**Runtime target:** about four minutes. Use recorded evidence or an isolated workspace. Keep genuine participant audio and transcripts private unless their use is authorised.
 
-| Time | What to show | What to explain |
+| Time | Show | Explain |
 | --- | --- | --- |
-| 0:00–0:35 | Sign in as Administrator and open the executive overview and fund facts | Arcadia is the fictional fund in the assignment. The ₹25 crore minimum is the sourcing brief, and the investor records come from public sources. |
-| 0:35–1:15 | Sign in as Investment Analyst. Preview the default brief, then open Investor Ranking and one evidence drawer | Show the source, fit score and missing diligence. The fit score helps prioritise review. The evidence does not establish eligibility or capacity. |
-| 1:15–2:20 | Sign in as Investor Relations, open Outreach Studio, and show an initial draft. Switch to Fund Manager, open Approval Centre and approve it. Return to Investor Relations to deliver to the sandbox | The Fund Manager makes the decision. Investor Relations can execute the approved action. Editing creates a new version and requires approval again. |
-| 2:20–3:25 | Open an approved AI Voice Practice session with a consenting participant. Ask about investment returns and type a practice reply. Open the Relationship Tracker | The response stays within the approved facts. The transcript and next step are labelled as practice. Use optional offline microphone input only if it has been tested in advance. |
-| 3:25–4:00 | Open a practice report as Investor Relations, then show the HR dashboard and a restricted investment page | Reports and APIs enforce the account's data scope. HR sees synthetic staff and task metrics. |
-
-For a live sourcing variant, use “Find only Indian pension fund managers. Exclude HDFC Pension Management Co. Ltd.” Set the target to five. Show the interpreted exclusion before starting and open the research log after the run. The run time and source availability can vary.
-
-The two assignment transcripts require genuine and separately approved conversations with consenting participants. Export them from AI Voice Practice after the session ends. Keep genuine participant material in a restricted environment.
+| 0:00–0:30 | Executive overview and fictional fund profile | Arcadia accepts eligible institutional investors through private placement. State the fictional fund target, minimum and mandate. |
+| 0:30–1:20 | Discovery brief preview and verified source results | Enter a different category and an exclusion. Show the interpreted constraints, source failures and why a registered organisation can still be excluded from ranking. |
+| 1:20–2:05 | Ranking, evidence, and draft | Open an actual updated prospect. Trace its score and cited positioning. Show a potential competing manager separately from a direct allocator. Open the particular source supporting the email. |
+| 2:05–2:40 | Approval and inbox | Approve a sandbox action as Fund Manager, execute as Investor Relations, then show a simulated reply stopping its follow-up. |
+| 2:40–3:30 | Practice voice | Show AI disclosure, participant permission and a tested voice turn. Ask about returns and show the referral. Show the proposed next step and export option. Use consented human practice for any participant recording shown. |
+| 3:30–4:00 | Tracker export and evidence metrics | Download the filtered CSV. Report the identity count and shortfall against 15 evidence-qualified prospects. Separate synthetic testing from the two required human practice sessions. |

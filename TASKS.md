@@ -9,8 +9,12 @@
 - [x] Independent approvals, approval invalidation, timed follow-ups, idempotent sandbox delivery and reply or opt-out cancellation
 - [x] Browser practice voice, AI disclosure, consent or withdrawal, returns refusal and transcript export
 - [x] Relationship stage, practice outcome, next action and audit trail
+- [x] Filterable practice tracker, CSV export and isolated workflow verification
+- [x] Three fresh public-source briefs and an individual review of all 15 archived diligence prospects
 - [ ] Collect two genuine, consented participant practice transcripts or recordings
+- [ ] Export both consented practice transcripts
 - [ ] Record the 3–5 minute demo video
+- [ ] Submit the assignment email
 
 ## Workspace and verification
 
@@ -20,6 +24,7 @@
 - [x] Isolated full workflow checks, live alternate brief on Vercel, invalid inputs, mock source timeouts and database reopen
 - [x] Preserve separate fictional fund facts, synthetic staff activity, public evidence and practice outcomes
 - [x] Source exports, README, design note, test report and walkthrough
+- [x] Original assignment crosswalk, technical ownership exercises and supplemental pitch deck
 - [ ] Extend verified transaction, operating-status and category coverage where credible public sources exist
 
 ## Role-based workspace and presentation

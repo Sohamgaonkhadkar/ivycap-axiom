@@ -2,6 +2,12 @@
 
 IvyCap Axiom is an independent assignment demo. Arcadia Credit Partners and Arcadia Venture Debt Fund I are fictional. Public organisational evidence, synthetic employee operations and sandbox outreach have separate provenance.
 
+## Final refinement verification
+
+- Updated discovery to follow official registry links and group candidates by direct fit, competing managers and distribution partners. The updated Arcadia run verified 55 identities and screened four diligence prospects. Public evidence did not establish an eligible direct allocator or a ₹25 crore commitment. [Measured results](docs/evaluation-summary.md)
+- Verified three live briefs, a local browser voice workflow with virtual audio, and an isolated workflow from a new fund to the tracker CSV. Passed 53 backend tests and all 80 local role and route checks. [Reproduction and artifacts](outputs/verification/README.md)
+- Completed the original assignment crosswalk, individual review of the historical shortlist, practice-call guide and technical ownership exercises. [Assignment checklist](docs/assignment-compliance.md)
+
 ## Submission audit, 9 December 2026 IST
 
 - Synced GitHub through `534eac6` before applying the audit fixes. The original local frontend checkout was preserved.

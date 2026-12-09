@@ -1,0 +1,466 @@
+{
+  "run": {
+    "id": "af5620acf4ebdee3f1",
+    "fund_id": "arcadia",
+    "user_id": "admin",
+    "brief": "Find international development finance institutions with healthcare or climate investment experience.",
+    "parsed": {
+      "scope": "Global",
+      "categories": [
+        "Development finance"
+      ],
+      "minimum_crore": 25,
+      "sectors": [
+        "climate",
+        "healthcare"
+      ],
+      "exclusions": [
+        "British International Investment",
+        "adb.org"
+      ],
+      "target": 8,
+      "queries": [
+        "Global Development finance institutional investment mandate "
+      ]
+    },
+    "status": "partial",
+    "stage": "Complete · partial result",
+    "target": 8,
+    "counts": {
+      "candidates": 7,
+      "verified": 3,
+      "ranked": 0,
+      "claims": 15,
+      "sources": 9,
+      "rejected": 2,
+      "duplicates": 0,
+      "possible_duplicates": 0,
+      "blocked": 2,
+      "source_failures": {
+        "DEG": "unavailable",
+        "Proparco": "unavailable"
+      },
+      "paid_search_requests": 0,
+      "paid_search_successes": 0,
+      "dynamic_search_leads": 0,
+      "dynamic_registry_checks": 0,
+      "ambiguous_shared_domains": 0,
+      "qualified_direct_public_fit": 0,
+      "operating_evidence": 3,
+      "elapsed_seconds": 3.9
+    },
+    "created_at": "2026-12-09T17:44:21+00:00",
+    "finished_at": "2026-12-09T17:44:25+00:00",
+    "cancel": 0
+  },
+  "investors": [
+    {
+      "organisation": {
+        "id": "068747995be021810f",
+        "name": "IFC",
+        "canonical_name": "ifc",
+        "domain": "ifc.org",
+        "category": "Development finance",
+        "region": "Unverified",
+        "kind": "Direct prospect",
+        "website": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+        "verified_at": "2026-12-09T17:44:25+00:00",
+        "run_id": "af5620acf4ebdee3f1",
+        "score": 33,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 15,
+          "evidence": 8,
+          "contact": 10
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "Identity confirmed on its official website. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Private-sector investment team",
+          "angle": "market mandate and impact criteria, including the relevance of climate",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about market mandate and impact criteria, including the relevance of climate.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+            "https://www.ifc.org/en/about",
+            "https://www.ifc.org/en/about/accountability",
+            "https://www.ifc.org/en/about/funding-and-investor-relations"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Development finance",
+            "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+            "excerpt": "As the largest global development institution focused on the private sector, IFC operates in more than 100 countries around the globe. We apply lessons learned in one region to solve problems in another.",
+            "title": "Financial Institutions | International Finance Corporation (IFC)"
+          }
+        },
+        "activity_status": "Official operating presence",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 287,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Identity",
+          "value": "IFC",
+          "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+          "title": "Financial Institutions | International Finance Corporation (IFC)",
+          "excerpt": "Financial Institutions | International Finance Corporation (IFC)",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 288,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Investor category",
+          "value": "Development finance",
+          "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+          "title": "Financial Institutions | International Finance Corporation (IFC)",
+          "excerpt": "As the largest global development institution focused on the private sector, IFC operates in more than 100 countries around the globe. We apply lessons learned in one region to solve problems in another.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 289,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://www.ifc.org/en/about",
+          "title": "Who We Are | International Finance Corporation (IFC)",
+          "excerpt": "At IFC, we believe impact demands accountability. We carefully consider the environmental and social impacts of every project we finance. That starts with accountability to local communities, transparency, and open dialogue.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 290,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Published investment activity",
+          "value": "First-party published investment activity",
+          "url": "https://www.ifc.org/en/about/accountability",
+          "title": "Accountability | International Finance Corporation (IFC)",
+          "excerpt": "The Integrity Vice Presidency (INT) is an independent unit that investigates and pursues sanctions related to allegations of fraud and corruption in World Bank Group-financed projects. Related: INT Sanctions Process and Reports | INT Sanctions System Annual Reports",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 291,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Sector reference",
+          "value": "climate",
+          "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+          "title": "Financial Institutions | International Finance Corporation (IFC)",
+          "excerpt": "IFC’s Financial Institutions Group partners with banks and over 200 financial institutions with climate finance portfolios of approximately $26 billion to fund the urgent need for at least $23 trillion in climate-smart investments.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 292,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "068747995be021810f",
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://www.ifc.org/en/about/funding-and-investor-relations",
+          "title": "Funding Program and Investor Relations | International Finance Corporation (IFC)",
+          "excerpt": "Funding Program & Investor Relations",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "c6bf58842ed51549d6",
+        "name": "FMO",
+        "canonical_name": "fmo",
+        "domain": "fmo.nl",
+        "category": "Development finance",
+        "region": "India-linked",
+        "kind": "Direct prospect",
+        "website": "https://www.fmo.nl",
+        "verified_at": "2026-12-09T17:44:25+00:00",
+        "run_id": "af5620acf4ebdee3f1",
+        "score": 27,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 9,
+          "evidence": 8,
+          "contact": 10
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "Identity confirmed on its official website. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Private-sector investment team",
+          "angle": "market mandate and impact criteria",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about market mandate and impact criteria.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.fmo.nl",
+            "https://www.fmo.nl/world-map",
+            "https://www.fmo.nl/contact"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Development finance",
+            "url": "https://www.fmo.nl",
+            "excerpt": "FMO is the Dutch entrepreneurial development bank",
+            "title": "Dutch Entrepreneurial Development Bank - FMO"
+          }
+        },
+        "activity_status": "Official operating presence",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 282,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "c6bf58842ed51549d6",
+          "type": "Identity",
+          "value": "FMO",
+          "url": "https://www.fmo.nl",
+          "title": "Dutch Entrepreneurial Development Bank - FMO",
+          "excerpt": "Dutch Entrepreneurial Development Bank - FMO",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 283,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "c6bf58842ed51549d6",
+          "type": "Investor category",
+          "value": "Development finance",
+          "url": "https://www.fmo.nl",
+          "title": "Dutch Entrepreneurial Development Bank - FMO",
+          "excerpt": "FMO is the Dutch entrepreneurial development bank",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 284,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "c6bf58842ed51549d6",
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://www.fmo.nl",
+          "title": "Dutch Entrepreneurial Development Bank - FMO",
+          "excerpt": "We finance long-term projects which power economies, promote the transition to a low-carbon system and safeguard energy security",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 285,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "c6bf58842ed51549d6",
+          "type": "India connection",
+          "value": "India referenced in official source",
+          "url": "https://www.fmo.nl/world-map",
+          "title": "World Map - FMO",
+          "excerpt": "ReNew Solar Power Private Limited INR 9600.00 MLN Date: 7/29/2026 Country: India Sector: Energy Approved investment",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 286,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "c6bf58842ed51549d6",
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://www.fmo.nl/contact",
+          "title": "Contact - FMO",
+          "excerpt": "For enquiries and to submit business proposals, please contact us via the form below.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    },
+    {
+      "organisation": {
+        "id": "3c4184f5740edadf7a",
+        "name": "U.S. International Development Finance Corporation",
+        "canonical_name": "u s international development finance",
+        "domain": "dfc.gov",
+        "category": "Development finance",
+        "region": "Unverified",
+        "kind": "Direct prospect",
+        "website": "https://www.dfc.gov",
+        "verified_at": "2026-12-09T17:44:25+00:00",
+        "run_id": "af5620acf4ebdee3f1",
+        "score": 27,
+        "position": null,
+        "eligibility": "Evidence insufficient · discovery only",
+        "breakdown": {
+          "experience": 0,
+          "capacity": 0,
+          "geography": 0,
+          "alignment": 9,
+          "evidence": 8,
+          "contact": 10
+        },
+        "missing": [
+          "India investment or operating footprint",
+          "Published investment experience",
+          "Evidence of capacity for INR 25 crore",
+          "Legal eligibility and investment intent",
+          "Relevant investment history",
+          "India investment mandate or footprint"
+        ],
+        "explanation": "Identity confirmed on its official website. Commitment capacity and legal eligibility require review.",
+        "strategy": {
+          "channel": "Email-first",
+          "role": "Private-sector investment team",
+          "angle": "market mandate and impact criteria",
+          "prospect_type": "Direct prospect",
+          "public_evidence_fit": false,
+          "commitment_capacity": "Unknown",
+          "rationale": "Start with a concise written question about market mandate and impact criteria.",
+          "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+          "sources": [
+            "https://www.dfc.gov",
+            "https://www.dfc.gov/who-we-are/contact"
+          ],
+          "personalisation_source": {
+            "type": "Investor category",
+            "value": "Development finance",
+            "url": "https://www.dfc.gov",
+            "excerpt": "Our People Executive Staff Board of Directors Development Finance Advisory Council",
+            "title": "DFC | America's Development Finance Institution"
+          }
+        },
+        "activity_status": "Official operating presence",
+        "block": null
+      },
+      "claims": [
+        {
+          "id": 293,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "3c4184f5740edadf7a",
+          "type": "Identity",
+          "value": "U.S. International Development Finance Corporation",
+          "url": "https://www.dfc.gov",
+          "title": "DFC | America's Development Finance Institution",
+          "excerpt": "DFC | America's Development Finance Institution",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 294,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "3c4184f5740edadf7a",
+          "type": "Investor category",
+          "value": "Development finance",
+          "url": "https://www.dfc.gov",
+          "title": "DFC | America's Development Finance Institution",
+          "excerpt": "Our People Executive Staff Board of Directors Development Finance Advisory Council",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        },
+        {
+          "id": 295,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "3c4184f5740edadf7a",
+          "type": "Operating presence",
+          "value": "Live official page describes operations",
+          "url": "https://www.dfc.gov",
+          "title": "DFC | America's Development Finance Institution",
+          "excerpt": "What We Offer Asset Classes Debt Guaranties Insurance Equity Platforms and Funds Project Development Work With Us Where We Work Eligibility Checklist Apply",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "supported",
+          "confidence": "Medium"
+        },
+        {
+          "id": 296,
+          "run_id": "af5620acf4ebdee3f1",
+          "org_id": "3c4184f5740edadf7a",
+          "type": "Contact route",
+          "value": "Public organisational contact page",
+          "url": "https://www.dfc.gov/who-we-are/contact",
+          "title": "Contact | DFC",
+          "excerpt": "Here are all available DFC contact numbers, including those of the main office, info line, press office, social media, and many more.",
+          "published_at": null,
+          "retrieved_at": "2026-12-09T17:44:25+00:00",
+          "reliability": "Official organisation",
+          "status": "verified",
+          "confidence": "High"
+        }
+      ],
+      "drafts": []
+    }
+  ]
+}
