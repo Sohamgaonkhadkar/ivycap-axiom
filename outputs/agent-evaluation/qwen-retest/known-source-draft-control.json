@@ -1,0 +1,87 @@
+{
+  "provenance": "Previously known first-party IFC diligence control. Uses the normal draft writer and critique with live Qwen.",
+  "implementation_revision": "ddf86d8f5c619e932aa35dc4e74eae40e3373b94",
+  "organisation": "IFC",
+  "qualification": "Eligibility uncertain · human review",
+  "source_claims": [
+    {
+      "type": "Identity",
+      "value": "IFC",
+      "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+      "title": "Financial Institutions | International Finance Corporation (IFC)",
+      "document_sha256": "9974459a2c45948f1431c936db88c0f2d2e6ac05c380cfae8ae678e71269a46a",
+      "excerpt": "Financial Institutions | International Finance Corporation (IFC)",
+      "published_at": null,
+      "status": "verified",
+      "confidence": "High",
+      "reliability": "Official organisation"
+    },
+    {
+      "type": "Investor category",
+      "value": "Development finance",
+      "url": "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions",
+      "title": "Financial Institutions | International Finance Corporation (IFC)",
+      "document_sha256": "9974459a2c45948f1431c936db88c0f2d2e6ac05c380cfae8ae678e71269a46a",
+      "excerpt": "As the largest global development institution focused on the private sector, IFC operates in more than 100 countries around the globe. We apply lessons learned in one region to solve problems in another.",
+      "published_at": null,
+      "status": "verified",
+      "confidence": "High",
+      "reliability": "Official organisation"
+    },
+    {
+      "type": "Experience",
+      "value": "Venture debt",
+      "url": "https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g",
+      "title": "Trifecta Capital’s Support for Startups, Innovation, Youth Employment, and Economic Growth in India to benefit from an IFC Investment",
+      "document_sha256": "d023603bdadadea6e0649bbb08c7e771877366ba14cfdcd391b05c8f9d8aa6dd",
+      "excerpt": "Mumbai, India, September 16, 2025 -To foster sustainable growth, promote innovative business models and create job opportunities in sectors such as financial services, health, transport/logistics, and deep tech, IFC will invest in the latest venture debt fund managed by Trifecta Capital, India’s leading provider of venture debt.",
+      "published_at": null,
+      "status": "supported",
+      "confidence": "Medium",
+      "reliability": "Official organisation"
+    },
+    {
+      "type": "Investment geography",
+      "value": "India-linked investing or operating footprint",
+      "url": "https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g",
+      "title": "Trifecta Capital’s Support for Startups, Innovation, Youth Employment, and Economic Growth in India to benefit from an IFC Investment",
+      "document_sha256": "d023603bdadadea6e0649bbb08c7e771877366ba14cfdcd391b05c8f9d8aa6dd",
+      "excerpt": "Trifecta Capital’s Support for Startups, Innovation, Youth Employment, and Economic Growth in India to benefit from an IFC Investment",
+      "published_at": null,
+      "status": "supported",
+      "confidence": "Medium",
+      "reliability": "Official organisation"
+    },
+    {
+      "type": "Contact route",
+      "value": "Public organisational contact page",
+      "url": "https://www.ifc.org/en/about/funding-and-investor-relations",
+      "title": "Funding Program and Investor Relations | International Finance Corporation (IFC)",
+      "document_sha256": "22dfc5a6d3e3842d83afdcfb8ba2f8a44889e85b03c532cbe31edcf251624836",
+      "excerpt": "Funding Program & Investor Relations",
+      "published_at": null,
+      "status": "verified",
+      "confidence": "High",
+      "reliability": "Official organisation"
+    }
+  ],
+  "workflow": "Fictional draft generation with first-party evidence. The standalone control creates no queued action.",
+  "accepted": false,
+  "result": null,
+  "status": "Draft review withheld the pair",
+  "model": "qwen2.5-3b-instruct-q4_k_m",
+  "calls": 3,
+  "tokens": 3469,
+  "critiques": [
+    {
+      "accepted": false,
+      "issues": [
+        "Unsupported claims about IFC's specific interest in the fund",
+        "Invented individuals (e.g., [Recipient's Name])",
+        "Generic or repetitive messages",
+        "Misleading contacts (e.g., [Your Name])",
+        "Implied current capacity of the fund"
+      ]
+    }
+  ]
+}

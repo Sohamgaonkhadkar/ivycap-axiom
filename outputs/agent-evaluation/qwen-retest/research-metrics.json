@@ -1,0 +1,698 @@
+{
+  "measured_at_utc": "2026-12-09T20:59:38.307848+00:00",
+  "provider": "Local model",
+  "runs": {
+    "arcadia": {
+      "status": "partial",
+      "brief": "Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.",
+      "interpretation": {
+        "scope": "Both",
+        "categories": [
+          "Bank",
+          "Insurer",
+          "Private credit manager",
+          "Development finance",
+          "Fund of funds",
+          "NBFC",
+          "Family office",
+          "Pension investor",
+          "Wealth channel",
+          "Corporate treasury",
+          "Alternatives manager"
+        ],
+        "minimum_crore": 25.0,
+        "sectors": [],
+        "exclusions": [],
+        "target": 30,
+        "queries": [
+          "India and global Bank institutional investment mandate ",
+          "India and global Insurer institutional investment mandate ",
+          "India and global Private credit manager institutional investment mandate ",
+          "India and global Development finance institutional investment mandate ",
+          "India and global Fund of funds institutional investment mandate ",
+          "India and global NBFC institutional investment mandate ",
+          "India and global Family office institutional investment mandate ",
+          "India and global Pension investor institutional investment mandate "
+        ],
+        "geographies": [
+          "India",
+          "Global"
+        ],
+        "asset_classes": [
+          "Venture debt"
+        ],
+        "mandate": "Find Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund. Include private credit managers, family offices, banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs and potential wealth distribution partners.",
+        "evidence_requirements": [
+          "Commitment letter",
+          "Financial statements",
+          "Investor profile",
+          "Past investment performance",
+          "Due diligence report",
+          "Legal documentation",
+          "Regulatory approvals",
+          "Board approval"
+        ],
+        "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+      },
+      "counts": {
+        "candidates": 81,
+        "verified": 69,
+        "ranked": 0,
+        "claims": 296,
+        "sources": 96,
+        "rejected": 12,
+        "duplicates": 3,
+        "possible_duplicates": 0,
+        "blocked": 0,
+        "source_failures": {
+          "Edelweiss Alternatives": "unavailable",
+          "Kotak Alternate Asset Managers": "unavailable",
+          "InCred Alternative Investments": "unavailable",
+          "BlackSoil": "unavailable",
+          "Neo Asset Management": "unavailable",
+          "Stride Ventures": "unavailable",
+          "Proparco": "unavailable",
+          "DEG": "unavailable",
+          "Ares Management": "unavailable",
+          "NABARD": "unavailable",
+          "StepStone Group": "unavailable",
+          "China–Pakistan Economic Corridor": "unavailable",
+          "Website for Acko General Insurance Limited": "identity not supported",
+          "Website for Axis Pension Fund Management Limited": "identity not supported",
+          "Website for ( ) Bajaj General Insurance Limited (formerly knowns as Bajaj Allianz General Insurance Company Limited)": "identity not supported",
+          "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+          "Website for Generali Central Insurance Company Limited": "unavailable",
+          "Website for Go Digit General Insurance Limited": "identity not supported",
+          "Website for HDFC ERGO General Insurance Company Limited": "unavailable"
+        },
+        "planner_queries": [
+          "Indian and global institutional investors that could commit at least INR 25 crore to an Indian venture debt fund"
+        ],
+        "model_requests": 3,
+        "model_tokens": 2390,
+        "model": "qwen2.5-3b-instruct-q4_k_m",
+        "execution_mode": "LLM search planning",
+        "search_requests": 2,
+        "search_successes": 2,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 1,
+        "search_leads": [
+          {
+            "name": "China–Pakistan Economic Corridor",
+            "category": "Bank",
+            "scope": "Both",
+            "url": "https://cpec.gov.pk",
+            "aliases": [],
+            "evidence_urls": []
+          }
+        ],
+        "dynamic_registry_checks": 10,
+        "gap_search_done": true,
+        "semantic_review_records": 4,
+        "verification_model_requests": 8,
+        "verification_model_tokens": 7836,
+        "draft_model_requests": 0,
+        "draft_model_tokens": 0,
+        "reviewed_draft_pairs": 0,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 0,
+        "operating_evidence": 63,
+        "elapsed_seconds": 385.7
+      },
+      "draft_checks": [],
+      "new_leads": [
+        {
+          "lead": {
+            "name": "China–Pakistan Economic Corridor",
+            "category": "Bank",
+            "scope": "Both",
+            "url": "https://cpec.gov.pk",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          "verified_record": null,
+          "retrieval_failure": "unavailable"
+        }
+      ],
+      "assistant": {
+        "question": "What sources show 360 ONE Asset?",
+        "mode": "Cited synthesis · qwen2.5-3b-instruct-q4_k_m",
+        "answers": [
+          {
+            "claim_id": 2,
+            "answer": "Asset Management Services - PMS, Mutual Fund & Alternative Asset Management at 360 One",
+            "quote": "Asset Management Services - PMS, Mutual Fund & Alternative Asset Management at 360 One",
+            "url": "https://www.360.one/asset",
+            "organisation": "360 ONE Asset"
+          },
+          {
+            "claim_id": 5,
+            "answer": "360 ONE Asset Management Limited 6th Floor, 360 ONE Centre, Kamala Mills Compound, Senapati Bapat Marg, Lower Parel, Mumbai 400013",
+            "quote": "360 ONE Asset Management Limited 6th Floor, 360 ONE Centre, Kamala Mills Compound, Senapati Bapat Marg, Lower Parel, Mumbai 400013",
+            "url": "https://www.360.one/asset",
+            "organisation": "360 ONE Asset"
+          }
+        ]
+      }
+    },
+    "domestic-pension": {
+      "status": "partial",
+      "brief": "Find only Indian pension investors that can consider INR 25 crore.",
+      "interpretation": {
+        "scope": "India",
+        "categories": [
+          "Pension investor"
+        ],
+        "minimum_crore": 25.0,
+        "sectors": [],
+        "exclusions": [
+          "HDFC Pension Management Co. Ltd.",
+          "sbipensionfunds.com"
+        ],
+        "target": 10,
+        "queries": [
+          "India Pension investor institutional investment mandate "
+        ],
+        "geographies": [
+          "India"
+        ],
+        "asset_classes": [],
+        "mandate": "Find only Indian pension investors that can consider INR 25 crore.",
+        "evidence_requirements": [],
+        "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+      },
+      "counts": {
+        "candidates": 14,
+        "verified": 10,
+        "ranked": 0,
+        "claims": 41,
+        "sources": 6,
+        "rejected": 3,
+        "duplicates": 2,
+        "possible_duplicates": 0,
+        "blocked": 1,
+        "source_failures": {
+          "Board of Control for Cricket in India": "identity not supported",
+          "Reserve Bank of India": "unavailable",
+          "Employees' Provident Fund Organisation": "unavailable",
+          "Website for Axis Pension Fund Management Limited": "identity not supported",
+          "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+          "Website for HDFC Pension Management Co. Ltd": "identity not supported",
+          "Website for ICICI Pension Fund Management Limited": "unavailable",
+          "Website for Kotak Mahindra Pension Fund Ltd": "unavailable",
+          "Website for LIC Pension Fund Ltd": "unavailable",
+          "Website for Aditya Birla Sun Life Pension Management Ltd": "identity not supported",
+          "Website for SBI Pension Funds (P) Ltd": "unavailable"
+        },
+        "planner_queries": [
+          "Indian pension investors INR 25 crore"
+        ],
+        "model_requests": 3,
+        "model_tokens": 1536,
+        "model": "qwen2.5-3b-instruct-q4_k_m",
+        "execution_mode": "LLM search planning",
+        "search_requests": 2,
+        "search_successes": 2,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 2,
+        "search_leads": [
+          {
+            "name": "Reserve Bank of India",
+            "category": "Pension investor",
+            "scope": "India",
+            "url": "https://website.rbi.org.in/web/rbi",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "Board of Control for Cricket in India",
+            "category": "Pension investor",
+            "scope": "India",
+            "url": "https://www.bcci.tv",
+            "aliases": [],
+            "evidence_urls": []
+          }
+        ],
+        "dynamic_registry_checks": 10,
+        "gap_search_done": true,
+        "semantic_review_records": 2,
+        "verification_model_requests": 3,
+        "verification_model_tokens": 2029,
+        "draft_model_requests": 0,
+        "draft_model_tokens": 0,
+        "reviewed_draft_pairs": 0,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 0,
+        "operating_evidence": 10,
+        "elapsed_seconds": 125.2
+      },
+      "draft_checks": [],
+      "new_leads": [
+        {
+          "lead": {
+            "name": "Reserve Bank of India",
+            "category": "Pension investor",
+            "scope": "India",
+            "url": "https://website.rbi.org.in/web/rbi",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          "verified_record": null,
+          "retrieval_failure": "unavailable"
+        },
+        {
+          "lead": {
+            "name": "Board of Control for Cricket in India",
+            "category": "Pension investor",
+            "scope": "India",
+            "url": "https://www.bcci.tv",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          "verified_record": null,
+          "retrieval_failure": "identity not supported"
+        }
+      ],
+      "assistant": {
+        "question": "What sources show PPFAS Pension Fund Managers Pvt Ltd?",
+        "mode": "Cited synthesis · qwen2.5-3b-instruct-q4_k_m",
+        "answers": [
+          {
+            "claim_id": 302,
+            "answer": "PPFAS Pension Fund Managers Pvt Ltd",
+            "quote": "PPFAS Pension Fund Managers Pvt Ltd",
+            "url": "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds",
+            "organisation": "PPFAS Pension Fund Managers Pvt Ltd"
+          },
+          {
+            "claim_id": 297,
+            "answer": "PPFAS Pension Fund Managers Pvt Ltd",
+            "quote": "PPFAS PENSION FUND MANAGERS PRIVATE LIMITED (CIN: U66302MH2026PTC471259)",
+            "url": "https://pension.ppfas.com",
+            "organisation": "PPFAS Pension Fund Managers Pvt Ltd"
+          },
+          {
+            "claim_id": 298,
+            "answer": "PPFAS Pension Fund Managers Pvt Ltd",
+            "quote": "© 2026 PPFAS Pension Fund Managers Pvt Ltd. All rights reserved",
+            "url": "https://pension.ppfas.com",
+            "organisation": "PPFAS Pension Fund Managers Pvt Ltd"
+          }
+        ]
+      }
+    },
+    "global-dfi": {
+      "status": "partial",
+      "brief": "Find international development finance institutions with healthcare or climate investment experience.",
+      "interpretation": {
+        "scope": "Global",
+        "categories": [
+          "Bank",
+          "Insurer",
+          "Development finance",
+          "Private credit manager",
+          "Pension investor",
+          "Alternatives manager"
+        ],
+        "minimum_crore": 25,
+        "sectors": [
+          "Healthcare",
+          "Climate"
+        ],
+        "exclusions": [
+          "British International Investment",
+          "adb.org"
+        ],
+        "target": 8,
+        "queries": [
+          "Global Development finance institutional investment mandate "
+        ],
+        "geographies": [
+          "India"
+        ],
+        "asset_classes": [],
+        "mandate": "Find international development finance institutions with healthcare or climate investment experience.",
+        "evidence_requirements": [],
+        "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+      },
+      "counts": {
+        "candidates": 36,
+        "verified": 28,
+        "ranked": 0,
+        "claims": 151,
+        "sources": 73,
+        "rejected": 6,
+        "duplicates": 0,
+        "possible_duplicates": 0,
+        "blocked": 2,
+        "source_failures": {
+          "Ares Management": "unavailable",
+          "Proparco": "unavailable",
+          "DEG": "unavailable",
+          "StepStone Group": "unavailable",
+          "CPP Investments": "unavailable",
+          "International Hospital Federation": "unavailable"
+        },
+        "planner_queries": [
+          "international development finance institutions healthcare climate experience"
+        ],
+        "model_requests": 3,
+        "model_tokens": 1686,
+        "model": "qwen2.5-3b-instruct-q4_k_m",
+        "execution_mode": "LLM search planning",
+        "search_requests": 2,
+        "search_successes": 2,
+        "paid_search_requests": 0,
+        "paid_search_successes": 0,
+        "dynamic_search_leads": 2,
+        "search_leads": [
+          {
+            "name": "International Hospital Federation",
+            "category": "Development finance",
+            "scope": "Global",
+            "url": "https://www.ihf-fih.org",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          {
+            "name": "Council On Energy, Environment and Water",
+            "category": "Development finance",
+            "scope": "Global",
+            "url": "https://www.ceew.in/",
+            "aliases": [],
+            "evidence_urls": []
+          }
+        ],
+        "dynamic_registry_checks": 0,
+        "gap_search_done": true,
+        "semantic_review_records": 3,
+        "verification_model_requests": 7,
+        "verification_model_tokens": 7049,
+        "draft_model_requests": 0,
+        "draft_model_tokens": 0,
+        "reviewed_draft_pairs": 0,
+        "ambiguous_shared_domains": 0,
+        "qualified_direct_public_fit": 0,
+        "operating_evidence": 26,
+        "elapsed_seconds": 342.0
+      },
+      "draft_checks": [],
+      "new_leads": [
+        {
+          "lead": {
+            "name": "International Hospital Federation",
+            "category": "Development finance",
+            "scope": "Global",
+            "url": "https://www.ihf-fih.org",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          "verified_record": null,
+          "retrieval_failure": "unavailable"
+        },
+        {
+          "lead": {
+            "name": "Council On Energy, Environment and Water",
+            "category": "Development finance",
+            "scope": "Global",
+            "url": "https://www.ceew.in/",
+            "aliases": [],
+            "evidence_urls": []
+          },
+          "verified_record": {
+            "organisation": {
+              "id": "98e9a6a7fd25554a37",
+              "name": "Council On Energy, Environment and Water",
+              "canonical_name": "council on energy environment and water",
+              "domain": "ceew.in",
+              "category": "Unclassified",
+              "region": "India-linked",
+              "kind": "Direct prospect",
+              "website": "https://www.ceew.in/",
+              "verified_at": "2026-12-09T20:58:04+00:00",
+              "run_id": "8a5c7b298d4b57b5c1",
+              "score": 15,
+              "position": null,
+              "eligibility": "Evidence insufficient · discovery only",
+              "breakdown": {
+                "experience": 0,
+                "capacity": 0,
+                "geography": 0,
+                "alignment": 0,
+                "evidence": 5,
+                "contact": 10
+              },
+              "missing": [
+                "Investor category and scope",
+                "Operating-status evidence",
+                "Evidence for the requested geographic and investment mandate",
+                "Published investment experience",
+                "Evidence of capacity for INR 25 crore",
+                "Legal eligibility and investment intent",
+                "Relevant investment history",
+                "Current operating activity",
+                "Requested investment geography or footprint",
+                "Investor category"
+              ],
+              "explanation": "Identity confirmed on its official website. Commitment capacity and legal eligibility require review.",
+              "strategy": {
+                "channel": "Email-first",
+                "role": "Investment team",
+                "angle": "investment mandate",
+                "prospect_type": "Direct prospect",
+                "public_evidence_fit": false,
+                "commitment_capacity": "Unknown",
+                "rationale": "Start with a concise written question about investment mandate.",
+                "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+                "sources": [
+                  "https://www.ceew.in/",
+                  "https://www.ceew.in/contact-us"
+                ],
+                "personalisation_source": null,
+                "drafting_mode": "Human drafting required"
+              },
+              "activity_status": "Operating status unverified",
+              "block": null
+            },
+            "claims": [
+              {
+                "id": 377,
+                "run_id": "8a5c7b298d4b57b5c1",
+                "org_id": "98e9a6a7fd25554a37",
+                "type": "Identity",
+                "value": "Council On Energy, Environment and Water",
+                "url": "https://www.ceew.in/",
+                "title": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+                "excerpt": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+                "published_at": null,
+                "retrieved_at": "2026-12-09T20:58:04+00:00",
+                "reliability": "Official organisation",
+                "status": "verified",
+                "confidence": "High",
+                "document_sha256": "8ff145c0a206ff24c35294a4769c5c9732da19ccef08ac30cf47d9c3388e23b2"
+              },
+              {
+                "id": 378,
+                "run_id": "8a5c7b298d4b57b5c1",
+                "org_id": "98e9a6a7fd25554a37",
+                "type": "India connection",
+                "value": "India referenced in official source",
+                "url": "https://www.ceew.in/",
+                "title": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+                "excerpt": "How Secure is India’s Energy Future?",
+                "published_at": null,
+                "retrieved_at": "2026-12-09T20:58:04+00:00",
+                "reliability": "Official organisation",
+                "status": "supported",
+                "confidence": "Medium",
+                "document_sha256": "8ff145c0a206ff24c35294a4769c5c9732da19ccef08ac30cf47d9c3388e23b2"
+              },
+              {
+                "id": 379,
+                "run_id": "8a5c7b298d4b57b5c1",
+                "org_id": "98e9a6a7fd25554a37",
+                "type": "Contact route",
+                "value": "Public organisational contact page",
+                "url": "https://www.ceew.in/contact-us",
+                "title": "Contact Us | CEEW",
+                "excerpt": "Contact",
+                "published_at": "2018-02-27",
+                "retrieved_at": "2026-12-09T20:58:04+00:00",
+                "reliability": "Official organisation",
+                "status": "verified",
+                "confidence": "High",
+                "document_sha256": "db94d23ed569c09c7633416680594f72cd781857365574623eaaa81ac7bcaf4c"
+              }
+            ],
+            "drafts": []
+          },
+          "retrieval_failure": null
+        }
+      ],
+      "assistant": {
+        "question": "What sources show Council On Energy, Environment and Water?",
+        "mode": "Cited synthesis · qwen2.5-3b-instruct-q4_k_m",
+        "answers": [
+          {
+            "claim_id": 377,
+            "answer": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "quote": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "url": "https://www.ceew.in/",
+            "organisation": "Council On Energy, Environment and Water"
+          },
+          {
+            "claim_id": 378,
+            "answer": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "quote": "How Secure is India’s Energy Future?",
+            "url": "https://www.ceew.in/",
+            "organisation": "Council On Energy, Environment and Water"
+          }
+        ]
+      }
+    }
+  },
+  "source_link_status": {
+    "https://alphaalternatives.in": 200,
+    "https://alphaalternatives.in/contact-us/": 200,
+    "https://alteriacapital.com": 200,
+    "https://alteriacapital.com/contact/": 200,
+    "https://chiratae.com/": 200,
+    "https://chiratae.com/about-us/": 200,
+    "https://chiratae.com/contact/": 200,
+    "https://ir.360.one/investor-relations/": 200,
+    "https://ir.apollo.com/": 200,
+    "https://irdai.gov.in/list-of-general-insurers": 200,
+    "https://main.ecgc.in/": 200,
+    "https://ninetyone.com/en": 200,
+    "https://ninetyone.com/en/international/": 200,
+    "https://ninetyone.com/en/international/funds-strategies": 200,
+    "https://ninetyone.com/en/international/investor-relations": 200,
+    "https://ninetyone.com/en/investor-relations": 200,
+    "https://pension.ppfas.com": 200,
+    "https://pension.ppfas.com/about-nps/": 200,
+    "https://pension.ppfas.com/contact/": 200,
+    "https://tatapensionfund.com/": 200,
+    "https://tatapensionfund.com/contact-us": 200,
+    "https://www.360.one/asset": 200,
+    "https://www.a91partners.com": 200,
+    "https://www.a91partners.com/get-in-touch": 200,
+    "https://www.adb.org/what-we-do/private-sector-financing": 200,
+    "https://www.adb.org/work-with-us": 200,
+    "https://www.adia.ae/en/contact": 200,
+    "https://www.adia.ae/en/investments": 200,
+    "https://www.aicofindia.com": 200,
+    "https://www.anicutcapital.com": 200,
+    "https://www.anicutcapital.com/about-us/": 200,
+    "https://www.anicutcapital.com/contact/": 200,
+    "https://www.apollo.com/insights-news/insights/2026/11/convergence-reimagining-mult-asset-credit-allocations-in-a-converging-market": 200,
+    "https://www.apollo.com/insights-news/insights/podcast/the-allocation/2026/11/2026-the-year-credit-markets-rewired": 200,
+    "https://www.apollo.com/strategies/asset-management/credit": 200,
+    "https://www.australiansuper.com": 200,
+    "https://www.australiansuper.com/about-us": 200,
+    "https://www.avendus.com/": 200,
+    "https://www.avendus.com/about": 200,
+    "https://www.avendus.com/about/contact-us": 200,
+    "https://www.axisamc.com": 200,
+    "https://www.bii.co.uk/en/": 200,
+    "https://www.bii.co.uk/en/contact/": 200,
+    "https://www.blackstone.com/jp/credit-and-insurance-bxci/": 200,
+    "https://www.blueowl.com": 200,
+    "https://www.blueowl.com/about-us": 200,
+    "https://www.blueowl.com/contact": 200,
+    "https://www.brookfield.com/about-us/capabilities/credit": 200,
+    "https://www.brookfield.com/contact-us": 200,
+    "https://www.carlyle.com/": 200,
+    "https://www.ceew.in/": 200,
+    "https://www.ceew.in/contact-us": 200,
+    "https://www.cholainsurance.com": 406,
+    "https://www.cholainsurance.com/about-us": 406,
+    "https://www.dfc.gov": 200,
+    "https://www.dfc.gov/who-we-are/contact": 200,
+    "https://www.fmo.nl": 200,
+    "https://www.fmo.nl/contact": 200,
+    "https://www.fmo.nl/world-map": 200,
+    "https://www.gic.com.sg/": 200,
+    "https://www.gic.com.sg/contact-us/": 200,
+    "https://www.gic.com.sg/our-portfolio/": 200,
+    "https://www.hamiltonlane.com": 200,
+    "https://www.hamiltonlane.com/en-us/about": 200,
+    "https://www.hsbc.com/news-and-views/media-contacts": 200,
+    "https://www.hsbc.com/who-we-are": 200,
+    "https://www.hsbc.com/who-we-are/our-strategy-and-values": 200,
+    "https://www.hsbc.com/who-we-are/our-strategy-and-values/our-strategy": 200,
+    "https://www.icgam.com": 403,
+    "https://www.icgam.com/contact/": 403,
+    "https://www.icgam.com/who-we-are/": 403,
+    "https://www.ifc.org/en/about/funding-and-investor-relations": 200,
+    "https://www.ifc.org/en/pressroom/2025/trifecta-capital-s-support-for-startups-innovation-youth-employment-and-economic-g": 200,
+    "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions": 200,
+    "https://www.iifcl.in": 200,
+    "https://www.innovencapital.com": 200,
+    "https://www.innovencapital.com/Contactus_in?lang=in": 200,
+    "https://www.jiraaf.com": 200,
+    "https://www.kkr.com/contact": 200,
+    "https://www.kkr.com/invest/credit": 200,
+    "https://www.kkr.com/locations": 200,
+    "https://www.lacaisse.com/en": 200,
+    "https://www.lacaisse.com/en/about-us": 200,
+    "https://www.lacaisse.com/en/investor-relations": 200,
+    "https://www.macquarie.com/in/en.html": 200,
+    "https://www.macquarie.com/in/en/careers/contact-our-team.html": 200,
+    "https://www.mandg.com/": 200,
+    "https://www.mandg.com/existing/care-and-support/contact-us": 200,
+    "https://www.mubadala.com/en/contact-us": 403,
+    "https://www.mubadala.com/en/what-we-do/overview": 403,
+    "https://www.mubadala.com/en/who-we-are/about-mubadala": 403,
+    "https://www.niifindia.in/": 200,
+    "https://www.niifindia.in/get-in-touch/": 200,
+    "https://www.niveshaay.com/": 200,
+    "https://www.niveshaay.com/about": 200,
+    "https://www.northernarc.com": 200,
+    "https://www.northernarc.com/investmentmanagers": 200,
+    "https://www.o3capital.com": 200,
+    "https://www.o3capital.com/about": 200,
+    "https://www.o3capital.com/contact": 200,
+    "https://www.oaktreecapital.com/contact-us": 200,
+    "https://www.oaktreecapital.com/strategies/credit": 200,
+    "https://www.otpp.com/en-ca/about-us/": 200,
+    "https://www.otpp.com/en-ca/about-us/investor-relations/": 200,
+    "https://www.otpp.com/en-ca/investments/": 200,
+    "https://www.pantheon.com": 403,
+    "https://www.pantheon.com/contact-us/": 403,
+    "https://www.pantheon.com/investment-approach/": 403,
+    "https://www.partnersgroup.com/": 403,
+    "https://www.partnersgroup.com/en/shareholders/contact-us": 403,
+    "https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds": 200,
+    "https://www.pimco.com/gbl/en": 200,
+    "https://www.pimco.com/gbl/en/about-us": 200,
+    "https://www.pimco.com/gbl/en/about-us/contact-us": 200,
+    "https://www.pimco.com/gbl/en/insights/charting-the-year-ahead-investment-ideas-for-2027": 200,
+    "https://www.premjiinvest.com": 200,
+    "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657": 200,
+    "https://www.sc.com/en/about/": 200,
+    "https://www.sc.com/en/about/who-we-are/": 200,
+    "https://www.sc.com/en/contact-us/": 200,
+    "https://www.sidbi.in/blog/startup-institutional-investment-sidbi-fund-of-funds": 200,
+    "https://www.sidbi.in/en/": 200,
+    "https://www.sidbi.in/en/contact-us": 200,
+    "https://www.temasek.com.sg/en/about-us": 200,
+    "https://www.temasek.com.sg/en/about-us/temasek-at-a-glance/our-t2030-strategy": 200,
+    "https://www.temasek.com.sg/en/contact-us": 200,
+    "https://www.temasek.com.sg/en/our-investments": 200,
+    "https://www.trifectacapital.in": 200,
+    "https://www.trifectacapital.in/contact-us": 200,
+    "https://www.vivritiamc.com/": 200,
+    "https://www.vivritiamc.com/about": 200,
+    "https://www.vivritiamc.com/contact": 200
+  },
+  "arcadia_reference": {
+    "reference_provenance": "Six previously reviewed historical roles. Direct prospect means diligence only.",
+    "reference_size": 6,
+    "reference_present": 5,
+    "role_matches": 5,
+    "claims_total": 296,
+    "claims_with_excerpt_and_url": 296
+  }
+}

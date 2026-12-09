@@ -1,0 +1,169 @@
+{
+  "id": "96cbb186c461b5fcd4",
+  "fund_id": "arcadia",
+  "user_id": "admin",
+  "brief": "Find only Indian pension investors that can consider INR 25 crore.",
+  "parsed": {
+    "scope": "India",
+    "categories": [
+      "Pension investor"
+    ],
+    "minimum_crore": 25.0,
+    "sectors": [],
+    "exclusions": [
+      "HDFC Pension Management Co. Ltd.",
+      "sbipensionfunds.com"
+    ],
+    "target": 10,
+    "queries": [
+      "India Pension investor institutional investment mandate "
+    ],
+    "geographies": [
+      "India"
+    ],
+    "asset_classes": [],
+    "mandate": "Find only Indian pension investors that can consider INR 25 crore.",
+    "evidence_requirements": [],
+    "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+  },
+  "status": "partial",
+  "stage": "Complete · partial result",
+  "target": 10,
+  "counts": {
+    "candidates": 14,
+    "verified": 10,
+    "ranked": 0,
+    "claims": 41,
+    "sources": 6,
+    "rejected": 3,
+    "duplicates": 2,
+    "possible_duplicates": 0,
+    "blocked": 1,
+    "source_failures": {
+      "Board of Control for Cricket in India": "identity not supported",
+      "Reserve Bank of India": "unavailable",
+      "Employees' Provident Fund Organisation": "unavailable",
+      "Website for Axis Pension Fund Management Limited": "identity not supported",
+      "Website for DSP Pension Fund Managers Private Limited": "identity not supported",
+      "Website for HDFC Pension Management Co. Ltd": "identity not supported",
+      "Website for ICICI Pension Fund Management Limited": "unavailable",
+      "Website for Kotak Mahindra Pension Fund Ltd": "unavailable",
+      "Website for LIC Pension Fund Ltd": "unavailable",
+      "Website for Aditya Birla Sun Life Pension Management Ltd": "identity not supported",
+      "Website for SBI Pension Funds (P) Ltd": "unavailable"
+    },
+    "planner_queries": [
+      "Indian pension investors INR 25 crore"
+    ],
+    "model_requests": 3,
+    "model_tokens": 1536,
+    "model": "qwen2.5-3b-instruct-q4_k_m",
+    "execution_mode": "LLM search planning",
+    "search_requests": 2,
+    "search_successes": 2,
+    "paid_search_requests": 0,
+    "paid_search_successes": 0,
+    "dynamic_search_leads": 2,
+    "search_leads": [
+      {
+        "name": "Reserve Bank of India",
+        "category": "Pension investor",
+        "scope": "India",
+        "url": "https://website.rbi.org.in/web/rbi",
+        "aliases": [],
+        "evidence_urls": []
+      },
+      {
+        "name": "Board of Control for Cricket in India",
+        "category": "Pension investor",
+        "scope": "India",
+        "url": "https://www.bcci.tv",
+        "aliases": [],
+        "evidence_urls": []
+      }
+    ],
+    "dynamic_registry_checks": 10,
+    "gap_search_done": true,
+    "semantic_review_records": 2,
+    "verification_model_requests": 3,
+    "verification_model_tokens": 2029,
+    "draft_model_requests": 0,
+    "draft_model_tokens": 0,
+    "reviewed_draft_pairs": 0,
+    "ambiguous_shared_domains": 0,
+    "qualified_direct_public_fit": 0,
+    "operating_evidence": 10,
+    "elapsed_seconds": 125.2
+  },
+  "created_at": "2026-12-09T20:48:52+00:00",
+  "finished_at": "2026-12-09T20:50:57+00:00",
+  "cancel": 0,
+  "can_resume": false,
+  "events": [
+    {
+      "stage": "Understand brief",
+      "detail": "India scope. INR 25 crore target commitment.",
+      "created_at": "2026-12-09T20:48:52+00:00"
+    },
+    {
+      "stage": "Search provider",
+      "detail": "Adaptive public discovery using Wikimedia.",
+      "created_at": "2026-12-09T20:48:52+00:00"
+    },
+    {
+      "stage": "Search public sources",
+      "detail": "Indian pension investors INR 25 crore · Evidence sought: Find Indian pension investors that can consider INR 25 crore, excluding HDFC Pension Management Co. Ltd. and sbipensionfunds.com, targeting 10 entities.",
+      "created_at": "2026-12-09T20:49:09+00:00"
+    },
+    {
+      "stage": "Review discovery",
+      "detail": "2 result domains; 2 candidate leads across searches.",
+      "created_at": "2026-12-09T20:49:14+00:00"
+    },
+    {
+      "stage": "Discovery graph",
+      "detail": "Planner repeated a query or returned an unsupported category. Model qwen2.5-3b-instruct-q4_k_m, 2 requests, 943 reported tokens.",
+      "created_at": "2026-12-09T20:49:19+00:00"
+    },
+    {
+      "stage": "Discover organisations",
+      "detail": "Checking regulator directories and official source leads.",
+      "created_at": "2026-12-09T20:49:19+00:00"
+    },
+    {
+      "stage": "Retrieve and verify sources",
+      "detail": "Checking 3 organisation entry points and 1 regulator directories.",
+      "created_at": "2026-12-09T20:49:19+00:00"
+    },
+    {
+      "stage": "Investigate evidence gaps",
+      "detail": "Targeted search after 13 retrieved records. Missing criteria: {'Evidence for the requested geographic and investment mandate': 13, 'Published investment experience': 13, 'Operating-status evidence': 1}.",
+      "created_at": "2026-12-09T20:49:42+00:00"
+    },
+    {
+      "stage": "Discovery graph",
+      "detail": "Planner repeated a query or returned an unsupported category. Model qwen2.5-3b-instruct-q4_k_m, 1 requests, 593 reported tokens.",
+      "created_at": "2026-12-09T20:49:52+00:00"
+    },
+    {
+      "stage": "Verify claims",
+      "detail": "Reviewed public passages for 2 candidate records.",
+      "created_at": "2026-12-09T20:50:57+00:00"
+    },
+    {
+      "stage": "Deduplicate and rank",
+      "detail": "13 supported records ready for relevance and eligibility review.",
+      "created_at": "2026-12-09T20:50:57+00:00"
+    },
+    {
+      "stage": "Generate outreach",
+      "detail": "Writing a first email and follow-up for each ranked prospect.",
+      "created_at": "2026-12-09T20:50:57+00:00"
+    },
+    {
+      "stage": "Complete · partial result",
+      "detail": "Verified 10 organisations against a target of 10; ranked 0.",
+      "created_at": "2026-12-09T20:50:57+00:00"
+    }
+  ]
+}

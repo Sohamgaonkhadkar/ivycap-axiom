@@ -1,0 +1,249 @@
+{
+  "status": "partial",
+  "brief": "Find international development finance institutions with healthcare or climate investment experience.",
+  "interpretation": {
+    "scope": "Global",
+    "categories": [
+      "Bank",
+      "Insurer",
+      "Development finance",
+      "Private credit manager",
+      "Pension investor",
+      "Alternatives manager"
+    ],
+    "minimum_crore": 25,
+    "sectors": [
+      "Healthcare",
+      "Climate"
+    ],
+    "exclusions": [
+      "British International Investment",
+      "adb.org"
+    ],
+    "target": 8,
+    "queries": [
+      "Global Development finance institutional investment mandate "
+    ],
+    "geographies": [
+      "India"
+    ],
+    "asset_classes": [],
+    "mandate": "Find international development finance institutions with healthcare or climate investment experience.",
+    "evidence_requirements": [],
+    "interpretation_mode": "Live model · qwen2.5-3b-instruct-q4_k_m"
+  },
+  "counts": {
+    "candidates": 36,
+    "verified": 28,
+    "ranked": 0,
+    "claims": 151,
+    "sources": 73,
+    "rejected": 6,
+    "duplicates": 0,
+    "possible_duplicates": 0,
+    "blocked": 2,
+    "source_failures": {
+      "Ares Management": "unavailable",
+      "Proparco": "unavailable",
+      "DEG": "unavailable",
+      "StepStone Group": "unavailable",
+      "CPP Investments": "unavailable",
+      "International Hospital Federation": "unavailable"
+    },
+    "planner_queries": [
+      "international development finance institutions healthcare climate experience"
+    ],
+    "model_requests": 3,
+    "model_tokens": 1686,
+    "model": "qwen2.5-3b-instruct-q4_k_m",
+    "execution_mode": "LLM search planning",
+    "search_requests": 2,
+    "search_successes": 2,
+    "paid_search_requests": 0,
+    "paid_search_successes": 0,
+    "dynamic_search_leads": 2,
+    "search_leads": [
+      {
+        "name": "International Hospital Federation",
+        "category": "Development finance",
+        "scope": "Global",
+        "url": "https://www.ihf-fih.org",
+        "aliases": [],
+        "evidence_urls": []
+      },
+      {
+        "name": "Council On Energy, Environment and Water",
+        "category": "Development finance",
+        "scope": "Global",
+        "url": "https://www.ceew.in/",
+        "aliases": [],
+        "evidence_urls": []
+      }
+    ],
+    "dynamic_registry_checks": 0,
+    "gap_search_done": true,
+    "semantic_review_records": 3,
+    "verification_model_requests": 7,
+    "verification_model_tokens": 7049,
+    "draft_model_requests": 0,
+    "draft_model_tokens": 0,
+    "reviewed_draft_pairs": 0,
+    "ambiguous_shared_domains": 0,
+    "qualified_direct_public_fit": 0,
+    "operating_evidence": 26,
+    "elapsed_seconds": 342.0
+  },
+  "draft_checks": [],
+  "new_leads": [
+    {
+      "lead": {
+        "name": "International Hospital Federation",
+        "category": "Development finance",
+        "scope": "Global",
+        "url": "https://www.ihf-fih.org",
+        "aliases": [],
+        "evidence_urls": []
+      },
+      "verified_record": null,
+      "retrieval_failure": "unavailable"
+    },
+    {
+      "lead": {
+        "name": "Council On Energy, Environment and Water",
+        "category": "Development finance",
+        "scope": "Global",
+        "url": "https://www.ceew.in/",
+        "aliases": [],
+        "evidence_urls": []
+      },
+      "verified_record": {
+        "organisation": {
+          "id": "98e9a6a7fd25554a37",
+          "name": "Council On Energy, Environment and Water",
+          "canonical_name": "council on energy environment and water",
+          "domain": "ceew.in",
+          "category": "Unclassified",
+          "region": "India-linked",
+          "kind": "Direct prospect",
+          "website": "https://www.ceew.in/",
+          "verified_at": "2026-12-09T20:58:04+00:00",
+          "run_id": "8a5c7b298d4b57b5c1",
+          "score": 15,
+          "position": null,
+          "eligibility": "Evidence insufficient · discovery only",
+          "breakdown": {
+            "experience": 0,
+            "capacity": 0,
+            "geography": 0,
+            "alignment": 0,
+            "evidence": 5,
+            "contact": 10
+          },
+          "missing": [
+            "Investor category and scope",
+            "Operating-status evidence",
+            "Evidence for the requested geographic and investment mandate",
+            "Published investment experience",
+            "Evidence of capacity for INR 25 crore",
+            "Legal eligibility and investment intent",
+            "Relevant investment history",
+            "Current operating activity",
+            "Requested investment geography or footprint",
+            "Investor category"
+          ],
+          "explanation": "Identity confirmed on its official website. Commitment capacity and legal eligibility require review.",
+          "strategy": {
+            "channel": "Email-first",
+            "role": "Investment team",
+            "angle": "investment mandate",
+            "prospect_type": "Direct prospect",
+            "public_evidence_fit": false,
+            "commitment_capacity": "Unknown",
+            "rationale": "Start with a concise written question about investment mandate.",
+            "next": "Review sources and confirm eligibility. Use a separately approved practice action.",
+            "sources": [
+              "https://www.ceew.in/",
+              "https://www.ceew.in/contact-us"
+            ],
+            "personalisation_source": null,
+            "drafting_mode": "Human drafting required"
+          },
+          "activity_status": "Operating status unverified",
+          "block": null
+        },
+        "claims": [
+          {
+            "id": 377,
+            "run_id": "8a5c7b298d4b57b5c1",
+            "org_id": "98e9a6a7fd25554a37",
+            "type": "Identity",
+            "value": "Council On Energy, Environment and Water",
+            "url": "https://www.ceew.in/",
+            "title": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "excerpt": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "published_at": null,
+            "retrieved_at": "2026-12-09T20:58:04+00:00",
+            "reliability": "Official organisation",
+            "status": "verified",
+            "confidence": "High",
+            "document_sha256": "8ff145c0a206ff24c35294a4769c5c9732da19ccef08ac30cf47d9c3388e23b2"
+          },
+          {
+            "id": 378,
+            "run_id": "8a5c7b298d4b57b5c1",
+            "org_id": "98e9a6a7fd25554a37",
+            "type": "India connection",
+            "value": "India referenced in official source",
+            "url": "https://www.ceew.in/",
+            "title": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+            "excerpt": "How Secure is India’s Energy Future?",
+            "published_at": null,
+            "retrieved_at": "2026-12-09T20:58:04+00:00",
+            "reliability": "Official organisation",
+            "status": "supported",
+            "confidence": "Medium",
+            "document_sha256": "8ff145c0a206ff24c35294a4769c5c9732da19ccef08ac30cf47d9c3388e23b2"
+          },
+          {
+            "id": 379,
+            "run_id": "8a5c7b298d4b57b5c1",
+            "org_id": "98e9a6a7fd25554a37",
+            "type": "Contact route",
+            "value": "Public organisational contact page",
+            "url": "https://www.ceew.in/contact-us",
+            "title": "Contact Us | CEEW",
+            "excerpt": "Contact",
+            "published_at": "2018-02-27",
+            "retrieved_at": "2026-12-09T20:58:04+00:00",
+            "reliability": "Official organisation",
+            "status": "verified",
+            "confidence": "High",
+            "document_sha256": "db94d23ed569c09c7633416680594f72cd781857365574623eaaa81ac7bcaf4c"
+          }
+        ],
+        "drafts": []
+      },
+      "retrieval_failure": null
+    }
+  ],
+  "assistant": {
+    "question": "What sources show Council On Energy, Environment and Water?",
+    "mode": "Cited synthesis · qwen2.5-3b-instruct-q4_k_m",
+    "answers": [
+      {
+        "claim_id": 377,
+        "answer": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+        "quote": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+        "url": "https://www.ceew.in/",
+        "organisation": "Council On Energy, Environment and Water"
+      },
+      {
+        "claim_id": 378,
+        "answer": "CEEW | Public Policy Think Tank in India | Council on Energy, Environment and Water",
+        "quote": "How Secure is India’s Energy Future?",
+        "url": "https://www.ceew.in/",
+        "organisation": "Council On Energy, Environment and Water"
+      }
+    ]
+  }
+}
