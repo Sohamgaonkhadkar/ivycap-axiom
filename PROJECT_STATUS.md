@@ -1,11 +1,12 @@
 # Project status
 
-Current phase is integrated MVP verification. About 85% of P0 and 60% of P1 are implemented, based on the checklist in TASKS.md.
+Current phase is a verified local submission checkpoint. Estimated completion is about 90% of P0 assignment work and 70% of P1 extensions, based on TASKS.md.
 
-- COMPLETED — Live default-brief research acquired 80 candidates, verified 66 identities, captured 238 cited claims, and ranked 15 organisations. Two drafts per ranked organisation were generated. The production TypeScript build passes.
-- IMPLEMENTED BUT UNTESTED — Integrated browser approval, sandbox delivery and scheduling, practice voice and export, historical filters, fictional task assignment, and session persistence. Automated verification is in progress.
-- IN PROGRESS — Submission exports and reports, reproducible tests, and browser verification.
-- BLOCKED — The original assignment PDF is missing. Two consenting human practice sessions still need to be conducted. GitHub push was deferred at the user's request. Optional Tavily credentials are absent and are unnecessary for the default live run.
-- NOT STARTED — Optional external test email, telephony, startup intelligence, and advanced ingestion.
+- COMPLETED — Fund management, role-checked API, live brief-based sourcing, source retrieval, permanent suppressions, top-15 ranking, personalised practice email drafts, versioned approvals, sandbox delivery, follow-up scheduling, in-browser voice practice, text exports, relationship history, audit trail, historical filters, synthetic workload, and assignment documentation.
+- COMPLETED — Live default run with 66 verified identities, 238 claim records, 65 source URLs, 15 rankings, and 30 drafts. A narrowed brief verified 10 pension managers and applied its exclusion. The initial run and assignment reports are available as source-controlled exports.
+- COMPLETED — 20 automated API and logic tests, desktop and mobile browser checks, and a browser workflow covering speech transcription, consent, returns handling, transcript export and opt-out. The audio exercises used synthetic test input in an isolated database.
+- IN PROGRESS — Submission needs the two genuine participant practice transcripts. The Cloud preview supports consenting participants, reports their practice outcomes, and provides transcript downloads.
+- BLOCKED — The original assignment PDF was not attached. GitHub synchronisation was deferred by the user. The repository must remain private when synchronisation is resumed.
+- NOT STARTED — Optional real test email and telephony integrations, PostgreSQL deployment, startup intelligence, and advanced ingestion. Optional Tavily integration remains untested with live credentials.
 
-The current preview database contains real public-source research and synthetic employees. It does not contain fabricated practice conversations. No paid search or model requests were made.
+Known constraints include single-process SQLite, rules-based brief interpretation, limited source coverage by category, and unresolved legal eligibility or commitment capacity. Operating status remains open for 11 of the 66 verified identities. The recognition backend runs locally with the optional Faster Whisper base.en model. The preview database has public research and synthetic staff records, and no fabricated practice calls.

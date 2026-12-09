@@ -2,29 +2,35 @@
 
 ## P0
 
-- [x] Live run, regulator and official-site evidence, deterministic top 15 and two personalised drafts per ranked investor
-- [ ] Verify fund configuration, alternative briefs, live progress, cancellation and evidence exports end to end
-- [ ] Verify approval, sandbox delivery, schedule and follow-up cancellation, and audit trail
-- [ ] Verify interactive practice voice, transcript export and relationship history
-- [ ] Verify permanent opt-outs and exclusions across workflows
+- [x] Fund facts, editable fund profiles, natural-language brief and per-run exclusions
+- [x] Public live verification, evidence, explainable ranking, and two practice drafts per ranked prospect
+- [x] Individual approvals, approval invalidation, sandbox delivery, scheduling and idempotency
+- [x] Permanent cross-run opt-outs, exclusions, simulated replies and audit trail
+- [x] Consent-based browser voice, transcript export and relationship history
+- [ ] Collect two genuine participant practice transcripts
 
 ## P1
 
-- [ ] Verify executive overview, historical analytics, fictional team workload, reports and scoped evidence search
-- [x] Public web evidence and synthetic operations are separately labelled
+- [x] Executive overview and historical analytics with date and provenance filters
+- [x] Fictional employee directory, workload metrics and task management
+- [x] Multi-fund configuration, progress monitor, scoped evidence search and operations report
+- [ ] Broader analytics filters and period-over-period comparison
+- [ ] Optional language model for constrained brief understanding and narrative research reports
 
 ## P2
 
-- [ ] Optional startup intelligence, semantic search and deployment extensions
+- [ ] Startup intelligence, semantic search, ingestion and calendar operations
+- [ ] Optional separately configured external practice integrations
 
 ## Testing
 
-- [ ] Proof of role permissions, data persistence, concurrency, and safety tests
-- [ ] Browser walkthrough and a second live run with a different scope
+- [x] Core automated tests, browser workflow, two distinct real-source briefs, and persistence
+- [x] Offline voice test with generated audio, kept outside genuine practice records
+- [ ] Evaluate microphone accuracy with two consenting speakers in practice
 
 ## Deployment and submission
 
-- [x] Local Git repository and Cloud preview
-- [ ] Reviewer setup, architecture note, test report, evidence and ranking exports, and demo script
-- [ ] Two genuine practice transcripts from consenting participants
-- [ ] GitHub sync deferred by the user
+- [x] Local Git repository, owner-only Cloud preview, and authenticated source archive
+- [x] README, architecture note, test report, evidence and ranking exports, and demo script
+- [ ] Validate against the original assignment PDF after it is provided
+- [ ] GitHub synchronisation deferred at the user's request

@@ -4,14 +4,15 @@ import re
 
 from . import evidence, outreach, research, store
 
-OPT_OUT = re.compile(r"\b(?:do not contact|don't contact|never contact|stop contact(?:ing)?|opt[ -]out|"
-                     r"unsubscribe|remove (?:us|me)(?: from)?|no further contact)\b", re.I)
 END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversation)|goodbye)\b", re.I)
 YES = re.compile(r"^\s*(?:yes|yeah|yep|sure|okay|ok|absolutely|i consent|i agree|go ahead|you may continue)\b", re.I)
-NO = re.compile(r"\b(?:no thank you|not now|no,|do not consent|don't consent|do not agree|don't agree|no consent|not a (?:good|convenient) time|not comfortable|can.t talk)\b|^\s*no\.?\s*$", re.I)
+NO = re.compile(r"^\s*no\b|\b(?:not now|do not consent|don't consent|do not agree|don't agree|"
+                r"no consent|not a (?:good|convenient) time|not comfortable|can.t talk)\b", re.I)
 INTEREST = re.compile(r"\b(?:not interested|not a fit|do not invest|don't invest|interested|would consider|would look|we invest)\b", re.I)
-TICKET = re.compile(r"(?:\b(?:inr|rs\.?\s*|₹)\s*)?(\d[\d,.]*)\s*(crore|cr|million|lakh)\b", re.I)
-TIME = re.compile(r"\b(?:next (?:week|month|quarter|year)|\d+\s*(?:days?|weeks?|months?)|this quarter|"
+NUMBER_WORD = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)"
+TICKET = re.compile(r"\b(?:(?:inr|rs\.?)\s+)?(?:\d[\d,.]*|" + NUMBER_WORD + r"(?:[ -]" + NUMBER_WORD +
+                    r"){0,3})\s+(?:crores?|cr|millions?|lakhs?)\b", re.I)
+TIME = re.compile(r"\b(?:next (?:week|month|quarter|year)|(?:\d+|" + NUMBER_WORD + r")\s*(?:days?|weeks?|months?)|this quarter|"
                   r"before (?:january|february|march|april|may|june|july|august|september|october|november|december))\b", re.I)
 PROMPTS = (
     "What kinds of venture debt or private credit opportunities does your organisation consider?",
@@ -191,7 +192,7 @@ def turn(db, session_id, user, text, expected_entries):
     outreach.require_unblocked(db, action)
     facts = store.decode(action["fund_snapshot"])
     outcome = session["outcome"]
-    if OPT_OUT.search(text):
+    if outreach.OPT_OUT_REQUEST.search(text):
         outcome.update(interest="Do Not Contact", next_action="Suppress future practice outreach")
         outreach.set_block(db, "", "opted_out", user, "Participant requested opt-out during browser practice", session["org_id"])
         return persist(db, session, user, "opted_out", "Opt-out requested" if session["consent"] else None,

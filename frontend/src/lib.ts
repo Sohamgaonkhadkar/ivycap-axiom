@@ -73,7 +73,7 @@ export type Run = { id: string; status: string; stage: string; brief: string; pa
 export type Strategy = { channel: string; role: string; angle: string; rationale: string; next: string; sources: string[] }
 export type Investor = {
   id: string; run_id: string; name: string; domain: string; category: string; region: string; kind: string;
-  website: string; verified_at: string; score: number; position: number | null; eligibility: string;
+  website: string; activity_status: string; verified_at: string; score: number; position: number | null; eligibility: string;
   breakdown: Record<string, number>; missing: string[]; explanation: string; strategy: Strategy; block: string | null
 }
 export type Claim = { id: number; type: string; value: string; url: string; title: string; excerpt: string; published_at: string | null;

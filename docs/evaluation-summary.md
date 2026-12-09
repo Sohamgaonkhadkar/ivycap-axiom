@@ -1,0 +1,13 @@
+# IvyCap Axiom · Evaluation summary
+
+**Live research, 9 December 2026 IST.** The default Arcadia run assessed 80 candidates and verified 66 organisation identities, an 82.5% verification rate. It generated 238 claim records from 65 distinct source URLs, 15 ranked prospects, 15 initial messages, and 15 follow-ups. Separately, 30 organisations had regulator listings and 25 had first-party operating evidence. Eleven had verified identities with operating status still open. The run took 36.6 seconds with no paid search or language model calls. [Evidence CSV](../outputs/arcadia-evidence.csv) · [Ranked prospects](../outputs/arcadia-top-15.md) · [Full export](../outputs/arcadia-research.json)
+
+**Changed brief.** A separate live run requested Indian pension fund managers and excluded LIC Pension Fund Limited. It assessed 12 candidates, filtered the excluded match, and verified and ranked 10 organisations from PFRDA evidence in 8.1 seconds. The broader default run had 14 unavailable candidate entry points. Commitment capacity and legal eligibility remained review items in both runs. [PFRDA pension fund directory](https://www.pfrda.org.in/web/pfrda/intermediaries/registered-intermediaries/pension-funds)
+
+**Verification.** The automated suite contains 20 passing tests. It covers authentication and roles, research cancellation, citation extraction, duplicate merging, explainable ranking, approval hashes, idempotent local deliveries, follow-up checks, suppressions, consent, return questions, transcript privacy, analytics, and database reopen. A production build, TypeScript checks, and Python lint passed. Synthetic audio samples were transcribed locally as “What returns can I expect?”, “We can commit 30 crore next quarter.” and “Please do not contact me again.” The browser test exercised voice approval, consent, audio output, microphone input, return handling, transcript export, and opt-out. Human practice transcripts are still pending. [Full test report](../TEST_REPORT.md)
+
+**Three remaining weaknesses**
+
+1. Public directories and official website excerpts vary in coverage and depth. Eleven operating statuses were open. Source verification cannot establish prospect willingness, legal eligibility, or a commitment to this fund.
+2. Brief interpretation is rules-based. Narrow constraints and non-English pages may need manually adjusted scope. Access errors can reduce coverage despite bounded fallbacks.
+3. The offline voice conversation uses controlled turns and requires transcript review for recognition errors. Two genuine consenting participant calls must still be collected, and microphone behaviour depends on the participant’s browser and setup.

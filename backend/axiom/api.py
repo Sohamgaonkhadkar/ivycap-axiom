@@ -6,13 +6,14 @@ import hashlib
 import io
 import os
 import secrets
+from pathlib import Path
 from threading import Lock
 import time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import evidence, outreach, research, schemas as s, speech, store, voice
@@ -220,7 +221,12 @@ def resolve_run(db, run_id, fund_id):
 
 
 def investor_rows(db, run_id, ranked, q="", category=""):
-    rows = store.many(db, """SELECT o.*,r.run_id,r.score,r.position,r.eligibility,r.breakdown,r.missing,r.explanation,r.strategy
+    rows = store.many(db, """SELECT o.*,r.run_id,r.score,r.position,r.eligibility,r.breakdown,r.missing,r.explanation,r.strategy,
+        CASE WHEN EXISTS(SELECT 1 FROM claims c WHERE c.run_id=r.run_id AND c.org_id=r.org_id AND c.type='Registry listing')
+             THEN 'Regulator listed'
+             WHEN EXISTS(SELECT 1 FROM claims c WHERE c.run_id=r.run_id AND c.org_id=r.org_id AND c.type='Operating presence')
+             THEN 'Official operating presence'
+             ELSE 'Operating status unverified' END AS activity_status
         FROM rankings r JOIN organisations o ON o.id=r.org_id WHERE r.run_id=? AND (?=0 OR r.position IS NOT NULL)
         AND (?='' OR o.category=?) AND (o.name LIKE ? OR o.category LIKE ?)
         ORDER BY r.position IS NULL,r.position,r.score DESC,o.name LIMIT 150""",
@@ -275,12 +281,12 @@ def export_run(run_id: str, format: Literal["csv", "json"] = "csv", user=Depends
         return Response(store.encode({"run": run_result(run), "investors": data}), media_type="application/json", headers=disposition)
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Organisation", "Category", "Position", "Score", "Eligibility", "Reason", "Recommended channel",
+    writer.writerow(["Organisation", "Category", "Activity assessment", "Position", "Score", "Eligibility", "Reason", "Recommended channel",
                      "Claim type", "Claim value", "Source URL", "Source title", "Source excerpt", "Retrieved UTC", "Evidence status"])
     for entry in data:
         item = entry["organisation"]
         for claim in entry["claims"]:
-            writer.writerow(map(static_safe_csv, [item["name"], item["category"], item["position"], item["score"],
+            writer.writerow(map(static_safe_csv, [item["name"], item["category"], item["activity_status"], item["position"], item["score"],
                 item["eligibility"], item["explanation"], item["strategy"]["channel"], claim["type"], claim["value"],
                 claim["url"], claim["title"], claim["excerpt"], claim["retrieved_at"], claim["status"]]))
     return PlainTextResponse(output.getvalue(), media_type="text/csv", headers=disposition)
@@ -631,3 +637,25 @@ def assistant(q: str = Query("", max_length=160), fund_id: str = "arcadia", user
                                 "evidence": claims[:6], "matched": matched})
         results.sort(key=lambda r: (-r["matched"], -r["score"], r["name"]))
     return {"run_id": run_id, "results": results[:12], "mode": "Evidence search"}
+
+
+@router.get("/submission/{file}")
+def submission(file: Literal["source", "architecture", "evaluation", "demo"], user=Depends(investor_read)):
+    names = {"architecture": "architecture-note.md", "evaluation": "evaluation-summary.md", "demo": "demo-script.md"}
+    if file == "source":
+        if user["role"] != "admin":
+            error(403, "Only administrators can download the source checkpoint")
+        configured = os.getenv("AXIOM_SOURCE_ARCHIVE")
+        if not configured or not Path(configured).is_file():
+            error(404, "An optional downloadable archive is not configured")
+        return FileResponse(configured, media_type="application/zip", filename="ivycap-axiom.zip")
+    path = store.ROOT / "docs" / names[file]
+    if not path.is_file():
+        error(404, "The requested submission document is unavailable")
+    return FileResponse(path, media_type="text/markdown", filename=names[file])
+
+
+@router.get("/submission")
+def submission_config(user=Depends(investor_read)):
+    configured = os.getenv("AXIOM_SOURCE_ARCHIVE")
+    return {"source_archive": user["role"] == "admin" and bool(configured) and Path(configured).is_file()}

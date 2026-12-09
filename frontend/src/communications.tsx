@@ -1,5 +1,5 @@
 import { ArrowRight, Check, ChevronRight, ClipboardCheck, Inbox, Mail, MessageSquareText, Mic, MicOff, Play,
-  Search, Shield, ShieldCheck, Square, Volume2, X } from 'lucide-react'
+  Search, Shield, ShieldCheck, Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, dateLabel, initials, messageOf, pretty, query, useData } from './lib'
@@ -24,6 +24,7 @@ function ActionDetail({ action, props, refresh }: { action: Action; props: AppPr
   const [days, setDays] = useState(3)
   const [busy, setBusy] = useState('')
   const [tab, setTab] = useState('Message')
+  const [failure, setFailure] = useState('')
   const evidence = useData<Claim[]>(tab === 'Evidence' ? `/investors/${action.org_id}/evidence?run_id=${action.run_id}` : null)
   const approve = approveRoles.includes(props.actor.role)
   const execute = writeRoles.includes(props.actor.role)
@@ -32,11 +33,12 @@ function ActionDetail({ action, props, refresh }: { action: Action; props: AppPr
   const ready = ['approved','scheduled'].includes(action.status) && !action.block
   useEffect(() => { setSubject(action.subject); setBody(action.body) }, [action.subject, action.body])
   async function change(label: string, path: string, method: string, fields?: unknown) {
-    setBusy(label)
+    setBusy(label); setFailure('')
     try { await api(path, method, fields); props.notify(label); refresh() }
-    catch (error) { props.notify(messageOf(error), true) } finally { setBusy('') }
+    catch (error) { setFailure(messageOf(error)) } finally { setBusy('') }
   }
   return <div className="stack">
+    <ErrorBox message={failure} />
     <div className="chips"><Status value={action.status} /><Pill>{pretty(action.action)}</Pill><Pill>Version {action.version}</Pill>
       {action.block && <Pill tone="red">{pretty(action.block)}</Pill>}</div>
     <div className="tabs">{['Message','Evidence'].map(value => <button className={value === tab ? 'active' : ''} key={value} onClick={() => setTab(value)}>{value}</button>)}</div>
@@ -140,6 +142,7 @@ export function Voice(props: AppProps) {
   const [audioBusy, setAudioBusy] = useState(false)
   const recorder = useRef<MediaRecorder | undefined>(undefined)
   const audioElement = useRef<HTMLAudioElement | undefined>(undefined)
+  const playback = useRef(0)
   const timer = useRef<number | undefined>(undefined)
   const recognition = useRef<BrowserRecognition | undefined>(undefined)
   const transcriptEnd = useRef<HTMLDivElement>(null)
@@ -153,17 +156,26 @@ export function Voice(props: AppProps) {
   const lines = active?.transcript ?? []
   const terminal = active && closed.includes(active.status)
   useEffect(() => () => { if (recorder.current?.state === 'recording') recorder.current.stop(); recognition.current?.stop()
-    audioElement.current?.pause(); window.speechSynthesis?.cancel(); window.clearTimeout(timer.current) }, [])
-  useEffect(() => transcriptEnd.current?.scrollIntoView({ block: 'nearest' }), [lines.length])
-  function interrupt() { audioElement.current?.pause(); window.speechSynthesis?.cancel(); setAudioBusy(false) }
+    playback.current += 1
+    if (audioElement.current) { audioElement.current.pause(); URL.revokeObjectURL(audioElement.current.src) }
+    window.speechSynthesis?.cancel(); window.clearTimeout(timer.current) }, [])
+  useEffect(() => { transcriptEnd.current?.scrollIntoView({ block: 'nearest' }) }, [lines.length])
+  function interrupt() {
+    playback.current += 1
+    if (audioElement.current) { audioElement.current.pause(); URL.revokeObjectURL(audioElement.current.src); audioElement.current = undefined }
+    window.speechSynthesis?.cancel(); setAudioBusy(false)
+  }
   async function play(session: Session, i: number) {
     const line = session.transcript?.[i]
     if (!line || line.speaker !== 'Assistant') return
     interrupt()
+    const sequence = playback.current
     try {
       const response = await fetch(`/api/voice/sessions/${session.id}/speech/${i}`)
       if (!response.ok) throw new Error('Browser audio fallback')
-      const source = URL.createObjectURL(await response.blob())
+      const blob = await response.blob()
+      if (sequence !== playback.current) return
+      const source = URL.createObjectURL(blob)
       const track = new Audio(source)
       audioElement.current = track
       track.onended = () => { URL.revokeObjectURL(source); setAudioBusy(false) }
@@ -171,6 +183,7 @@ export function Voice(props: AppProps) {
       setAudioBusy(true)
       await track.play()
     } catch {
+      if (sequence !== playback.current) return
       setAudioBusy(false)
       if (window.speechSynthesis) {
         const utterance = new SpeechSynthesisUtterance(line.text)
@@ -294,7 +307,12 @@ export function Voice(props: AppProps) {
           </div>
           <div className="voice-controls"><label className="check-label"><input type="checkbox" checked={audioOn} onChange={e => {setAudioOn(e.target.checked); if (!e.target.checked) interrupt()}} />Speak responses</label>
             {audioBusy && <button className="button secondary" onClick={interrupt}><Square size={14} />Interrupt</button>}
-            {!terminal && canWrite && <button className="button danger" onClick={() => void end()}>End session</button>}</div>
+            {!terminal && canWrite && <>
+              {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
+                if (window.confirm('Did the participant ask to opt out permanently?')) void send('Please do not contact me again')
+              }}>Record opt-out</button>}
+              <button className="button danger" onClick={() => void end()}>End session</button>
+            </>}</div>
           {active.status === 'awaiting_consent' && canWrite && <div className="notice neutral"><div><strong>Confirm participant consent</strong>
             <p>The participant decides whether to continue and save a text transcript. Microphone audio is processed for transcription when enabled.</p>
             <div className="action-row"><button disabled={!!busy} className="button primary" onClick={() => void send('Yes, I consent')}>Consent and continue</button>

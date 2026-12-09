@@ -1,10 +1,10 @@
-import { Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, CheckCircle2, ClipboardCheck, FlaskConical,
-  Globe2, Layers3, MessageSquareText, Plus, Search, ShieldCheck, Timer, UsersRound } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, CheckCircle2, ClipboardCheck,
+  Globe2, Layers3, MessageSquareText, Plus, Search, ShieldCheck, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
 import type { AppProps, Fund, FundFacts } from './lib'
-import { Card, Empty, ErrorBox, Header, LinkButton, Pill, Status } from './ui'
+import { Card, Empty, ErrorBox, Header, LinkButton, Pill } from './ui'
 
 type Analytics = { status: Record<string, number>; series: { period: string; value: number }[]; metric: string; provenance: string;
   start: string; end: string; totals: Record<string, number>; recent: { action: string; detail: string; created_at: string; provenance: string; name: string }[] }

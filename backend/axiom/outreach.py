@@ -1,8 +1,7 @@
 """Transactional approvals, suppressions, and exactly-once local practice delivery."""
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 import hashlib
 import hmac
-import os
 import re
 from urllib.parse import urlsplit
 
@@ -12,6 +11,10 @@ from . import evidence, research, store
 
 SANDBOX = "reviewer@axiom.test"
 VOICE_DESTINATION = "consenting browser practice participant"
+OPT_OUT_REQUEST = re.compile(
+    r"\b(?:do not contact|don't contact|never contact|stop contact(?:ing)?|opt[ -]out|"
+    r"unsubscribe|remove (?:us|me)(?: from)?|no further contact)\b", re.I,
+)
 EDITABLE = {"pending", "approved", "rejected", "revision_requested", "scheduled"}
 OPEN = ("pending", "approved", "scheduled", "revision_requested")
 RELATIONSHIP_STAGES = ("Verified", "Draft ready", "Approval pending", "Approved", "Test contacted", "Replied",
@@ -192,6 +195,8 @@ def mark_reply(db, delivery_id, user, message):
     store.activity(db, delivery["org_id"], delivery["fund_id"], "Simulated reply",
                    evidence.mask(message), "Replied")
     cancel_followups(db, delivery["org_id"], delivery["fund_id"], "Reply recorded")
+    if OPT_OUT_REQUEST.search(message):
+        set_block(db, "", "opted_out", user, "Opt-out requested in a simulated reply", delivery["org_id"])
     store.audit(db, user, "sandbox.simulated_reply", delivery_id)
 
 

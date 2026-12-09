@@ -1,6 +1,5 @@
-import { ArrowDownToLine, ArrowRight, Check, ChevronRight, CircleAlert, CircleCheck, ExternalLink, FlaskConical,
-  Globe2, ListFilter, Search, ShieldCheck, Sparkles, Telescope, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowRight, Check, ChevronRight, ExternalLink, Search, ShieldCheck, Sparkles, Telescope } from 'lucide-react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, dateLabel, fmt, initials, messageOf, pretty, query, useData } from './lib'
 import type { AppProps, Claim, Investor, ParsedBrief, Run } from './lib'
@@ -116,7 +115,7 @@ function InvestorDetail({ investor, notify, actor, navigate, reload }: { investo
   return <>
     <div className="chips"><Pill tone="green"><ShieldCheck size={13} />Verified identity</Pill><Pill>{investor.kind}</Pill>
       {investor.block && <Pill tone="red">{pretty(investor.block)}</Pill>}</div>
-    <p className="muted">{investor.category} · {investor.region}</p>
+    <p className="muted">{investor.category} · {investor.region} · {investor.activity_status}</p>
     <div className="tabs">{['Evidence','Ranking','Outreach'].map(value => <button key={value} className={value === tab ? 'active' : ''} onClick={() => setTab(value)}>{value}</button>)}</div>
     {tab === 'Evidence' && <><ErrorBox message={source.error} />{source.data?.length ? <EvidenceList claims={source.data} /> :
       <Empty title={source.loading ? 'Loading evidence' : 'No evidence for this run'} loading={source.loading} />}</>}
@@ -168,7 +167,7 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
           {rankOnly && <td><span className="rank-chip">{item.position}</span></td>}<td><button className="table-name" onClick={() => setCurrent(item)}>
             <span className="avatar small">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.region}</small></span></button></td>
           <td>{item.category}</td><td>{rankOnly ? <strong className="score">{item.score}<small> / 100</small></strong> :
-            item.block ? <Pill tone="red">{pretty(item.block)}</Pill> : <Pill tone="green"><ShieldCheck size={12} />Verified identity</Pill>}</td>
+            item.block ? <Pill tone="red">{pretty(item.block)}</Pill> : <Pill tone={item.activity_status === "Operating status unverified" ? "amber" : "green"}>{item.activity_status}</Pill>}</td>
           <td>{rankOnly ? item.strategy.channel : item.kind}</td><td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item)}><ChevronRight size={18} /></button></td>
         </tr>)}</tbody></table></div> : <Empty title={all.loading ? 'Loading investor data' : 'No matching organisations'}
           detail={all.data?.run_id ? 'Change the category or search terms.' : 'Run live research to populate the directory.'} loading={all.loading}
@@ -198,10 +197,17 @@ export function Assistant({ fundId }: AppProps) {
 
 export function Evaluation({ fundId }: AppProps) {
   const evaluation = useData<Run[]>('/system/evaluation?' + query({ fund_id: fundId }))
+  const submission = useData<{ source_archive: boolean }>('/submission')
   const [current, setCurrent] = useState<Run>()
   return <>
     <Header label="Research & controls" title="Evaluation" detail="Review measured research outcomes and export evidence, rankings, and drafts." />
-    <ErrorBox message={evaluation.error} />
+    <ErrorBox message={evaluation.error || submission.error} />
+    <Card className="form-card">
+      <h2>Assignment files</h2>
+      <div className="form-actions"><Download href="/api/submission/architecture">Architecture note</Download>
+        <Download href="/api/submission/evaluation">Test summary</Download><Download href="/api/submission/demo">Demo script</Download>
+        {submission.data?.source_archive && <Download href="/api/submission/source">Source ZIP</Download>}</div>
+    </Card>
     <div className="results-grid">{evaluation.data?.map(run => <Card key={run.id} className="form-card">
       <div className="inline-between"><h2>Research run</h2><Status value={run.status} /></div>
       <p className="muted">{dateLabel(run.created_at,true)} · {run.counts.elapsed_seconds ?? '—'} sec</p>

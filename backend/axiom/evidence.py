@@ -1,7 +1,5 @@
 """Bounded public-source acquisition and conservative, extractive verification."""
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, UTC
 from functools import lru_cache
 from ipaddress import ip_address
 import re

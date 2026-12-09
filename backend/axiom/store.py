@@ -1,6 +1,6 @@
 """SQLite migrations, durable records, and a labelled synthetic operations dataset."""
 from contextlib import contextmanager
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import hashlib
 import json
 import os
@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 import unicodedata
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -246,7 +247,7 @@ def seed_operations(db):
     db.executemany("INSERT INTO employees VALUES (?,?,?,?,?,?)", staff)
     titles = ["Review source coverage", "Prepare fund briefing", "Review practice follow-up",
               "Check investor category tags", "Reconcile portfolio records"]
-    today = date.today()
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     for index, member in enumerate(staff):
         for offset in range(3):
             due = today + timedelta(days=index + offset * 3 - 4)
