@@ -278,6 +278,8 @@ The script signs in and launches each brief through the product API. It saves th
 
 ## Testing and evaluation
 
+The automated workflow records verified identities, role-specific diligence ranks, current eligibility gaps and model-reviewed drafts as separate results. An attributable public transaction can support direct diligence. A manager's own Indian credit activity can support conflict diligence. The review still needs independent evidence of current mandate, capacity and legal eligibility. [Latest production verification](TEST_REPORT.md#production-release-verification)
+
 The public-HTTP Arcadia retest assessed 70 candidates and verified 55 identities. Fifty had a first-party operating signal or regulator listing. Five met the diligence threshold, up from four before targeted first-party retrieval. IFC's historical investment evidence supports an initial mandate review. Current Arcadia eligibility and commitment remain open. [Retest export](outputs/agent-evaluation/arcadia-http-retest.json) · [Independent 15-prospect diligence list](outputs/arcadia-top-15-diligence.md)
 
 The local Qwen Arcadia retest verified 69 of 81 identities and returned two source-supported Research Assistant statements. Its mandate screen retained zero ranked prospects and zero reviewed draft pairs. Across the three local-model briefs, manual review found support for six of seven generated statements. [Local model artifacts](outputs/agent-evaluation/qwen-retest/)

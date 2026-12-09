@@ -2,9 +2,25 @@
 
 ## Production release verification
 
-The release combines the evidence-research implementation through `46e0daf7a09e3ea133fc3cad55f7efa75a3286e7` with the documentation on `main`. All 76 backend tests passed, along with frontend lint and the production build. An isolated database seeded by the previous production revision migrated successfully and retained its 66 organisations, 238 claims, 30 actions and 66 relationships.
+The qualification and outreach implementation is on `main`. All 80 backend tests passed, along with frontend lint and the production build. The current suite adds coverage for specific deal citations, first-party diligence, conflict rejection and the nested schema passed to Gemini.
 
 Runtime verification checks the commit in the public health response, database readiness, SPA routes and unauthenticated access to protected exports. [GitHub main](https://github.com/Sohamgaonkhadkar/ivycap-axiom/tree/main) · [Live revision](https://ivycap-axiom.vercel.app/api/health)
+
+### Automated qualification and model-reviewed email
+
+The archived Qwen run hit three independent bottlenecks. The planner's lone dynamic lead was unrelated and failed official retrieval. The evidence budget covered four semantic reviews in eight requests, leaving all 69 verified identities without a mandatory model-only mandate-fit label. Fifty-five also lacked relevant experience and 16 lacked category or scope evidence. An IFC announcement and an aggregate SIDBI disclosure were treated as restrictions. Without a diligence rank, the writer never ran. The isolated IFC control also showed failures that belong to writing and review, including inferred current interest or capacity and placeholder contacts. [Qwen run archive](outputs/agent-evaluation/qwen-retest/)
+
+The revised workflow searches for attributable official mandates and comparable transactions, checks the exact passage for any asserted restriction, records missing evidence on each investor and reserves hosted execution time for the writer. A comparable announcement supports further diligence for Arcadia. Current ticket size, mandate, willingness and legal eligibility require independent evidence. The separate 15-prospect list was excluded from this run's inputs.
+
+The first production run at `3e8c57e1c2e1da73e15bbccdd6cf340f3af7696f` interpreted Both and verified 62 of 84 organisations. It recorded 255 claims across 77 URLs, one direct diligence prospect and zero confirmed eligible investors. Fourteen candidates passed semantic review. The two drafting calls failed before accepting a pair. Review of the provider path showed that JSON mode relied on prompting for the nested draft shape. The follow-up uses Gemini's response schema and records timeout, connection, schema and HTTP errors separately.
+
+At `9a557db7614c51f3d50d1f80fb9a96e3d47af841`, the live rerun verified 66 of 90 organisations. A recorded opt-out suppressed IFC, so neither drafts nor delivery were attempted for it. One verification call reached Gemini's HTTP 429 limit. The run exposed a separate classification issue for managers with verified Indian credit activity and unknown third-party allocation mandates. The application now checks first-party evidence of that activity for competing-manager diligence and reserves part of the hosted request window for writing and critique.
+
+The authenticated run at `47ebc2687e7b892ee69e28223291538993c1a560` assessed 86 candidates in 100.0 seconds, verified 63, and saved 260 claims from 79 URLs. It ranked Alteria Capital, Anicut Capital and InnoVen Capital for competing-manager diligence. No candidate met the evidence requirements for confirmed eligibility. The biggest gaps were mandate fit for 60 of 63 and relevant investment experience for 51 of 63. Six Wikimedia requests succeeded. Gemini reviewed eight candidate records and made 12 drafting calls. It accepted pairs for Anicut and InnoVen and withheld Alteria's pair after review and validation revisions. [Recorded production results](outputs/agent-evaluation/production-gemini.json)
+
+Chromium read the pending InnoVen initial email in Outreach Studio and Approval Centre. Anicut's initial message returned HTTP 409 on an unapproved execution attempt. The QA Fund Manager approved it and Investor Relations delivered it to `reviewer@axiom.test`. The inbox contained the same delivery. A cited Research Assistant answer matched the quoted Anicut statement and its official source. The approved, consented typed practice turn used Gemini, captured 40 crore and a one-month review, and returned the case minimum of INR 25 crore. The QA fund was archived. [Anicut source](https://www.anicutcapital.com/private-credit/)
+
+Review of the sample found that the model could describe the fictional fund as operating or use a generic angle. The follow-up validation requires the message to contain a detail from the cited public passage and to identify the fund as fictional. The critic checks for unsupported descriptions of the fund's activity.
 
 ## Retest on 10 December 2026 IST
 

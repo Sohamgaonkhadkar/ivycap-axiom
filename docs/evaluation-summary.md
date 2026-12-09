@@ -1,19 +1,19 @@
 # IvyCap Axiom · Evaluation
 
-Authenticated research runs used isolated SQLite and live public sites. The public-HTTP retest and Qwen workflow are measured separately. Arcadia Venture Debt Fund I is fictional.
+Arcadia Venture Debt Fund I is fictional. The original INR 25 crore brief ran against live public sources and the configured model on Vercel production in a dedicated QA fund.
 
-| Public-HTTP brief | Assessed | Verified | Operating evidence | Diligence ranks | Time |
+| Arcadia run | Assessed | Verified | Public claims | Diligence ranks | Model pairs |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Arcadia default | 70 | 55 | 50 | 5 | 45.2 s |
-| Domestic pensions | 12 | 10 | 10 | 0 | 18.9 s |
-| Global development finance | 7 | 3 | 3 | 1 | 3.7 s |
+| Production Gemini | 86 | 63 | 260 | 3 | 2 |
+| Earlier local Qwen | 81 | 69 | 296 | 0 | 0 |
+| Earlier public HTTP | 70 | 55 | 245 | 5 | 0 |
 
-**Qualification.** Arcadia gained one diligence prospect over the four-prospect baseline. IFC's first-party disclosures support a past Trifecta Venture Debt Fund IV investment and a published limit of US$25 million. Current capacity, eligibility and willingness remain unknown. Across the public-HTTP runs, 80/85 cited URLs responded successfully. The independently sourced 15-prospect list had 23/25 reachable evidence URLs and 12/15 reachable contact routes.
+**Qualification.** Gemini ran both India and global investor scope. Six public search requests succeeded. The run took 100 seconds and ranked Alteria, Anicut and InnoVen for competing-manager diligence. It confirmed zero eligible investors. Sixty verified organisations lacked qualifying mandate evidence. The independently sourced 15-prospect list remains a separate diligence resource.
 
-**Live Qwen.** Arcadia retained India-and-global scope, verified 69/81 identities and recorded 63 operating signals. The single new search lead failed retrieval. Research Assistant returned two checked citations to 360 ONE Asset's official site. The strict mandate screen produced zero ranks and zero reviewed draft pairs. A false conflict on a positive IFC deal quote led to an explicit-restriction guard.
+**Dynamic outreach.** Gemini accepted two initial and follow-up pairs linked to official evidence. Chromium verified InnoVen's pending draft in Outreach Studio and Approval Centre. Anicut's initial email required manager approval before Investor Relations delivered it to the internal inbox. The review withheld Alteria's pair. A production Research Assistant answer cited the exact wording on Anicut's private credit strategy page.
 
-**Workflow.** 76 backend tests, frontend lint/build, 80 desktop role and route checks and all 16 pages at 390 px passed. The synthetic microphone test covered offline transcription, interruption, reload, permission denial and transcript export. The isolated tracker run verified approval and execution separation, reply suppression and a consented meeting proposal.
+**Voice and regression.** Production Gemini answered a synthetic typed practice turn after approval and consent. It captured a proposed 40 crore commitment and review timeline and returned the published case minimum. Transcript export passed. The separate local Chromium check exercised offline microphone transcription. All 80 backend tests passed, along with frontend lint and build.
 
-**Three limits.** The automatic shortlist remains below 15. Public access failures and incomplete evidence limit current mandate and cheque verification. Voice quality needs two genuine practice calls. The candidate also owns the demo recording.
+**Open items.** The automated top-15 target remains unmet. Public sources did not establish current Arcadia mandate, capacity or legal eligibility. The candidate will conduct both genuine practice calls, export the two transcripts and record the demo.
 
-[Measured runs and tracker export](../outputs/agent-evaluation/) · [Detailed verification](../TEST_REPORT.md)
+[Production measurements](../outputs/agent-evaluation/production-gemini.json) · [Detailed verification](../TEST_REPORT.md)

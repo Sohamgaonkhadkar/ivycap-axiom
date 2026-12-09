@@ -6,8 +6,8 @@ A sourcing brief becomes a supervised investor research run for a fictional fund
 | --- | --- |
 | Interpret and plan | Pydantic validates the brief and preserves explicit India-and-global scope. LangGraph alternates model planning and public search, with a reserved search for evidence gaps. Wikimedia or Tavily supplies public leads. |
 | Retrieve and verify | HTTPX fetches bounded HTML and text PDFs. SQLite retains excerpts, hashes and PDF page links. First-party transaction pages supplement discovery. A second model pass reviews exact quotes and proposed classifications. |
-| Qualify and rank | Server rules apply exclusions and six configurable scoring weights. Missing evidence remains visible. Historical LP commitments can support experience. Current cheque capacity and legal eligibility require separate evidence. |
-| Prepare outreach | A model drafts and critiques an evidence-linked pair. Deterministic checks protect the approved facts. Approval binds to the draft version and destination. Execution rechecks suppression and writes only to the sandbox. |
+| Qualify and rank | Server rules apply exclusions and six configurable scoring weights. A historical deal supports diligence. A manager's own Indian credit activity supports conflict review. Current mandate, cheque capacity and legal eligibility require separate evidence. |
+| Prepare outreach | A model drafts and critiques a pair against a specific claim. Gemini constrains the response schema. Approval binds to the message version and destination. Execution rechecks suppression and delivers to the sandbox. |
 | Answer and converse | Research Assistant expands terms and synthesises from retrieved fund claims. It checks claim IDs and quotes, then reviews explicitly numbered statements. Browser voice discloses AI and records consent before interpreting each eligible turn. |
 | Persist and recover | SQLite holds acquisition checkpoints, events, claims, rankings, actions and relationships. Production uses ETag-conditional private Blob snapshots. Checkpoint recovery skips completed checks. Preview uses disposable per-instance storage. |
 
