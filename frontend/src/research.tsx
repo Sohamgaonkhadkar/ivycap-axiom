@@ -59,7 +59,7 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
         <div className="form-grid"><label>Geographic scope<select value={scope} onChange={e => {setScope(e.target.value); setParsed(undefined)}}>
           <option value="">Interpret from brief</option><option value="India">India</option><option value="Global">Global</option><option value="Both">India and global</option></select></label>
           <label>Verification target<input type="number" min={1} max={60} value={target} onChange={e => {setTarget(Number(e.target.value)); setParsed(undefined)}} required /></label></div>
-        {parsed && <div className="notice neutral"><div><strong>Interpreted requirements</strong><p>{parsed.scope} scope · INR {fmt(parsed.minimum_crore)} crore minimum</p>
+        {parsed && <div className="notice neutral"><div><strong>Interpreted requirements</strong><p>{parsed.interpretation_mode}</p>{parsed.mandate && <p>{parsed.mandate}</p>}{!!parsed.geographies?.length && <p>{parsed.geographies.join(', ')}</p>}<p>{parsed.scope} scope · INR {fmt(parsed.minimum_crore)} crore minimum</p>
           <div className="chips">{(parsed.categories.length ? parsed.categories : ['All categories']).map(category => <Pill key={category}>{category}</Pill>)}</div>
           {!!parsed.exclusions.length && <p>Excluded from this run: {parsed.exclusions.join(', ')}</p>}
         </div></div>}
@@ -70,6 +70,7 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
       <Card className="progress-card"><div className="section-heading"><div><h2>Research progress</h2><p>{run.data ? 'Started ' + dateLabel(run.data.created_at, true) : 'No research run selected'}</p></div>
         {run.data && <Status value={run.data.status} />}</div>
         {run.data ? <>
+          <p aria-live="polite"><strong>{run.data.stage}</strong> · {run.data.events?.at(-1)?.detail}</p>
           <ol className="timeline">{stages.map((name,index) => <li key={name}
             className={index < current || complete ? 'done' : index === current ? 'working' : ''}>
             <span>{index < current || complete ? <Check size={13} /> : <span className="timeline-dot" />}</span><strong>{name}</strong>

@@ -141,11 +141,15 @@ def update_fund(fund_id: str, body: s.Fund, user=Depends(permit("fund.edit"))):
     return save_fund(body, user, fund_id)
 
 
-def parsed_brief(db, body):
-    fund = store.one(db, "SELECT facts FROM funds WHERE id=?", (body.fund_id,))
+def current_facts(db, fund_id):
+    fund = store.one(db, "SELECT facts FROM funds WHERE id=?", (fund_id,))
     if not fund:
         error(404, "Fund was not found")
-    facts = store.decode(fund["facts"])
+    return store.decode(fund["facts"])
+
+
+def parsed_brief(facts, body):
+    from .brief import refine
     if facts["status"] != "Active":
         error(409, "Select an active fund for research")
     if body.categories and set(body.categories) - set(research.CATEGORY_TERMS):
@@ -154,6 +158,7 @@ def parsed_brief(db, body):
         error(422, "Describe the investor types or investment criteria in words")
     try:
         result = research.interpret(body.brief, facts["minimum_crore"], body.exclusions, body.target, body.scope, body.categories)
+        result = refine(body.brief, result, research.CATEGORY_TERMS, body.scope, body.categories)
     except ValueError as exc:
         error(422, str(exc))
     if result["minimum_crore"] <= 0 or result["minimum_crore"] > facts["target_crore"]:
@@ -164,17 +169,22 @@ def parsed_brief(db, body):
 @router.post("/research/interpret")
 def interpret(body: s.Brief, user=Depends(permit("research.run"))):
     with store.connect() as db:
-        return parsed_brief(db, body)
+        facts = current_facts(db, body.fund_id)
+    return parsed_brief(facts, body)
 
 
 @router.post("/research/runs", status_code=202)
 def new_run(body: s.Brief, background_tasks: BackgroundTasks, user=Depends(permit("research.run"))):
     if store.uses_blob():
         recover_expired_runs()
+    with store.connect() as db:
+        facts = current_facts(db, body.fund_id)
+    parsed = parsed_brief(facts, body)
     with store.connect(write=True) as db:
         if store.one(db, "SELECT 1 FROM runs WHERE status IN ('queued','running')"):
             error(409, "One research run is already active")
-        parsed = parsed_brief(db, body)
+        if facts != current_facts(db, body.fund_id):
+            error(409, "Fund facts changed during interpretation. Review and retry.")
         run_id = research.queue(db, body.fund_id, user["id"], body.brief, parsed)
     if store.uses_blob():
         # ASGI keeps the invocation open for this task after the response body is sent.

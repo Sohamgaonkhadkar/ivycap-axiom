@@ -57,3 +57,7 @@ Backend baseline: 53 tests passed. Three new offline graph/provider checks passe
 ### Document retrieval and claim verification
 
 Public HTML retrieval now also recognises text PDFs, with isolated extraction, byte, page, CPU and wall-time limits. PDF claims link to physical pages. New claim rows can retain the document SHA-256. Older SQLite and Blob snapshots acquire a nullable hash column on initialisation. When a model key is present, the worker selects allocation-related passages, extracts verbatim quotes, and requests a second assessment of the classification. Conflicts block shortlist inclusion. Historical allocations affect experience only. These changes have offline PDF and structured-review regression coverage. Live model quality remains unmeasured.
+
+### Brief interpretation and outreach review
+
+The preview and launch routes share structured model interpretation. Explicit exclusions are preserved and INR crore/lakh/million thresholds are converted before applying the fund minimum. Foreign currencies request clarification. Model calls run outside write transactions. Reviewed outreach uses generated email pairs, a separate semantic critique, bounded revision and deterministic message checks. Provider or validation failure leaves a human drafting requirement. No model has access to delivery tools. Fixture checks cover preserved thresholds/exclusions and draft revision with a missing contact route.

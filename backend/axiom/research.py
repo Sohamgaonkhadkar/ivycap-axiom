@@ -7,7 +7,7 @@ import re
 
 import httpx
 
-from . import claim_review, discovery_graph, evidence, store
+from . import claim_review, discovery_graph, draft_agent, evidence, store
 from .model import Model, ModelUnavailable
 from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
 
@@ -62,10 +62,18 @@ def interpret(brief, minimum, exclusions=(), target=30, scope_override=None, cat
         categories = []
     if categories_override is not None:
         categories = list(categories_override)
-    amount = re.search(r"(?<!\w)([-+]?\d[\d,.]*)\s*(?:crores?|cr)\b", guidance, re.I)
+    if re.search(r"(?i)(?:[$€£]|\b(?:USD|EUR|GBP|dollars?|euros?|pounds?)\b)", guidance):
+        raise ValueError("Specify the sourcing threshold in INR. The fund configuration has no exchange-rate policy.")
+    amount = re.search(r"(?<!\w)([-+]?\d[\d,.]*)\s*(crores?|cr|lakhs?|millions?)\b", guidance, re.I)
     if amount and not re.fullmatch(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?", amount.group(1)):
         raise ValueError("Enter the minimum as a positive amount in crore, for example INR 25 crore")
     requested_min = float(amount.group(1).replace(",", "")) if amount else minimum
+    if amount:
+        unit = amount.group(2).lower()
+        requested_min *= 0.01 if unit.startswith("lakh") else 0.1 if unit.startswith("million") else 1
+        if requested_min <= 0:
+            raise ValueError("The minimum commitment must be positive")
+    requested_min = max(requested_min, minimum)
     sectors = [sector for sector in SECTORS if re.search(r"\b" + sector + r"\b", guidance, re.I)]
     return {"scope": scope, "categories": categories, "minimum_crore": requested_min,
             "sectors": sectors, "exclusions": list(dict.fromkeys(excluded))[:50], "target": target,
@@ -251,7 +259,7 @@ def is_cancelled(run_id):
         return bool(store.one(db, "SELECT cancel FROM runs WHERE id=?", (run_id,))["cancel"])
 
 
-def drafts(db, run, org, facts, ranking):
+def drafts(db, run, org, facts, ranking, prepared=None):
     strategy = ranking["strategy"]
     channel = "distribution" if org["category"] == W else "investment mandate"
     minimum = facts["minimum_crore"]
@@ -280,12 +288,14 @@ def drafts(db, run, org, facts, ranking):
     stamp = store.now()
     for action, subject, message in (("initial", f"{org['name']} | {facts['name']} discussion", body),
                                      ("follow_up", f"Following up | {facts['name']}", follow)):
+        if prepared:
+            subject, message = prepared[action]["subject"], prepared[action]["body"]
         db.execute("""INSERT OR IGNORE INTO actions(id,run_id,org_id,fund_id,action,channel,subject,body,status,created_at,updated_at)
                    VALUES (?,?,?,?,?,'email',?,?,'pending',?,?)""",
                    (store.uid(), run["id"], org["id"], run["fund_id"], action, subject, message, stamp, stamp))
 
 
-def save_research(run, records, counts):
+def save_research(run, records, counts, prepared=None):
     facts, parsed = store.decode(run["fund_snapshot"]), store.decode(run["parsed"])
     combined = {}
     domain_to_name = {}
@@ -354,14 +364,22 @@ def save_research(run, records, counts):
         for org, result in listed:
             ranked = position < 15 and result["strategy"]["public_evidence_fit"]
             position += int(ranked)
+            pair = prepared.get((org["domain"], store.normal_name(org["name"]))) if prepared is not None else None
+            if pair:
+                result["strategy"].update(channel=pair["channel"], role=pair["role"], rationale=pair["rationale"],
+                                          personalisation_source=pair["source"], drafting_mode="Model reviewed")
+            elif prepared is not None:
+                result["strategy"].update(drafting_mode="Human drafting required")
+            else:
+                result["strategy"].update(drafting_mode="Deterministic practice template")
             db.execute("""INSERT INTO rankings VALUES (?,?,?,?,?,?,?, ?,?)""",
                        (run["id"], org["id"], result["score"], position if ranked else None, result["eligibility"],
                         store.encode(result["breakdown"]), store.encode(result["missing"]), result["explanation"],
                         store.encode(result["strategy"])))
             store.activity(db, org["id"], run["fund_id"], "Research verified", "Public evidence supports the organisation's identity.",
                            provenance="live")
-            if ranked:
-                drafts(db, run, org, facts, result)
+            if ranked and (pair or prepared is None):
+                drafts(db, run, org, facts, result, pair)
         counts.update(verified=len(listed), ranked=position, possible_duplicates=counts["possible_duplicates"] // 2,
                       claims=store.one(db, "SELECT COUNT(*) n FROM claims WHERE run_id=?", (run["id"],))["n"],
                       sources=store.one(db, "SELECT COUNT(DISTINCT url) n FROM claims WHERE run_id=?", (run["id"],))["n"])
@@ -502,7 +520,28 @@ def run_workflow(run_id):
             event(run_id, "Verify claims", f"Reviewed public passages for {reviewed} candidate records.", counts)
         event(run_id, "Deduplicate and rank", f"{len(records)} supported records ready for relevance and eligibility review.", counts)
         event(run_id, "Generate outreach", "Writing a first email and follow-up for each ranked prospect.", counts)
-        if not save_research(run, records, counts):
+        prepared = None
+        if model.key:
+            prepared = {}
+            writer = Model(max_calls=60, seconds=50)
+            ranked = sorted(((score(r, parsed), r) for r in records), key=lambda item: -item[0]["score"])
+            for ranking, record in ranked:
+                key = record["domain"], store.normal_name(record["name"])
+                if len(prepared) >= 15 or is_cancelled(run_id):
+                    break
+                if key in prepared or not ranking["strategy"]["public_evidence_fit"]:
+                    continue
+                with store.connect() as db:
+                    if blocked_for_run(db, record, parsed["exclusions"]):
+                        continue
+                try:
+                    prepared[key] = draft_agent.prepare(record, store.decode(run["fund_snapshot"]), ranking["strategy"], writer)
+                except ModelUnavailable as exc:
+                    event(run_id, "Generate outreach", f"Model drafting stopped: {exc}. Remaining drafts require human review.")
+                    break
+            counts.update(draft_model_requests=writer.calls, draft_model_tokens=writer.tokens,
+                          reviewed_draft_pairs=sum(bool(pair) for pair in prepared.values()))
+        if not save_research(run, records, counts, prepared):
             finish(run_id, "cancelled", "Cancelled before database commit.", counts)
             return
         counts["elapsed_seconds"] = round((datetime.now(UTC) - started).total_seconds(), 1)
