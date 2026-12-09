@@ -61,6 +61,31 @@ def test_mandate_conflict_requires_explicit_restriction():
     assert [(claim["type"], claim["excerpt"]) for claim in claims] == [("Mandate conflict", restriction)]
 
 
+def test_first_party_comparable_investment_supports_diligence_only():
+    from backend.axiom import research
+    from backend.axiom.sources import Candidate, D
+
+    candidate = Candidate("Example Institution", D, "Global", "https://example.org", ("EI",))
+    lines = (
+        "Example Institution may invest in an Indian venture debt fund managed by Example Manager.",
+        "Example Manager invested in an Indian venture debt fund managed by Example Institution.",
+        "Example Institution will invest in an Indian venture debt fund managed by Example Manager.",
+    )
+    source = evidence.Page(url=candidate.url, title="Release", elements=lines, contacts=(),
+                           date="2025-02-12", digest="fixture")
+    claim = evidence.comparable_investment(source, candidate)
+    assert claim["excerpt"] == lines[-1]
+    investor = {"name": candidate.name, "category": D, "claims": [claim] + [
+        evidence.claim(kind, value, source, lines[-1]) for kind, value in [
+            ("Investor category", D), ("Operating presence", "Official operating evidence"), ("Experience", "Venture debt")]]}
+    parsed = {**research.interpret(research.DEFAULT_BRIEF, 25), "interpretation_mode": "Live model · fixture"}
+    result = research.score(investor, parsed)
+    assert result["strategy"]["public_evidence_fit"]
+    assert result["strategy"]["eligibility_review_required"]
+    assert result["strategy"]["commitment_capacity"] == "Unknown"
+    assert not research.score(investor, {**parsed, "sectors": ["Healthcare"]})["strategy"]["public_evidence_fit"]
+
+
 def test_ticket_policy_distinguishes_current_lp_range_and_historical_activity():
     from backend.axiom import research
     quote = "Our typical LP commitment to an external fund is INR 20–40 crore."

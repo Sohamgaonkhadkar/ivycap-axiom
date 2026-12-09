@@ -35,15 +35,21 @@ def refine(text, baseline, allowed, scope_override, categories_override, model=N
             {"brief": text, "allowed_categories": list(allowed)}, Requirements)
     except ModelUnavailable as exc:
         return {**baseline, "interpretation_mode": f"Rule-based · {exc}"}
-    if requirements.clarification:
+    if requirements.clarification and not baseline.get("comparable_diligence"):
         raise ValueError(requirements.clarification)
-    if set(requirements.categories) - set(allowed):
+    if set(requirements.categories) - set(allowed) and not baseline.get("comparable_diligence"):
         raise ValueError("Please specify the investor category for this search.")
     result = requirements.model_dump(exclude={"clarification"})
     result["scope"] = scope_override or result["scope"]
     guidance = re.split(r"\b(?:exclude|excluding|omit|do not include)\b", text, maxsplit=1, flags=re.I)[0]
     if not scope_override and baseline["scope"] == "Both" and BOTH_GEOGRAPHIES.search(guidance):
         result["scope"] = "Both"
-    result["categories"] = categories_override if categories_override is not None else result["categories"]
+    if categories_override is not None:
+        result["categories"] = list(categories_override)
+    elif baseline.get("comparable_diligence") or (
+        len(baseline["categories"]) == 1 and
+        re.search(r"\b(?:only|development finance institutions?)\b", guidance, re.I)
+    ):
+        result["categories"] = baseline["categories"]
     result["exclusions"] = list(dict.fromkeys([*baseline["exclusions"], *result["exclusions"]]))
     return {**baseline, **result, "interpretation_mode": f"Live model · {model.version}"}

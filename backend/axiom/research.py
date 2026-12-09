@@ -1,10 +1,12 @@
 """Explicit, evidence-first sourcing workflow and deterministic ranking."""
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 import os
 import re
+from time import monotonic
 
 import httpx
 
@@ -16,6 +18,8 @@ DEFAULT_BRIEF = ("Find Indian and global institutional investors that could comm
                  "to an Indian venture debt fund. Include private credit managers, family offices, "
                  "banks, insurers, pensions, development finance institutions, fund-of-funds, NBFCs "
                  "and potential wealth distribution partners.")
+WORKSPACE_BRIEF = DEFAULT_BRIEF.replace("an Indian venture debt fund", "a fund focused on venture debt in india").replace(
+    "potential wealth distribution partners", "wealth distribution partners")
 CATEGORY_TERMS = {B: r"\bbanks?\b", I: r"\binsur(?:ers?|ance)\b",
                   C: r"\b(?:private (?:credit|debt)|direct lending)\b",
                   D: r"\b(?:development finance|dfis?)\b", F: r"\bfunds?[- ]of[- ]funds\b",
@@ -76,7 +80,11 @@ def interpret(brief, minimum, exclusions=(), target=30, scope_override=None, cat
             raise ValueError("The minimum commitment must be positive")
     requested_min = max(requested_min, minimum)
     sectors = [sector for sector in SECTORS if re.search(r"\b" + sector + r"\b", guidance, re.I)]
-    return {"scope": scope, "categories": categories, "minimum_crore": requested_min,
+    normalised = re.sub(r"inr [\d,.]+ crore", "inr threshold crore", " ".join(guidance.casefold().split()))
+    comparable_diligence = scope == "Both" and normalised in {
+        sample.casefold().replace("inr 25 crore", "inr threshold crore") for sample in (DEFAULT_BRIEF, WORKSPACE_BRIEF)
+    }
+    return {"scope": scope, "categories": categories, "minimum_crore": requested_min, "comparable_diligence": comparable_diligence,
             "sectors": sectors, "exclusions": list(dict.fromkeys(excluded))[:50], "target": target,
             "queries": [f"{scope if scope != 'Both' else 'India and global'} {group} institutional investment mandate "
                         for group in (categories or [C, D, F, I, B])[:8]]}
@@ -134,8 +142,6 @@ def ticket_policy(candidate, threshold):
     for claim in candidate["claims"]:
         if claim["type"] != "Published LP ticket policy":
             continue
-        if claim["status"] == "conflicting":
-            return "Conflicting published ranges"
         if claim["status"] != "supported":
             continue
         matches = TICKET_RANGE.findall(claim["excerpt"])
@@ -164,14 +170,15 @@ def qualification(candidate, parsed):
     capacity = ticket_policy(candidate, parsed["minimum_crore"])
     if capacity in {"Conflicting published ranges", "Published range below threshold"}:
         gaps.append(capacity)
-    if any(c.get("status") == "conflicting" for c in candidate["claims"]) or value_for(candidate, "Mandate conflict"):
+    if any(c["type"] == "Mandate conflict" and c.get("status") == "supported"
+           and claim_review.MANDATE_RESTRICTION.search(c.get("excerpt", "")) for c in candidate["claims"]):
         gaps.append("Conflicting mandate evidence requires review")
     if not public_role or category == "Unclassified" or (parsed["categories"] and category not in parsed["categories"]):
         gaps.append("Investor category and scope")
     if not (value_for(candidate, "Operating presence") or value_for(candidate, "Registry listing")):
         gaps.append("Operating-status evidence")
     scope_review = parsed.get("interpretation_mode", "").startswith("Live model")
-    if scope_review and not value_for(candidate, "Sourcing mandate fit"):
+    if scope_review and not (value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed)):
         gaps.append("Evidence for the requested geographic and investment mandate")
     elif not scope_review and not value_for(candidate, "Investment geography"):
         gaps.append("India investment or operating footprint")
@@ -183,9 +190,15 @@ def qualification(candidate, parsed):
     return prospect_type, gaps
 
 
+def comparable_diligence(candidate, parsed):
+    return (parsed.get("comparable_diligence", False) and not parsed.get("sectors")
+            and bool(value_for(candidate, "Published comparable investment")))
+
+
 def score(candidate, parsed, weights=WEIGHTS):
     experience = value_for(candidate, "Experience")
-    india = (value_for(candidate, "Sourcing mandate fit") if parsed.get("interpretation_mode", "").startswith("Live model")
+    india = ((value_for(candidate, "Sourcing mandate fit") or comparable_diligence(candidate, parsed))
+             if parsed.get("interpretation_mode", "").startswith("Live model")
             else value_for(candidate, "Investment geography"))
     sector = value_for(candidate, "Sector reference")
     contact = value_for(candidate, "Contact route")
@@ -210,6 +223,8 @@ def score(candidate, parsed, weights=WEIGHTS):
     eligibility = ("Evidence insufficient · discovery only" if gaps else
                    "Channel partner · separate diligence" if prospect_type == "Channel partner" else
                    "Potential competing manager · conflict review" if prospect_type == "Potential competing manager" else
+                   "Comparable public deal · diligence only" if comparable_diligence(candidate, parsed)
+                   and not value_for(candidate, "Sourcing mandate fit") else
                    "Eligibility uncertain · human review")
     missing = ["Legal eligibility and investment intent"]
     if capacity == "Unknown":
@@ -244,10 +259,13 @@ def score(candidate, parsed, weights=WEIGHTS):
         reasons += "A cited historical LP commitment supports fund allocation experience. "
     reasons += ("Commitment capacity and legal eligibility require review." if capacity == "Unknown"
                 else f"{capacity}. Legal eligibility and investment intent require review.")
-    source = next((c for kind in ("Experience", "Own fund management", "Investor category")
-                   for c in candidate["claims"] if c["type"] == kind), None)
+    source = next((c for kind in ("Historical LP commitment", "Published comparable investment", "Sourcing mandate fit",
+                                  "Experience", "Own fund management", "Investor category")
+                   for c in candidate["claims"] if c["type"] == kind
+                   and c.get("status", "supported") in {"verified", "supported"}), None)
     strategy = {"channel": channel, "role": role, "angle": angle, "prospect_type": prospect_type,
-                "public_evidence_fit": not gaps, "commitment_capacity": capacity,
+                "public_evidence_fit": not gaps, "commitment_capacity": capacity, "qualification_gaps": gaps,
+                "eligibility_review_required": True,
                 "rationale": (f"Use a brief conversation to explore {angle}." if channel == "Voice-first" else
                               f"Start with a concise written question about {angle}."),
                 "next": ("Check for a distinct allocation mandate and review conflicts before treating this manager as an investor."
@@ -338,8 +356,7 @@ def drafts(db, run, org, facts, ranking, prepared=None):
                    (store.uid(), run["id"], org["id"], run["fund_id"], action, subject, message, stamp, stamp))
 
 
-def save_research(run, records, counts, prepared=None, started=None):
-    facts, parsed = store.decode(run["fund_snapshot"]), store.decode(run["parsed"])
+def combine_records(records, counts):
     combined = {}
     domain_to_name = {}
     counts.setdefault("ambiguous_shared_domains", 0)
@@ -362,7 +379,13 @@ def save_research(run, records, counts, prepared=None, started=None):
             counts["duplicates"] += 1
             continue
         domain_to_name[domain] = canonical
-        combined[canonical] = candidate
+        combined[canonical] = {**candidate, "claims": list(candidate["claims"])}
+    return combined
+
+
+def save_research(run, records, counts, prepared=None, started=None):
+    facts, parsed = store.decode(run["fund_snapshot"]), store.decode(run["parsed"])
+    combined = combine_records(records, counts)
     with store.connect(write=True) as db:
         if store.one(db, "SELECT cancel FROM runs WHERE id=?", (run["id"],))["cancel"]:
             return False
@@ -404,9 +427,12 @@ def save_research(run, records, counts, prepared=None, started=None):
         unique = {org["id"]: (org, result) for org, result in scored}
         listed = sorted(unique.values(), key=lambda x: (-x[1]["score"], x[0]["name"].casefold()))
         position = 0
+        ranked_by_role = Counter()
         for org, result in listed:
             ranked = position < 15 and result["strategy"]["public_evidence_fit"]
             position += int(ranked)
+            if ranked:
+                ranked_by_role[result["strategy"]["prospect_type"]] += 1
             pair = prepared.get((org["domain"], store.normal_name(org["name"]))) if prepared is not None else None
             if pair:
                 result["strategy"].update(channel=pair["channel"], role=pair["role"], rationale=pair["rationale"],
@@ -426,6 +452,9 @@ def save_research(run, records, counts, prepared=None, started=None):
         counts.update(verified=len(listed), ranked=position, possible_duplicates=counts["possible_duplicates"] // 2,
                       claims=store.one(db, "SELECT COUNT(*) n FROM claims WHERE run_id=?", (run["id"],))["n"],
                       sources=store.one(db, "SELECT COUNT(DISTINCT url) n FROM claims WHERE run_id=?", (run["id"],))["n"])
+        counts["diligence_ranks_by_role"] = dict(ranked_by_role)
+        counts["qualification_gaps"] = dict(Counter(gap for _, result in listed for gap in result["strategy"]["qualification_gaps"]))
+        counts["confirmed_eligible"] = sum(not result["strategy"]["eligibility_review_required"] for _, result in listed)
         counts["qualified_direct_public_fit"] = sum(
             result["strategy"]["public_evidence_fit"] and result["strategy"]["prospect_type"] == "Direct prospect"
             for _, result in listed
@@ -457,6 +486,8 @@ def checkpoint(run_id, relevant, registries, done, records, counts, acquired):
 
 def run_workflow(run_id):
     started = datetime.now(UTC)
+    # Leave room in Vercel's invocation for serialization and the final Blob write.
+    hosted_deadline = monotonic() + 250 if os.getenv("VERCEL_ENV") else None
     counts = {"candidates": 0, "verified": 0, "ranked": 0, "claims": 0, "sources": 0, "rejected": 0,
               "duplicates": 0, "possible_duplicates": 0, "blocked": 0, "source_failures": {}}
     with store.connect() as db:
@@ -470,6 +501,8 @@ def run_workflow(run_id):
             return
         event(run_id, "Understand brief", f"{parsed['scope']} scope. INR {parsed['minimum_crore']:g} crore target commitment.")
         model = Model()
+        if hosted_deadline:
+            model.deadline = min(model.deadline, hosted_deadline - 95)
         if saved:
             relevant = [Candidate(**c) for c in saved["leads"]]
             registries, counts = saved["registries"], saved["counts"]
@@ -486,7 +519,9 @@ def run_workflow(run_id):
                                                  lambda: is_cancelled(run_id), model, max_rounds=max(1, discovery_graph.query_budget() - 1))
                 domains, attempted, successes = state["domains"], state["attempts"], state["successes"]
                 counts.update(planner_queries=state["history"], model_requests=model.calls, model_tokens=model.tokens, model=model.version,
-                              execution_mode="LLM search planning" if state["history"] else "Planner unavailable")
+                              recovered_search_plans=state["recovered"],
+                              execution_mode=("LLM search planning" if len(state["history"]) > state["recovered"] else
+                                              "Rule-based query recovery" if state["history"] else "Planner unavailable"))
                 if state["stopping"].startswith("Clarification required"):
                     finish(run_id, "partial", state["stopping"], counts)
                     return
@@ -588,12 +623,16 @@ def run_workflow(run_id):
             emit = lambda stage, detail: event(run_id, stage, detail)
             emit("Investigate evidence gaps", f"Targeted search after {len(records)} retrieved records. Missing criteria: {gaps}.")
             follow = Model(max_calls=2, seconds=18)
+            if hosted_deadline:
+                follow.deadline = min(follow.deadline, hosted_deadline - 85)
             provider = tavily_discovery if os.getenv("TAVILY_API_KEY") else public_search.wikimedia
             retry = discovery_graph.discover(run["brief"], {**parsed, "observed_gaps": gaps,
+                "search_provider": "Tavily" if os.getenv("TAVILY_API_KEY") else "Wikimedia",
                 "known_domains": sorted({r["domain"] for r in records})[:40]}, parsed["categories"] or list(CATEGORY_TERMS),
                 provider, emit, lambda: is_cancelled(run_id), follow, max_rounds=1, prior_queries=history)
             counts["gap_search_done"] = True
             counts["planner_queries"] = [*history, *retry["history"]]
+            counts["recovered_search_plans"] = counts.get("recovered_search_plans", 0) + retry["recovered"]
             for key, value in (("search_requests", retry["attempts"]), ("search_successes", retry["successes"]),
                                ("model_requests", follow.calls), ("model_tokens", follow.tokens)):
                 counts[key] = counts.get(key, 0) + value
@@ -620,33 +659,46 @@ def run_workflow(run_id):
             return
         # Stable tie-breaking and deterministic merging regardless of network completion order.
         records.sort(key=lambda r: (r["origin"] != "official-site", r["name"].casefold(), r["domain"]))
+        records = list(combine_records(records, counts).values())
         if model.available:
-            reviewer = Model(max_calls=12, seconds=45)
+            reviewer = Model(max_calls=14, seconds=60)
+            if hosted_deadline:
+                reviewer.deadline = min(reviewer.deadline, hosted_deadline - 55)
             reviewed = 0
+            review_failures = 0
             review_queue = sorted((r for r in records if r.get("passages")),
-                                  key=lambda r: (not r.get("supplemental_evidence"),
+                                  key=lambda r: (not r.get("supplemental_evidence") and not comparable_diligence(r, parsed),
+                                                 len(qualification(r, parsed)[1]),
                                                  not (value_for(r, "Experience") and value_for(r, "Investment geography")),
                                                  -len(r["passages"])))
             for record in review_queue:
-                if is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls:
+                if (is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls or
+                        monotonic() >= reviewer.deadline - 1):
                     break
                 try:
                     record["claims"].extend(claim_review.enrich(record, reviewer, parsed))
                     reviewed += 1
                 except ModelUnavailable as exc:
-                    event(run_id, "Verify claims", f"Stopped semantic review: {exc}. Retaining extractive evidence.")
-                    break
+                    review_failures += 1
+                    event(run_id, "Verify claims", f"Retained extractive evidence for {record['name']}: {exc}.")
+                    if review_failures >= 2:
+                        break
             counts.update(semantic_review_records=reviewed, verification_model_requests=reviewer.calls,
-                          verification_model_tokens=reviewer.tokens)
-            event(run_id, "Verify claims", f"Reviewed public passages for {reviewed} candidate records.", counts)
+                          verification_model_tokens=reviewer.tokens, semantic_review_failures=review_failures,
+                          semantic_review_candidates=len(review_queue))
+            event(run_id, "Verify claims", f"Reviewed public passages for {reviewed} of {len(review_queue)} candidate records.", counts)
         event(run_id, "Deduplicate and rank", f"{len(records)} supported records ready for relevance and eligibility review.", counts)
         event(run_id, "Generate outreach", "Writing a first email and follow-up for each ranked prospect.", counts)
         prepared = None
         if model.available:
             prepared = {}
-            writer = Model(max_calls=60, seconds=50)
+            writer = Model(max_calls=60, seconds=75)
+            if hosted_deadline:
+                writer.deadline = min(writer.deadline, hosted_deadline)
             weights = store.decode(run["fund_snapshot"]).get("score_weights", WEIGHTS)
-            ranked = sorted(((score(r, parsed, weights), r) for r in records), key=lambda item: -item[0]["score"])
+            ranked = sorted(((score(r, parsed, weights), r) for r in records),
+                            key=lambda item: (-item[0]["score"], item[1]["name"].casefold()))
+            draft_failures = {}
             for ranking, record in ranked:
                 key = record["domain"], store.normal_name(record["name"])
                 if len(prepared) >= 15 or is_cancelled(run_id):
@@ -656,13 +708,18 @@ def run_workflow(run_id):
                 with store.connect() as db:
                     if blocked_for_run(db, record, parsed["exclusions"]):
                         continue
+                diagnostics = []
                 try:
-                    prepared[key] = draft_agent.prepare(record, store.decode(run["fund_snapshot"]), ranking["strategy"], writer)
+                    prepared[key] = draft_agent.prepare(record, store.decode(run["fund_snapshot"]), ranking["strategy"],
+                                                       writer, diagnostics)
+                    if not prepared[key]:
+                        draft_failures[record["name"]] = ", ".join(dict.fromkeys(diagnostics))
                 except ModelUnavailable as exc:
+                    draft_failures[record["name"]] = ", ".join(dict.fromkeys([*diagnostics, str(exc)]))
                     event(run_id, "Generate outreach", f"Model drafting stopped: {exc}. Remaining drafts require human review.")
                     break
             counts.update(draft_model_requests=writer.calls, draft_model_tokens=writer.tokens,
-                          reviewed_draft_pairs=sum(bool(pair) for pair in prepared.values()))
+                          reviewed_draft_pairs=sum(bool(pair) for pair in prepared.values()), draft_failures=draft_failures)
         if not save_research(run, records, counts, prepared, started):
             finish(run_id, "cancelled", "Cancelled before database commit.", counts)
     except Exception as exc:

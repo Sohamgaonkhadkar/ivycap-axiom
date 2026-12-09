@@ -1,5 +1,11 @@
 # Handover
 
+## Final qualification and outreach work
+
+The archived live run verified 69 identities but all 69 lacked the model-only mandate-fit label. Eight verification calls reviewed four records, two positive or aggregate disclosures were misclassified as conflicts, and the writer made zero calls. The separate IFC draft control exhausted its revisions on unsupported claims, placeholders and wording concerns. [Archived run](outputs/agent-evaluation/qwen-retest/arcadia-summary.json) · [Archived draft control](outputs/agent-evaluation/qwen-retest/known-source-draft-control.json)
+
+The current release prioritises first-party deal and mandate links, recovers unsuitable search queries within the existing budget, records qualification gaps and reserves hosted time for drafting. An attributable announcement of a comparable third-party Indian venture-debt investment can support a diligence rank for the standard Arcadia brief. Current mandate, capacity and legal eligibility still require independent evidence and review. The writer uses a specific evidence claim and the critic checks the pair before either draft enters the existing approval flow.
+
 ## Release on main
 
 The evidence-research release comes from `feat/evidence-research-graph` through `46e0daf7a09e3ea133fc3cad55f7efa75a3286e7`. Use `main` for the current release. The linked test report records which revision Vercel serves and the release smoke checks. [Production verification](TEST_REPORT.md#production-release-verification) · [Live revision](https://ivycap-axiom.vercel.app/api/health)

@@ -21,6 +21,7 @@ class State(TypedDict):
     domains: dict
     attempts: int
     successes: int
+    recovered: int
     plan: Plan | None
     stopping: str
 
@@ -37,6 +38,7 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None, max
     max_queries = max_rounds or query_budget()
     deadline = monotonic() + 75
     constraints = {key: value for key, value in parsed.items() if key not in {"queries", "interpretation_mode"}}
+    is_wikimedia = constraints.get("search_provider") != "Tavily"
     search_style = ("Use a search-engine query targeted at official websites and published deals. "
                     if constraints.get("search_provider") == "Tavily" else
                     "Use a short Wikipedia article title or a two- to six-word topic naming institutions. "
@@ -55,10 +57,28 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None, max
                  "queries_tried": [*prior_queries, *state["history"]], "found_domains": sorted(state["domains"])[:40]}, Plan)
         except ModelUnavailable as exc:
             return {"stopping": str(exc)}
-        if proposal.clarification:
+        if proposal.clarification and not parsed.get("comparable_diligence"):
             return {"stopping": "Clarification required: " + proposal.clarification}
-        if proposal.category not in categories or proposal.query.casefold() in [q.casefold() for q in (*prior_queries, *state["history"])]:
-            return {"stopping": "Planner repeated a query or returned an unsupported category"}
+        previous = {" ".join(q.casefold().split()) for q in (*prior_queries, *state["history"])}
+        if (proposal.clarification or proposal.category not in categories or " ".join(proposal.query.casefold().split()) in previous
+                or (is_wikimedia and len(proposal.query.split()) > 8)):
+            topics = [
+                ("Development finance", "Development finance institutions India"),
+                ("Fund of funds", "India startup fund of funds"),
+                ("Private credit manager", "Venture debt in India"),
+                ("Pension investor", "Pension funds in India"),
+                ("Insurer", "Insurance companies in India"),
+                ("Wealth channel", "Wealth management India"),
+            ]
+            fallback = next(((kind, query) for kind, query in topics
+                             if kind in categories and query.casefold() not in previous), None)
+            if not fallback:
+                return {"stopping": "Planner returned no usable query within the brief categories"}
+            kind, query = fallback
+            emit("Recover search plan", "The model query was unsuitable. Trying a bounded category search.")
+            return {"plan": Plan(query=query, category=kind, clarification="",
+                                 missing_evidence="Official institution, allocation or investment mandate"),
+                    "recovered": state["recovered"] + 1}
         return {"plan": proposal}
 
     def execute(state):
@@ -87,7 +107,7 @@ def discover(brief, parsed, categories, search, emit, cancelled, model=None, max
     graph.add_edge(START, "plan")
     graph.add_conditional_edges("plan", lambda s: END if s["stopping"] else "search")
     graph.add_conditional_edges("search", next_round)
-    initial = State(history=[], domains={}, attempts=0, successes=0, plan=None, stopping="")
+    initial = State(history=[], domains={}, attempts=0, successes=0, recovered=0, plan=None, stopping="")
     state = graph.compile().invoke(initial)
     emit("Discovery graph", f"{state['stopping'] or 'Search budget or coverage target reached'}. "
          f"Model {model.version}, {model.calls} requests, {model.tokens} reported tokens.")

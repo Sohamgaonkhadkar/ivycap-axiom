@@ -1,10 +1,14 @@
 """Generate and critique draft pairs before the existing approval queue."""
+from difflib import SequenceMatcher
+import re
 from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-
+PERSONALISATION_TYPES = ("Historical LP commitment", "Published comparable investment", "Sourcing mandate fit",
+                         "Allocator mandate", "Distribution mandate", "Experience", "Published investment activity")
+PLACEHOLDER = re.compile(r"\[[^\[\]]+\]|\{[^{}]+\}|<[^<>]+>|\b(?:recipient name|your name|insert name)\b", re.I)
 
 class Message(BaseModel):
     subject: str = Field(min_length=3, max_length=180)
@@ -25,38 +29,78 @@ class Critique(BaseModel):
     issues: list[str] = Field(max_length=5)
 
 
-def prepare(candidate, facts, strategy, model):
+def prepare(candidate, facts, strategy, model, diagnostics=None):
+    from . import evidence
     from .outreach import validate_message
-    claims = [c for c in candidate["claims"] if c["status"] in ("verified", "supported")][:10]
+    diagnostics = diagnostics if diagnostics is not None else []
+    supported = [c for c in candidate["claims"] if c["status"] in ("verified", "supported")]
+    claims = [c for kind in PERSONALISATION_TYPES for c in supported if c["type"] == kind][:4]
     if not claims:
+        diagnostics.append("No eligible personalisation claim")
         return None
-    context = {"fund": facts, "organisation": candidate["name"], "type": strategy["prospect_type"],
-               "claims": [{"id": i, "kind": c["type"], "quote": c["excerpt"]} for i, c in enumerate(claims)],
-               "default_role": strategy["role"]}
-    for _ in range(2):
+    match = (evidence.THIRD_PARTY_DEBT_FUND.search(claims[0]["excerpt"])
+             if claims[0]["type"] == "Published comparable investment" else None)
+    anchor = match[1].strip() if match else ""
+    contact_available = any(c["type"] == "Contact route" for c in supported)
+    channels = ["Email-first"]
+    if contact_available and strategy.get("channel") == "Voice-first":
+        channels.append("Voice-first")
+    context = {"fund": {key: facts[key] for key in ("name", "manager", "objective")},
+               "organisation": candidate["name"], "type": strategy["prospect_type"],
+               "claims": [{"id": i, "kind": c["type"], "quote": c["excerpt"], "date": c.get("published_at")}
+                          for i, c in enumerate(claims)],
+               "role": strategy["role"], "angle": strategy.get("angle", "the investor's decision criteria"),
+               "channels": channels if contact_available else ["Research contact route"]}
+    if anchor:
+        context["published_deal_reference"] = {"source": 0, "manager": anchor}
+    for _ in range(3):
         pair = model.generate(
-            "Draft a concise initial email and a distinct follow-up for fictional, private-placement practice. "
-            "Personalise to the supplied public evidence. Cite the source index in the structured response. "
-            "Ask a question about fit. Include no invented names, recipients, URLs, commitments, return claims or "
-            "financial figures outside the approved facts. Recommend contact research if no contact route is verified.",
+            "Write two short emails for a fictional fund practice exercise. In the initial email, mention one "
+            "named strategy or transaction from a supplied claim, then ask a specific question about the recipient's "
+            "current criteria. A published deal is context only. Do not infer a current mandate, interest or capacity. "
+            "Omit amounts, dates, performance, addresses and links. Address the team without a personal name. "
+            "If published_deal_reference is supplied, use its exact manager name as a published example in the "
+            "initial email and cite its source ID. Mention the fictional fund by its supplied name. "
+            "Use no placeholders or signatures. In the follow-up, offer a different next step, such as sending "
+            "a short overview, with no repeated evidence sentence. Use the supplied role and an allowed channel. "
+            "Return the claim ID as source. Apply any revision feedback without copying the previous draft.",
             context, Pair)
+        context["previous_draft"] = pair.model_dump(exclude={"rationale"})
         try:
             if pair.source >= len(claims):
-                raise ValueError("Choose an existing evidence index")
+                raise ValueError("Choose a supplied claim ID for the initial email's evidence")
+            if anchor and (pair.source != 0 or anchor.casefold() not in pair.initial.body.casefold()):
+                raise ValueError("Use the published deal manager name in the initial email and cite claim zero")
             for msg in (pair.initial, pair.follow_up):
+                if PLACEHOLDER.search(msg.subject + " " + msg.body):
+                    raise ValueError("Remove contact placeholders and use an organisation-team greeting")
                 validate_message(msg.subject, msg.body, facts, candidate["name"])
+            if SequenceMatcher(None, pair.initial.body.casefold(), pair.follow_up.body.casefold()).ratio() > 0.82:
+                raise ValueError("The follow-up needs a distinct purpose and wording")
+            # The backend owns which channels the evidence permits.
+            channel = pair.channel if pair.channel in context["channels"] else context["channels"][0]
             review = model.generate(
-                "Independently inspect both emails, recommended role and rationale against the quoted evidence and "
-                "immutable fund facts. Reject unsupported claims, implied current capacity, invented individuals, "
-                "identity confusion, performance claims, misleading contacts and generic or repetitive messages.",
-                {**context, "proposal": pair.model_dump()}, Critique)
+                "Review these two practice emails against the supplied fund facts and selected claim. "
+                "A question about the recipient's current policy is allowed. A historical deal can be described as "
+                "a dated or published example, without inferring a current mandate. A valid initial email cites "
+                "a specific evidence detail and a valid follow-up proposes a distinct next step. Repeating the "
+                "fund or recipient name is allowed. A named fund manager from the selected claim is a specific "
+                "detail even if the individual investment vehicle name is absent. Reject material unsupported assertions, invented contacts, "
+                "financial promises, or a missing evidence reference. For each issue quote the exact offending "
+                "text and explain the problem, or name the missing requirement. Return accepted=true and no "
+                "issues when both messages meet these checks.",
+                {"organisation": candidate["name"], "fund": context["fund"],
+                 "selected_claim": context["claims"][pair.source], "proposal": {
+                     "initial": pair.initial.model_dump(), "follow_up": pair.follow_up.model_dump()}}, Critique)
             if review.accepted and not review.issues:
                 result = pair.model_dump()
                 result["source"] = claims[pair.source]
-                if not any(c["type"] == "Contact route" for c in claims):
-                    result["channel"] = "Research contact route"
+                result["channel"] = channel
+                result["role"] = strategy["role"]
                 return result
-            context["revision_feedback"] = review.issues or ["Revise the unsupported draft"]
+            diagnostics.append("Semantic reviewer requested revision")
+            context["revision_feedback"] = [issue[:220] for issue in review.issues] or ["Revise the unsupported draft"]
         except (HTTPException, ValueError) as exc:
+            diagnostics.append("Message or evidence validation requested revision")
             context["revision_feedback"] = [str(exc)]
     return None

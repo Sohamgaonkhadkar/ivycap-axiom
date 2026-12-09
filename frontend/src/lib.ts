@@ -77,10 +77,11 @@ export type Counts = {
   candidates: number; verified: number; ranked: number; claims: number; sources: number;
   rejected: number; duplicates: number; possible_duplicates: number; blocked: number;
   elapsed_seconds?: number; source_failures?: Record<string, string>
+  diligence_ranks_by_role?: Record<string, number>; confirmed_eligible?: number
 }
 export type ParsedBrief = { interpretation_mode?: string; mandate?: string; geographies?: string[]; scope: string; categories: string[]; minimum_crore: number; sectors: string[]; exclusions: string[]; target: number; queries: string[] }
 export type Run = { can_resume?: boolean; id: string; user_id: string; status: string; stage: string; brief: string; parsed: ParsedBrief; counts: Partial<Counts>; target: number; created_at: string; events?: Progress[] }
-export type Strategy = { channel: string; role: string; angle: string; rationale: string; next: string; sources: string[] }
+export type Strategy = { channel: string; role: string; angle: string; rationale: string; next: string; sources: string[]; prospect_type?: string }
 export type Investor = {
   id: string; run_id: string; name: string; domain: string; category: string; region: string; kind: string;
   website: string; activity_status: string; verified_at: string; score: number; position: number | null; eligibility: string;

@@ -75,8 +75,12 @@ export function Discovery({ fundId, fund, actor, notify, navigate }: AppProps) {
             className={index < current || complete ? 'done' : index === current ? 'working' : ''}>
             <span>{index < current || complete ? <Check size={13} /> : <span className="timeline-dot" />}</span><strong>{name}</strong>
           </li>)}</ol>
-          <div className="progress-counts">{[['Candidates','candidates'],['Verified','verified'],['Ranked','ranked']].map(([label, key]) =>
+          <div className="progress-counts">{[['Candidates','candidates'],['Verified','verified'],['Diligence ranks','ranked']].map(([label, key]) =>
             <div key={key}><strong>{run.data?.counts[key as 'candidates'] ?? 0}</strong><small>{label}</small></div>)}</div>
+          {run.data.counts.confirmed_eligible !== undefined && <p className="muted">
+            {Object.entries(run.data.counts.diligence_ranks_by_role ?? {}).map(([role, count]) => `${role}: ${count} · `)}
+            Confirmed eligible: {run.data.counts.confirmed_eligible}
+          </p>}
           {run.data.events?.length ? <details className="details"><summary>Execution log</summary>
             <ul>{run.data.events.map((event,index) => <li key={index}>{event.detail}</li>)}</ul></details> : null}
           <div className="form-actions">
@@ -187,14 +191,14 @@ export function Investors({ fundId, actor, notify, navigate, rankOnly = false }:
     <Card><div className="section-heading padded list-heading"><div><h2>{rankOnly ? 'Ranked shortlist' : 'Verified organisations'}</h2><p>{displayed.length} {displayed.length === 1 ? 'organisation' : 'organisations'}</p></div>
       {rankOnly && <Pill tone="amber">Eligibility requires human review</Pill>}</div>
       {displayed.length ? <div className="table-wrap"><table><thead><tr>{rankOnly && <th>Rank</th>}<th>Organisation</th><th>Category</th>
-        <th>{rankOnly ? 'Fit score' : 'Evidence'}</th><th>{rankOnly ? 'Channel' : 'Prospect type'}</th><th></th></tr></thead>
+        <th>{rankOnly ? 'Fit score' : 'Evidence'}</th><th>Prospect type</th>{rankOnly && <th>Channel</th>}<th></th></tr></thead>
         <tbody>{displayed.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize).map(item => <tr key={item.id}>
           {rankOnly && <td><span className="rank-chip">{item.position}</span></td>}<td><button className="table-name" onClick={() => setCurrent(item.id)}>
             <span className="avatar small">{initials(item.name)}</span><span><strong>{item.name}</strong><small>{item.region}</small></span></button></td>
           <td>{item.category}</td><td>{rankOnly ? <div className="index-score"><strong className="score">{item.score}<small> / 100</small></strong>
             <progress max={100} value={item.score} aria-label={`Fit score for ${item.name}`} /></div> :
             item.block ? <Pill tone="red">{pretty(item.block)}</Pill> : <Pill tone={item.activity_status === "Operating status unverified" ? "amber" : "green"}>{item.activity_status}</Pill>}</td>
-          <td>{rankOnly ? item.strategy.channel : item.kind}</td><td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item.id)}><ChevronRight size={18} /></button></td>
+          <td>{item.strategy.prospect_type ?? item.kind}</td>{rankOnly && <td>{item.strategy.channel}</td>}<td><button className="icon-button" aria-label={`Review ${item.name}`} onClick={() => setCurrent(item.id)}><ChevronRight size={18} /></button></td>
         </tr>)}</tbody></table></div> : <Empty title={all.loading ? 'Loading investor data' : 'No matching organisations'}
           detail={all.data?.run_id ? 'Change the category or search terms.' : 'Run live research to populate the directory.'} loading={all.loading}
           action={!all.data?.run_id && !all.loading && <button className="button secondary" onClick={() => navigate('/discovery')}>Open discovery</button>} />}

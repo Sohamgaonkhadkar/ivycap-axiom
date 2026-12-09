@@ -183,9 +183,11 @@ def page(client, url, pinned_domain):
     for link in root.xpath("//a[@href]"):
         label = clean(link.text_content()).lower()
         address = urljoin(final_url, link.get("href")).split("#")[0]
-        if (label and len(label) <= 60 and official_domain(address) == pinned_domain and address != final_url
+        host = official_domain(address)
+        if (label and len(label) <= 120 and (host == pinned_domain or host.endswith("." + pinned_domain)) and address != final_url
                 and re.search(r"\b(?:about(?: us)?|investments?|portfolio|where we work|our work|our approach|"
-                              r"strateg(?:y|ies)|locations|annual report|who we are|private credit|venture debt)\b", label)):
+                              r"strateg(?:y|ies)|locations|annual report|who we are|private credit|venture debt|"
+                              r"commitments?|press releases?|project disclosures?|investment mandate)\b", label)):
             related.append(address)
     return Page(final_url, title, elements[:1200], contacts[:8], date, tuple(dict.fromkeys(related))[:24], digest)
 
@@ -234,6 +236,12 @@ ALLOCATION_PASSAGE = re.compile(
     r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invest(?:ed|s|ing)? (?:in|up to)|"
     r"mandate|we invest|investment strategy|distribut\w*|venture debt|private (?:credit|debt))\b", re.I,
 )
+EXTERNAL_ALLOCATION = re.compile(r"\b(?:will invest in|has invested in|invested in|is investing in|"
+                                 r"has committed to|committed to|will commit to)\b", re.I)
+THIRD_PARTY_DEBT_FUND = re.compile(r"\b(?:venture debt|private credit|private debt) fund\b.{0,90}"
+                                   r"\bmanaged by\s+([^,.!?;]+)", re.I)
+DEAL_LINK = re.compile(r"venture.debt|private.(?:credit|debt)|(?:investment|lp).(?:mandate|commitment)|"
+                       r"project-detail|commitments|annual.report", re.I)
 NON_MANDATE = re.compile(r"\b(?:does not|do not|don.t|never|unrelated|glossary|definition|what is|learn about|"
                          r"investment opportunities discussed by|no exposure to)\b", re.I)
 
@@ -253,6 +261,23 @@ def best_excerpt(elements, pattern):
         hit = pattern.search(element)
         if hit:
             return element if len(element) <= 430 else element[max(0, hit.start() - 115):hit.end() + 185]
+    return None
+
+
+def comparable_investment(source, candidate):
+    for passage in source.elements:
+        if not (18 <= len(passage) <= 430 and re.search(COUNTRY, passage, re.I)):
+            continue
+        if NON_MANDATE.search(passage) or re.search(r"\b(?:might|may|could|if|consider\w*|intend\w*)\b", passage, re.I):
+            continue
+        for action in EXTERNAL_ALLOCATION.finditer(passage):
+            actor = re.split(r"[.,;:—]", passage[:action.start()])[-1].strip()
+            if normal_name(actor) not in {normal_name(alias) for alias in (candidate.name, *candidate.aliases)}:
+                continue
+            fund = THIRD_PARTY_DEBT_FUND.search(passage, action.end())
+            if fund and not matches_name(fund[1], candidate):
+                return claim("Published comparable investment", "First-party announcement of a third-party debt fund investment in India",
+                             source, passage, status="supported", confidence="Medium")
     return None
 
 
@@ -292,10 +317,15 @@ def verify_official(client, candidate, sector_terms=()):
     priority = re.compile(r"investment|portfolio|strategy|locations?|where-we-work|about", re.I)
     if not (extract(role, supported) and extract(COUNTRY, lambda text: supported(text) and INVESTMENT_GEOGRAPHY.search(text))
             and any(extract(pattern, INVESTING.search) for _, pattern in EXPERIENCE)):
-        for url in sorted(target.related, key=lambda link: not priority.search(urlsplit(link).path))[:2]:
+        for url in sorted(target.related, key=lambda link: (not DEAL_LINK.search(link), not priority.search(urlsplit(link).path)))[:2]:
             if related := page(client, url, host):
                 if all(related.url != source.url and (not related.digest or related.digest != source.digest) for source in pages):
                     pages.append(related)
+    if not supplemental and candidate.category in {"Development finance", "Fund of funds", "Private credit manager"}:
+        checked_urls = {source.url for source in pages}
+        priority_link = next((url for url in target.related if url not in checked_urls and DEAL_LINK.search(url)), None)
+        if priority_link and (related := page(client, priority_link, host)) and related.url not in checked_urls:
+            pages.append(related)
     if extract(CLOSURE.pattern, lambda element: matches_name(element, candidate) or bool(re.search(r"\bwe\b", element, re.I))):
         return None, "possible closure"
     activity = extract(ACTIVITY.pattern)
@@ -327,6 +357,8 @@ def verify_official(client, candidate, sector_terms=()):
     if match := extract(r"\b(?:invested in|committed to|financed|participated in)\b.{5,100}", INVESTING.search):
         claims.append(claim("Published investment activity", "First-party published investment activity", *match,
                             status="supported", confidence="Medium"))
+    if deal := next((result for source in pages if (result := comparable_investment(source, candidate))), None):
+        claims.append(deal)
     for sector in sector_terms:
         if match := extract(r"\b" + re.escape(sector) + r"\b", supported):
             claims.append(claim("Sector reference", sector, *match, status="supported", confidence="Medium"))
