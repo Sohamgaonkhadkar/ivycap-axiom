@@ -870,9 +870,10 @@ def test_brief_to_reviewed_drafts_through_live_mode_entrypoint(client, monkeypat
         if schema is claim_review.Review:
             return schema(verdicts=[{"item":0,"decision":"supported"}])
         if schema is draft_agent.Pair:
-            return schema(initial={"subject":"Private credit mandate", "body":"Would your team review a fictional private credit fund?"},
+            return schema(initial={"subject":"Private credit mandate", "body":"You mention external private credit funds in India. Would your team review a fictional private credit fund?"},
                           follow_up={"subject":"Private credit review", "body":"Would a written introduction to the fictional fund be helpful?"},
-                          source=0,channel="Email-first",role="Investment team",rationale="Confirm the stated private credit mandate.")
+                          source=0, evidence_detail="external private credit funds in India", channel="Email-first",
+                          role="Investment team", rationale="Confirm the stated private credit mandate.")
         if schema is draft_agent.Critique:
             return schema(accepted=True,issues=[])
         pytest.fail(f"Unexpected schema {schema}")

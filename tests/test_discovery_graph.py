@@ -66,7 +66,7 @@ def test_gemini_requests_nested_draft_schema(monkeypatch):
     monkeypatch.delenv("AXIOM_LOCAL_MODEL_URL", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "fixture")
     message = {"subject": "Venture debt priorities", "body": "Could your team share its investment criteria?"}
-    expected = Pair(initial=message, follow_up=message, source=0, channel="Email-first",
+    expected = Pair(initial=message, follow_up=message, source=0, evidence_detail="Venture debt priorities", channel="Email-first",
                     role="Investment team", rationale="Public organisational route")
 
     def post(url, *, headers, timeout, json):

@@ -19,6 +19,7 @@ class Pair(BaseModel):
     initial: Message
     follow_up: Message
     source: int = Field(ge=0)
+    evidence_detail: str = Field(min_length=12, max_length=110)
     channel: Literal["Email-first", "Voice-first", "Research contact route"]
     role: str = Field(min_length=3, max_length=90)
     rationale: str = Field(min_length=5, max_length=300)
@@ -56,13 +57,14 @@ def prepare(candidate, facts, strategy, model, diagnostics=None):
     for _ in range(3):
         pair = model.generate(
             "Write two short emails for a fictional fund practice exercise. In the initial email, mention one "
-            "specific strategy or transaction detail from a supplied claim, then ask a question using the supplied angle about the recipient's "
-            "current criteria. A published deal is context only. Do not infer a current mandate, interest or capacity. "
+            "specific strategy, transaction or borrower detail from a supplied claim. Copy the relevant words "
+            "verbatim to evidence_detail and include them naturally in the initial email. Ask a question using "
+            "the supplied angle. A published deal is context only. Do not infer a current mandate, interest or capacity. "
             "For a potential competing manager, ask whether a separate allocation mandate exists and how conflicts "
             "are reviewed. Its own lending activity does not establish allocations to external funds. "
             "Omit amounts, dates, performance, addresses and links. Address the team without a personal name. "
             "If published_deal_reference is supplied, use its exact manager name as a published example in the "
-            "initial email and cite its source ID. Mention the fictional fund by its supplied name. "
+            "initial email and cite its source ID. Describe the fund as fictional in the initial email, using its supplied name. "
             "Use no placeholders or signatures. In the follow-up, offer a different next step, such as sending "
             "a short overview, with no repeated evidence sentence. Use the supplied role and an allowed channel. "
             "Return the claim ID as source. Apply any revision feedback without copying the previous draft.",
@@ -71,6 +73,13 @@ def prepare(candidate, facts, strategy, model, diagnostics=None):
         try:
             if pair.source >= len(claims):
                 raise ValueError("Choose a supplied claim ID for the initial email's evidence")
+            detail = " ".join(pair.evidence_detail.casefold().split())
+            opening = " ".join(pair.initial.body.casefold().split())
+            source_excerpt = " ".join(claims[pair.source]["excerpt"].casefold().split())
+            if len(detail) < 12 or detail not in source_excerpt or detail not in opening:
+                raise ValueError("Use the same specific detail from the cited quote in evidence_detail and in the email")
+            if not re.search(r"\bfictional\b", opening):
+                raise ValueError("Describe the fund as fictional in the initial email")
             if anchor and (pair.source != 0 or anchor.casefold() not in pair.initial.body.casefold()):
                 raise ValueError("Use the published deal manager name in the initial email and cite claim zero")
             for msg in (pair.initial, pair.follow_up):
@@ -87,7 +96,8 @@ def prepare(candidate, facts, strategy, model, diagnostics=None):
                 "a dated or published example, without inferring a current mandate. A valid initial email cites "
                 "a specific evidence detail and a valid follow-up proposes a distinct next step. Repeating the "
                 "fund or recipient name is allowed. A named manager, strategy or specific borrower focus from the "
-                "selected claim is sufficient personalisation. Reject material unsupported assertions, invented contacts, "
+                "selected claim is sufficient personalisation. Reject any suggestion that the fictional fund is operating. "
+                "Reject material unsupported assertions, invented contacts, "
                 "financial promises, or a missing evidence reference. For each issue quote the exact offending "
                 "text and explain the problem, or name the missing requirement. Return accepted=true and no "
                 "issues when both messages meet these checks.",

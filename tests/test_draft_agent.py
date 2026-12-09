@@ -8,9 +8,10 @@ def test_semantic_rejection_triggers_revision_and_contact_gap():
             if schema is draft_agent.Critique:
                 self.rounds += 1
                 return schema(accepted=self.rounds == 2, issues=["Revise the angle"] if self.rounds == 1 else [])
-            return schema(initial={"subject": "Mandate question", "body": "How do you assess a private credit mandate?"},
+            return schema(initial={"subject": "Mandate question", "body": "Our fictional fund considers your private credit investments. How does your team set its criteria?"},
                           follow_up={"subject": "Following up", "body": "Would a written summary be relevant to your team?"},
-                          channel="Email-first", role="Investment team", rationale="Confirm the mandate first", source=0)
+                          channel="Email-first", role="Investment team", rationale="Confirm the mandate first", source=0,
+                          evidence_detail="private credit investments")
     model = Fixture()
     result = draft_agent.prepare({"name": "Example", "claims": [{"status": "supported", "type": "Experience",
                                  "excerpt": "We assess private credit investments."}]}, store.FUND,
@@ -34,10 +35,11 @@ def test_writer_requires_a_specific_deal_reference_and_revises_placeholders():
             greeting = "[Recipient Name] " if self.writes == 1 else ""
             return schema(initial={"subject": "Venture debt filters",
                                    "body": greeting + "I saw the announced investment in a fund managed by Example Manager. "
-                                   "How does your team screen early-stage credit funds?"},
+                                   "How would your team screen a fictional early-stage credit fund?"},
                           follow_up={"subject": "Short strategy note",
                                      "body": "May I share a short summary of the fictional fund's borrower profile?"},
-                          channel="Email-first", role="Investment team", rationale="Explore investment fit", source=0)
+                          channel="Email-first", role="Investment team", rationale="Explore investment fit", source=0,
+                          evidence_detail="managed by Example Manager")
 
     observed = []
     quote = "Example Institution will invest in an Indian venture debt fund managed by Example Manager."
