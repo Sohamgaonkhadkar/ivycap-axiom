@@ -491,7 +491,13 @@ def download_voice(session_id: str, user=Depends(permit("voice.read"))):
 
 @router.get("/voice/capabilities")
 def speech_config(user=Depends(permit("voice.read"))):
-    return {"local_transcription": speech.available()}
+    return {"local_transcription": speech.available(), "hosted_provider": speech.hosted_provider()}
+
+
+@router.post("/voice/sessions/{session_id}/audio-consent")
+def voice_audio_consent(session_id: str, body: s.VoiceAudioConsent, user=Depends(permit("voice.execute"))):
+    with store.connect(write=True) as db:
+        return voice.change_audio_consent(db, session_id, user["id"], body.allowed)
 
 
 @router.get("/voice/sessions/{session_id}/speech/{entry_index}")
@@ -507,20 +513,39 @@ def speak(session_id: str, entry_index: int, user=Depends(permit("voice.read")))
     return Response(audio, media_type="audio/wav")
 
 
+def recheck_hosted_audio(db, session_id, original):
+    current = voice.audio_session(db, session_id, hosted=True)
+    if current["outcome"]["audio_consent_id"] != original["outcome"]["audio_consent_id"]:
+        error(409, "Audio consent changed while this request was being processed")
+
+
+@router.post("/voice/sessions/{session_id}/speech/{entry_index}")
+def speak_hosted(session_id: str, entry_index: int, user=Depends(permit("voice.execute"))):
+    with store.connect() as db:
+        session = voice.audio_session(db, session_id, hosted=True)
+    transcript = session["transcript"]
+    if not 0 <= entry_index < len(transcript) or transcript[entry_index]["speaker"] != "Assistant":
+        error(404, "Assistant line was not found")
+    audio = speech.synthesise_hosted(transcript[entry_index]["text"])
+    with store.connect() as db:
+        recheck_hosted_audio(db, session_id, session)
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 @router.post("/voice/sessions/{session_id}/transcribe")
-async def transcribe(session_id: str, audio: UploadFile, user=Depends(permit("voice.execute"))):
+async def transcribe(session_id: str, audio: UploadFile, mode: Literal["local", "gemini"] = "local",
+                     user=Depends(permit("voice.execute"))):
+    hosted = mode == "gemini"
     with store.connect() as db:
-        session = voice.retrieve(db, session_id)
-        if not session["consent"] or session["status"] != "conversation":
-            error(409, "An active practice session and participant consent are required")
-        outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
+        session = voice.audio_session(db, session_id, hosted)
     raw = await audio.read(2_000_001)
-    text = await run_in_threadpool(speech.transcribe, raw, audio.content_type)
+    decoder = speech.transcribe_hosted if hosted else speech.transcribe
+    text = await run_in_threadpool(decoder, raw, audio.content_type)
     with store.connect() as db:
-        session = voice.retrieve(db, session_id)
-        if not session["consent"] or session["status"] != "conversation":
-            error(409, "The practice session closed while the audio was being transcribed")
-        outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
+        if hosted:
+            recheck_hosted_audio(db, session_id, session)
+        else:
+            voice.audio_session(db, session_id)
     return {"text": evidence.mask(text)}
 
 

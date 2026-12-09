@@ -3,7 +3,7 @@ from datetime import datetime
 import os
 import re
 
-from . import evidence, outreach, research, store, voice_agent
+from . import evidence, outreach, research, speech, store, voice_agent
 from .model import Model
 
 END = re.compile(r"\b(?:end (?:the )?call|hang up|stop (?:the )?(?:call|conversation)|goodbye)\b", re.I)
@@ -75,6 +75,38 @@ def retrieve(db, session_id):
     if not row:
         outreach.reject(404, "Practice voice session was not found")
     return store.unpack(row, "transcript", "outcome")
+
+
+def audio_session(db, session_id, hosted=False):
+    session = retrieve(db, session_id)
+    if not session["consent"] or session["status"] != "conversation":
+        outreach.reject(409, "An active practice session and participant consent are required")
+    outreach.require_unblocked(db, outreach.action_context(db, session["action_id"]))
+    if hosted:
+        provider = speech.hosted_provider()
+        if not provider:
+            outreach.reject(503, "Gemini audio is unavailable")
+        if session["outcome"].get("audio_provider") != provider or not session["outcome"].get("audio_consent_id"):
+            outreach.reject(409, "The participant must separately allow Gemini audio")
+    return session
+
+
+def change_audio_consent(db, session_id, user, allowed):
+    session = audio_session(db, session_id)
+    outcome = session["outcome"]
+    if allowed:
+        provider = speech.hosted_provider()
+        if not provider:
+            outreach.reject(503, "Gemini audio is unavailable")
+        if outcome.get("audio_provider") != provider:
+            outcome.update(audio_provider=provider, audio_consent_id=store.uid())
+    else:
+        outcome.pop("audio_provider", None)
+        outcome.pop("audio_consent_id", None)
+    db.execute("UPDATE voice SET outcome=? WHERE id=?", (store.encode(outcome), session_id))
+    store.audit(db, user, "voice.audio_consent_granted" if allowed else "voice.audio_consent_revoked",
+                session_id, speech.HOSTED_PROVIDER)
+    return retrieve(db, session_id)
 
 
 def start(db, action_id, user):

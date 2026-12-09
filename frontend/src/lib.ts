@@ -94,7 +94,8 @@ export type Action = { id: string; org_id: string; run_id: string; action: strin
   approved_destination?: string; due_at?: string; decision_note?: string; version: number; block: string | null }
 export type Session = { id: string; organisation: string; action_id: string; status: string; consent: number; created_at: string; ended_at?: string;
   transcript?: {speaker: string; text: string; at: string}[];
-  outcome: { interest: string; summary?: string; commitment?: string; timeline?: string; objections: string[]; next_action?: string; meeting: boolean; follow_up: boolean }
+  outcome: { interest: string; summary?: string; commitment?: string; timeline?: string; objections: string[]; next_action?: string;
+    meeting: boolean; follow_up: boolean; audio_provider?: string }
 }
 export type AppProps = { fundId: string; fund?: Fund; actor: Actor; notify: (message: string, error?: boolean) => void; navigate: (path: string) => void }
 

@@ -5,6 +5,8 @@ import type { FormEvent } from 'react'
 import { api, can, dateLabel, initials, messageOf, pretty, query, useData } from './lib'
 import type { Action, AppProps, Claim, Investor, Session } from './lib'
 import { EvidenceList } from './research'
+import { browserVoice, onDeviceRecognition, recordingWav } from './speech'
+import type { BrowserRecognition } from './speech'
 import { Card, Download, Drawer, Empty, ErrorBox, Header, Pill, Status } from './ui'
 
 type Delivery = { id: string; name: string; subject: string; body: string; destination: string; action: string; created_at: string }
@@ -140,11 +142,6 @@ export function Outreach(props: AppProps & { approvals?: boolean }) {
   </>
 }
 
-type BrowserRecognition = { lang: string; interimResults: boolean; start: () => void; stop: () => void;
-  processLocally?: boolean; onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror?: () => void; onend?: () => void }
-type RecognitionClass = { new (): BrowserRecognition;
-  available?: (options: {langs:string[]; processLocally:boolean}) => Promise<string> }
-type SpeechWindow = Window & { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass }
 const closed = ['completed','declined','cancelled','opted_out']
 
 export function Voice(props: AppProps) {
@@ -157,6 +154,7 @@ export function Voice(props: AppProps) {
   const [recording, setRecording] = useState(false)
   const [audioOn, setAudioOn] = useState(true)
   const [audioBusy, setAudioBusy] = useState(false)
+  const [audioOfferFor, setAudioOfferFor] = useState('')
   const recorder = useRef<MediaRecorder | undefined>(undefined)
   const audioElement = useRef<HTMLAudioElement | undefined>(undefined)
   const playback = useRef(0)
@@ -167,8 +165,9 @@ export function Voice(props: AppProps) {
   const investors = useData<{ items: Investor[] }>('/investors?' + query({ fund_id: fundId }))
   const actions = useData<Action[]>('/outreach/actions?' + query({ fund_id: fundId }), 6500)
   const sessions = useData<Session[]>('/voice/sessions?' + query({ fund_id: fundId }))
-  const capabilities = useData<{ local_transcription: boolean }>('/voice/capabilities')
-  const audioSupported = capabilities.data?.local_transcription
+  const capabilities = useData<{ local_transcription: boolean; hosted_provider: string | null }>('/voice/capabilities')
+  const hostedProvider = capabilities.data?.hosted_provider
+  const hostedAudio = !!hostedProvider && active?.outcome.audio_provider === hostedProvider
   const voiceActions = actions.data?.filter(action => action.channel === 'voice') ?? []
   const organisation = investors.data?.items.find(item => item.id === orgId)
   const lines = active?.transcript ?? []
@@ -189,33 +188,69 @@ export function Voice(props: AppProps) {
     if (!line || line.speaker !== 'Assistant') return
     interrupt()
     const sequence = playback.current
-    try {
-      const response = await fetch(`/api/voice/sessions/${session.id}/speech/${i}`)
-      if (!response.ok) throw new Error('Browser audio fallback')
+    const path = `/api/voice/sessions/${session.id}/speech/${i}`
+    async function playFile(method: string) {
+      const response = await fetch(path, { method })
+      if (!response.ok) return false
       const blob = await response.blob()
-      if (sequence !== playback.current) return
+      if (sequence !== playback.current) return true
       const source = URL.createObjectURL(blob)
       const track = new Audio(source)
       audioElement.current = track
-      track.onended = () => { URL.revokeObjectURL(source); setAudioBusy(false) }
-      track.onerror = () => { URL.revokeObjectURL(source); setAudioBusy(false) }
-      setAudioBusy(true)
-      await track.play()
-    } catch {
-      if (sequence !== playback.current) return
-      interrupt()
-      const voices = window.speechSynthesis?.getVoices().filter(voice => voice.localService) ?? []
-      const voice = voices.find(item => item.lang === 'en-IN') ?? voices.find(item => item.lang.startsWith('en'))
-      if (voice) {
-        const utterance = new SpeechSynthesisUtterance(line.text)
-        utterance.voice = voice
-        utterance.lang = voice.lang
-        utterance.onstart = () => setAudioBusy(true)
-        utterance.onend = () => setAudioBusy(false)
-        utterance.onerror = () => setAudioBusy(false)
-        window.speechSynthesis.speak(utterance)
-      } else notify('Local audio playback is unavailable. Read the assistant’s response in the transcript.', true)
+      function finish() {
+        URL.revokeObjectURL(source)
+        if (sequence === playback.current) setAudioBusy(false)
+      }
+      track.onended = finish
+      track.onerror = finish
+      try { await track.play() } catch { finish(); return false }
+      if (sequence === playback.current) setAudioBusy(true)
+      return true
     }
+    async function playHosted() {
+      if (sequence !== playback.current) return
+      if (session.status === 'conversation' && hostedProvider && session.outcome.audio_provider === hostedProvider) {
+        if (await playFile('POST').catch(() => false)) return
+      }
+      if (sequence === playback.current && session.status === 'conversation') {
+        setAudioOfferFor(session.id)
+        notify('Audio playback is unavailable. The assistant’s reply is in the transcript.', true)
+      }
+    }
+    if (await playFile('GET').catch(() => false) || sequence !== playback.current) return
+    const voice = browserVoice()
+    if (voice) {
+      const utterance = new SpeechSynthesisUtterance(line.text)
+      utterance.voice = voice
+      utterance.lang = voice.lang
+      utterance.onstart = () => { if (sequence === playback.current) setAudioBusy(true) }
+      utterance.onend = () => { if (sequence === playback.current) setAudioBusy(false) }
+      utterance.onerror = () => { if (sequence === playback.current) { setAudioBusy(false); void playHosted() } }
+      window.speechSynthesis.speak(utterance)
+    } else {
+      await playHosted()
+    }
+  }
+
+  function discardCapture() {
+    captureVersion.current += 1
+    window.clearTimeout(timer.current)
+    if (recorder.current?.state === 'recording') recorder.current.stop()
+    const recognizer = recognition.current
+    if (recognizer?.abort) recognizer.abort()
+    else recognizer?.stop()
+    recognition.current = undefined
+    setRecording(false)
+  }
+
+  async function allowAudio(allowed: boolean) {
+    if (!active) return
+    interrupt(); discardCapture(); setBusy('audio-consent')
+    try {
+      const session = await api<Session>(`/voice/sessions/${active.id}/audio-consent`, 'POST', { allowed })
+      setActive(session)
+      if (!allowed) setInput('')
+    } catch (error) { notify(messageOf(error), true) } finally { setBusy('') }
   }
   function display(session: Session, say: boolean) {
     setActive(session); setInput(''); sessions.reload(); actions.reload()
@@ -241,15 +276,13 @@ export function Voice(props: AppProps) {
   }
   async function send(text: string) {
     if (!active || !text.trim()) return
-    interrupt(); setBusy('turn')
+    interrupt(); discardCapture(); setBusy('turn')
     try { display(await api<Session>(`/voice/sessions/${active.id}/turn`,'POST',{ text, expected_entries: lines.length }), true) }
     catch (error) { notify(messageOf(error),true) } finally { setBusy('') }
   }
   async function end() {
     if (!active) return
-    interrupt()
-    if (recorder.current?.state === 'recording') recorder.current.stop()
-    recognition.current?.stop()
+    interrupt(); discardCapture()
     try { display(await api<Session>(`/voice/sessions/${active.id}/end`,'POST'), false) }
     catch (error) { notify(messageOf(error), true) }
   }
@@ -263,8 +296,11 @@ export function Voice(props: AppProps) {
     interrupt()
     const version = ++captureVersion.current
     const current = () => version === captureVersion.current
+    const offerFallback = () => { if (current()) setAudioOfferFor(active.id) }
     setBusy('microphone')
-    if (audioSupported && navigator.mediaDevices?.getUserMedia) {
+    const localTranscription = !!capabilities.data?.local_transcription
+    const useHosted = hostedAudio
+    if ((localTranscription || useHosted) && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         if (!current()) { stream.getTracks().forEach(track => track.stop()); return }
@@ -273,20 +309,28 @@ export function Voice(props: AppProps) {
         const chunks: Blob[] = []
         recorder.current = media
         media.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+        media.onerror = () => {
+          stream.getTracks().forEach(track => track.stop())
+          if (current()) { offerFallback(); discardCapture(); notify('The microphone stopped recording. Try again or type your reply.', true) }
+        }
         media.onstop = async () => {
           window.clearTimeout(timer.current)
           stream.getTracks().forEach(track => track.stop())
           if (!current()) return
           setRecording(false)
-          const form = new FormData()
-          form.append('audio', new Blob(chunks,{type:media.mimeType}), 'practice-turn')
           setBusy('transcribe')
           try {
-            const result = await api<{text:string}>(`/voice/sessions/${active.id}/transcribe`,'POST', form)
+            const clip = new Blob(chunks, { type: media.mimeType })
+            if (!clip.size) throw new Error('No speech was detected. Try again or type your reply.')
+            const audio = useHosted ? await recordingWav(clip) : clip
+            if (!current()) return
+            const form = new FormData()
+            form.append('audio', audio, useHosted ? 'practice-turn.wav' : 'practice-turn')
+            const result = await api<{text:string}>(`/voice/sessions/${active.id}/transcribe${useHosted ? '?mode=gemini' : ''}`,'POST', form)
             if (!current()) return
             if (result.text) setInput(result.text)
             else notify('No speech was detected. Try again or type your reply.', true)
-          } catch { if (current()) notify('Audio could not be transcribed. You can type your reply.', true) }
+          } catch (error) { if (current()) { offerFallback(); notify(messageOf(error), true) } }
           finally { if (current()) setBusy('') }
         }
         try { media.start() } catch (error) { stream.getTracks().forEach(track => track.stop()); throw error }
@@ -296,28 +340,22 @@ export function Voice(props: AppProps) {
       finally { if (current()) setBusy('') }
       return
     }
-    const speechWindow = window as SpeechWindow
-    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
     try {
-      if (!Recognition?.available) { notify('On-device speech recognition is unavailable in this browser. Type your reply to continue.',true); return }
-      const availability = await Recognition.available({langs:['en-IN'], processLocally:true})
+      const recognizer = await onDeviceRecognition(() => { if (current()) setBusy('speech-pack') })
       if (!current()) return
-      if (availability !== 'available') {
-        notify('The on-device English (India) speech pack is unavailable. Type your reply to continue.',true)
+      if (!recognizer) {
+        offerFallback()
+        if (!hostedProvider) notify('On-device English speech is unavailable. You can type your reply.',true)
         return
       }
-      const recognizer = new Recognition()
-      if (!('processLocally' in recognizer)) { notify('On-device speech recognition is unavailable. Type your reply to continue.',true); return }
-      recognizer.processLocally = true
       recognition.current = recognizer
-      recognizer.lang = 'en-IN'; recognizer.interimResults = false
       recognizer.onresult = event => { if (current()) setInput(event.results[0]?.[0]?.transcript ?? '') }
       recognizer.onerror = () => {
-        if (current()) { setRecording(false); notify('Browser speech recognition could not capture audio. You can type your reply.',true) }
+        if (current()) { setRecording(false); offerFallback(); notify('On-device speech could not capture audio. You can type or use available microphone options.',true) }
       }
-      recognizer.onend = () => { if (current()) setRecording(false) }
+      recognizer.onend = () => { if (current()) { recognition.current = undefined; setRecording(false) } }
       recognizer.start(); setRecording(true)
-    } catch { if (current()) notify('On-device speech could not start. Type your reply to continue.',true) }
+    } catch { if (current()) { offerFallback(); if (!hostedProvider) notify('On-device speech could not start. You can type your reply.',true) } }
     finally { if (current()) setBusy('') }
   }
   return <>
@@ -349,22 +387,31 @@ export function Voice(props: AppProps) {
           </div>
           <div className="voice-controls"><span className="voice-indicator" role="status">
             <span aria-hidden="true" className={`voice-bars ${recording || audioBusy ? 'is-active' : ''}`}><i /><i /><i /><i /><i /></span>
-            {recording ? 'Listening' : audioBusy ? 'Playing audio' : busy === 'transcribe' ? 'Transcribing' : 'Audio idle'}
+            {recording ? 'Listening' : audioBusy ? 'Playing audio' : busy === 'speech-pack' ? 'Installing an English speech pack'
+              : busy === 'transcribe' ? 'Transcribing' : 'Audio idle'}
           </span><label className="check-label"><input type="checkbox" checked={audioOn} onChange={e => {setAudioOn(e.target.checked); if (!e.target.checked) interrupt()}} />Speak responses</label>
             {audioBusy && <button className="button secondary" onClick={interrupt}><Square size={14} />Interrupt</button>}
             {!terminal && canWrite && <>
               {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
                 if (window.confirm('Did the participant ask to opt out permanently?')) void send('Please do not contact me again')
               }}>Record opt-out</button>}
-              {active.consent === 1 && <button className="button secondary" disabled={!!busy || recording} onClick={() => {
+              {active.consent === 1 && <button className="button secondary" disabled={busy === 'turn' || busy === 'audio-consent'} onClick={() => {
                 if (window.confirm('End the practice session and discard the participant’s responses?')) void send('I withdraw my consent')
               }}>Withdraw consent</button>}
               <button className="button danger" disabled={!!busy || recording} onClick={() => void end()}>End session</button>
             </>}</div>
           {active.status === 'awaiting_consent' && canWrite && <div className="notice neutral"><div><strong>Confirm participant consent</strong>
-            <p>The participant decides whether to continue and save a text transcript. You can type replies or use offline microphone transcription where available.</p>
+            <p>The participant decides whether to continue and save a text transcript. They can speak or type after consenting.</p>
             <div className="action-row"><button disabled={!!busy} className="button primary" onClick={() => void send('Yes, I consent')}>Consent and continue</button>
               <button disabled={!!busy} className="button secondary" onClick={() => void send('No')}>Decline</button></div></div></div>}
+          {active.status === 'conversation' && canWrite && hostedProvider && (hostedAudio || audioOfferFor === active.id) &&
+            <div className="notice neutral"><div><strong>{hostedAudio ? `${hostedProvider} audio enabled` : `Use ${hostedProvider} for audio?`}</strong>
+              {hostedAudio ? <p>Microphone clips are sent to {hostedProvider} for transcription. Check the text before sending it.</p> :
+                <p>With the participant’s permission, short microphone clips go to {hostedProvider} for transcription.
+                  {` ${hostedProvider}`} can also read Axiom’s replies aloud when local playback is unavailable. Axiom saves the reviewed text transcript.</p>}
+              <button type="button" className="button secondary" disabled={busy === 'audio-consent' || busy === 'turn'}
+                onClick={() => void allowAudio(!hostedAudio)}>{hostedAudio ? `Disable ${hostedProvider} audio` : `Allow ${hostedProvider} audio`}</button>
+            </div></div>}
           {active.status === 'conversation' && canWrite && <form className="voice-compose" onSubmit={e => {e.preventDefault(); void send(input)}}>
             <button type="button" className={`button secondary ${recording ? 'recording' : ''}`} onClick={() => void capture()} disabled={!!busy}
               aria-label={recording ? 'Stop microphone' : 'Start microphone'}>{recording ? <MicOff size={17} /> : <Mic size={17} />}</button>

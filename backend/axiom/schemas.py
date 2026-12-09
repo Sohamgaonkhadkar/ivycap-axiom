@@ -1,7 +1,7 @@
 """Validated API inputs."""
 from datetime import date
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 from .outreach import INJECTION, RETURN_LANGUAGE
 from .research import WEIGHTS
@@ -101,6 +101,10 @@ class VoiceStart(Input):
 class VoiceTurn(Input):
     text: str = Field(min_length=1, max_length=650)
     expected_entries: int | None = Field(default=None, ge=1, le=80)
+
+
+class VoiceAudioConsent(Input):
+    allowed: StrictBool
 
 
 class Relationship(Input):

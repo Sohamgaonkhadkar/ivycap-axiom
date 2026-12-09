@@ -743,6 +743,39 @@ def test_voice_drops_transcript_after_concurrent_withdrawal(campaign, monkeypatc
     assert "never leave" not in result.text
 
 
+def test_gemini_audio_requires_separate_revocable_consent(campaign, monkeypatch):
+    from backend.axiom import speech
+
+    monkeypatch.setenv("GEMINI_API_KEY", "fixture")
+    monkeypatch.delenv("AXIOM_VOICE_MODEL", raising=False)
+    monkeypatch.setattr(speech, "transcribe_hosted", lambda *_: "We can consider thirty crore next quarter.")
+    monkeypatch.setattr(speech, "synthesise_hosted", lambda _: b"fixture audio")
+    client, session = prepare_voice(campaign)
+    path = f"/api/voice/sessions/{session['id']}"
+    clip = {"audio": ("fixture.wav", b"fixture input", "audio/wav")}
+
+    assert client.post(path + "/audio-consent", json={"allowed": True}).status_code == 409
+    assert client.post(path + "/turn", json={"text": "Yes"}).status_code == 200
+    assert client.post(path + "/transcribe?mode=gemini", files=clip).status_code == 409
+    assert client.post(path + "/speech/0").status_code == 409
+    assigned = client.post(path + "/audio-consent", json={"allowed": True}).json()
+    assert assigned["outcome"]["audio_provider"] == "Gemini"
+    assert client.post(path + "/transcribe?mode=gemini", files=clip).json()["text"].startswith("We can consider")
+    assert client.get(path).json()["transcript"] == assigned["transcript"]
+    playback = client.post(path + "/speech/0")
+    assert playback.status_code == 200 and playback.headers["cache-control"] == "no-store"
+
+    def revoke_then_grant(*_):
+        assert client.post(path + "/audio-consent", json={"allowed": False}).status_code == 200
+        assert client.post(path + "/audio-consent", json={"allowed": True}).status_code == 200
+        return "Superseded clip"
+
+    monkeypatch.setattr(speech, "transcribe_hosted", revoke_then_grant)
+    assert client.post(path + "/transcribe?mode=gemini", files=clip).status_code == 409
+    assert client.post(path + "/audio-consent", json={"allowed": False}).status_code == 200
+    assert client.post(path + "/speech/0").status_code == 409
+
+
 def test_actual_offline_speech_endpoint_produces_wav(campaign):
     from io import BytesIO
     import shutil
