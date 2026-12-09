@@ -7,8 +7,8 @@ import re
 
 import httpx
 
-from . import discovery_graph, evidence, store
-from .model import Model
+from . import claim_review, discovery_graph, evidence, store
+from .model import Model, ModelUnavailable
 from .sources import A, B, C, D, F, I, N, O, P, SOURCES, T, W, Candidate
 
 DEFAULT_BRIEF = ("Find Indian and global institutional investors that could commit at least INR 25 crore "
@@ -112,7 +112,7 @@ def tavily_discovery(parsed):
 
 
 def value_for(candidate, kind):
-    return next((claim["value"] for claim in candidate["claims"] if claim["type"] == kind), None)
+    return next((claim["value"] for claim in candidate["claims"] if claim["type"] == kind and claim.get("status", "supported") in {"verified", "supported"}), None)
 
 
 def qualification(candidate, parsed):
@@ -122,7 +122,11 @@ def qualification(candidate, parsed):
                      "Potential competing manager" if category == C
                      or (category == A and value_for(candidate, "Own fund management"))
                      else "Direct prospect")
+    if value_for(candidate, "Distribution mandate"):
+        prospect_type = "Channel partner"
     gaps = []
+    if any(c.get("status") == "conflicting" for c in candidate["claims"]) or value_for(candidate, "Mandate conflict"):
+        gaps.append("Conflicting mandate evidence requires review")
     if not public_role or category == "Unclassified" or (parsed["categories"] and category not in parsed["categories"]):
         gaps.append("Investor category and scope")
     if not (value_for(candidate, "Operating presence") or value_for(candidate, "Registry listing")):
@@ -155,6 +159,9 @@ def score(candidate, parsed, weights=WEIGHTS):
         round(weights["evidence"] * (0.8 if value_for(candidate, "Operating presence") else 0.5)),
         "contact": weights["contact"] if contact else 0,
     }
+    historical_lp = value_for(candidate, "Historical LP commitment")
+    if historical_lp:
+        components["experience"] = max(components["experience"], round(weights["experience"] * 0.6))
     prospect_type, gaps = qualification(candidate, parsed)
     eligibility = ("Evidence insufficient · discovery only" if gaps else
                    "Channel partner · separate diligence" if prospect_type == "Channel partner" else
@@ -187,6 +194,8 @@ def score(candidate, parsed, weights=WEIGHTS):
         reasons = "An Indian regulator lists this entity. "
     else:
         reasons = "Identity confirmed on its official website. "
+    if historical_lp:
+        reasons += "A cited historical LP commitment supports fund allocation experience. "
     reasons += "Commitment capacity and legal eligibility require review."
     source = next((c for kind in ("Experience", "Own fund management", "Investor category")
                    for c in candidate["claims"] if c["type"] == kind), None)
@@ -333,9 +342,9 @@ def save_research(run, records, counts):
                 continue
             for c in candidate["claims"]:
                 db.execute("""INSERT OR IGNORE INTO claims(run_id,org_id,type,value,url,title,excerpt,published_at,
-                              retrieved_at,reliability,status,confidence) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                              retrieved_at,reliability,status,confidence,document_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                            (run["id"], org["id"], c["type"], c["value"], c["url"], c["title"], c["excerpt"],
-                            c["published_at"], store.now(), c["reliability"], c["status"], c["confidence"]))
+                            c["published_at"], store.now(), c["reliability"], c["status"], c["confidence"], c.get("document_sha256")))
             result = score(candidate, parsed)
             db.execute("UPDATE organisations SET kind=? WHERE id=?", (result["strategy"]["prospect_type"], org["id"]))
             scored.append((org, result))
@@ -476,6 +485,21 @@ def run_workflow(run_id):
             return
         # Stable tie-breaking and deterministic merging regardless of network completion order.
         records.sort(key=lambda r: (r["origin"] != "official-site", r["name"].casefold(), r["domain"]))
+        if model.key:
+            reviewer = Model(max_calls=12, seconds=45)
+            reviewed = 0
+            for record in sorted(records, key=lambda r: -len(r.get("passages", []))):
+                if not record.get("passages") or is_cancelled(run_id) or reviewer.calls >= reviewer.max_calls:
+                    break
+                try:
+                    record["claims"].extend(claim_review.enrich(record, reviewer))
+                    reviewed += 1
+                except ModelUnavailable as exc:
+                    event(run_id, "Verify claims", f"Stopped semantic review: {exc}. Retaining extractive evidence.")
+                    break
+            counts.update(semantic_review_records=reviewed, verification_model_requests=reviewer.calls,
+                          verification_model_tokens=reviewer.tokens)
+            event(run_id, "Verify claims", f"Reviewed public passages for {reviewed} candidate records.", counts)
         event(run_id, "Deduplicate and rank", f"{len(records)} supported records ready for relevance and eligibility review.", counts)
         event(run_id, "Generate outreach", "Writing a first email and follow-up for each ranked prospect.", counts)
         if not save_research(run, records, counts):

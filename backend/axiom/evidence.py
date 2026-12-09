@@ -2,7 +2,12 @@
 from dataclasses import dataclass
 from functools import lru_cache
 from ipaddress import ip_address
+import hashlib
+import json
+from pathlib import Path
 import re
+import subprocess
+import sys
 import socket
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -41,6 +46,8 @@ class Page:
     contacts: tuple[str, ...]
     date: str | None
     related: tuple[str, ...] = ()
+    digest: str = ""
+    locations: tuple[int, ...] = ()
 
 
 def clean(text):
@@ -85,7 +92,7 @@ def safe_source(url, pinned_domain):
         return False
 
 
-def document(client, url, pinned_domain):
+def fetch_bytes(client, url, pinned_domain):
     for _ in range(4):
         if not safe_source(url, pinned_domain):
             return None
@@ -94,24 +101,67 @@ def document(client, url, pinned_domain):
                 if response.is_redirect:
                     url = urljoin(url, response.headers.get("location", ""))
                     continue
-                if not response.is_success or "html" not in response.headers.get("content-type", "").lower():
+                mime = response.headers.get("content-type", "").split(";")[0].strip().lower()
+                if not response.is_success or mime not in {"text/html", "application/xhtml+xml", "application/pdf"}:
                     return None
                 body = bytearray()
                 for piece in response.iter_bytes(chunk_size=65536):
                     body.extend(piece)
                     if len(body) > PORT_LIMIT:
                         return None
-                return url, html.fromstring(bytes(body))
+                return url, mime, bytes(body)
         except (httpx.HTTPError, ValueError, html.etree.LxmlError):
             return None
     return None
 
 
+def document(client, url, pinned_domain):
+    fetched = fetch_bytes(client, url, pinned_domain)
+    if fetched and fetched[1] != "application/pdf":
+        try:
+            return fetched[0], html.fromstring(fetched[2])
+        except (ValueError, html.etree.LxmlError):
+            pass
+    return None
+
+
+def pdf_page(url, body, digest):
+    if not body.startswith(b"%PDF-"):
+        return None
+    try:
+        worker = subprocess.run([sys.executable, str(Path(__file__).with_name("pdf_text.py"))], input=body,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5, check=True)
+        entries = []
+        for number, text in json.loads(worker.stdout):
+            for sentence in re.split(r"(?<=[.!?])\s+|\n\s*\n", clean_lines(text)):
+                value = clean(sentence)
+                if 4 <= len(value) <= 2400 and not BAD_EXCERPT.search(value):
+                    entries.append((number, value))
+        if entries:
+            return Page(url, "PDF · " + urlsplit(url).path.rsplit("/", 1)[-1][:150],
+                        tuple(text for _, text in entries), (), None, digest=digest,
+                        locations=tuple(number for number, _ in entries))
+    except (subprocess.SubprocessError, OSError, ValueError):
+        pass
+    return None
+
+
+def clean_lines(text):
+    return re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+
+
 def page(client, url, pinned_domain):
-    fetched = document(client, url, pinned_domain)
+    fetched = fetch_bytes(client, url, pinned_domain)
     if not fetched:
         return None
-    final_url, root = fetched
+    final_url, mime, body = fetched
+    digest = hashlib.sha256(body).hexdigest()
+    if mime == "application/pdf":
+        return pdf_page(final_url, body, digest)
+    try:
+        root = html.fromstring(body)
+    except (ValueError, html.etree.LxmlError):
+        return None
     for bad in root.xpath("//script|//style|//svg|//iframe|//noscript|//template|//form|//*[@aria-hidden='true']"):
         bad.drop_tree()
     title = mask(root.xpath("string(//title)"))[:210]
@@ -137,7 +187,7 @@ def page(client, url, pinned_domain):
                 and re.search(r"\b(?:about(?: us)?|investments?|portfolio|where we work|our work|our approach|"
                               r"strateg(?:y|ies)|locations|annual report|who we are|private credit|venture debt)\b", label)):
             related.append(address)
-    return Page(final_url, title, elements[:1200], contacts[:8], date, tuple(dict.fromkeys(related))[:24])
+    return Page(final_url, title, elements[:1200], contacts[:8], date, tuple(dict.fromkeys(related))[:24], digest)
 
 
 def matches_name(text, candidate):
@@ -185,7 +235,10 @@ NON_MANDATE = re.compile(r"\b(?:does not|do not|don.t|never|unrelated|glossary|d
 
 
 def claim(kind, value, source, excerpt, status="verified", confidence="High", reliability="Official organisation"):
-    return {"type": kind, "value": value, "url": source.url, "title": source.title,
+    number = next((n for n, line in zip(source.locations, source.elements) if excerpt in line), None)
+    url = source.url.split("#")[0] + f"#page={number}" if number else source.url
+    return {"type": kind, "value": value, "url": url, "title": source.title + (f" · p. {number}" if number else ""),
+            "document_sha256": source.digest or None,
             "excerpt": source_excerpt(excerpt), "published_at": source.date, "status": status,
             "confidence": confidence, "reliability": reliability}
 
@@ -233,7 +286,7 @@ def verify_official(client, candidate, sector_terms=()):
             and any(extract(pattern, INVESTING.search) for _, pattern in EXPERIENCE)):
         for url in sorted(target.related, key=lambda link: not priority.search(urlsplit(link).path))[:2]:
             if related := page(client, url, host):
-                if related.url not in {source.url for source in pages}:
+                if all(related.url != source.url and (not related.digest or related.digest != source.digest) for source in pages):
                     pages.append(related)
     if extract(CLOSURE.pattern, lambda element: matches_name(element, candidate) or bool(re.search(r"\bwe\b", element, re.I))):
         return None, "possible closure"
@@ -277,9 +330,20 @@ def verify_official(client, candidate, sector_terms=()):
             if summary:
                 claims.append(claim("Contact route", "Public organisational contact page", contact, summary))
                 break
+    passages = []
+    for source in pages:
+        for i, line in enumerate(source.elements):
+            if len(line) <= 1000 and re.search(r"\b(?:commit\w*|allocat\w*|limited partner|fund investor|invested in|distribut\w*)\b", line, re.I):
+                number = source.locations[i] if source.locations else None
+                passages.append({"text": mask(line), "title": source.title, "date": source.date, "digest": source.digest,
+                                 "url": source.url.split("#")[0] + f"#page={number}" if number else source.url})
+            if len(passages) >= 10:
+                break
+        if len(passages) >= 10:
+            break
     region = "India-linked" if any(c["type"] == "India connection" for c in claims) else "Unverified"
     return {"name": candidate.name, "domain": host, "category": verified_category, "region": region,
-            "website": target.url, "claims": claims, "origin": "official-site"}, None
+            "website": target.url, "passages": passages, "claims": claims, "origin": "official-site"}, None
 
 
 def clean_registry_name(text):

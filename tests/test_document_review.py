@@ -1,0 +1,43 @@
+from io import BytesIO
+import httpx
+from pypdf import PdfWriter
+from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+
+from backend.axiom import claim_review, evidence
+
+
+def test_pdf_claim_cites_physical_page(monkeypatch):
+    writer = PdfWriter()
+    writer.add_blank_page(300, 300)
+    page = writer.add_blank_page(300, 300)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    stream = DecodedStreamObject()
+    stream.set_data(b"BT /F1 12 Tf 10 100 Td (Example Pension committed to the Blue Fund.) Tj ET")
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    raw = BytesIO()
+    writer.write(raw)
+    monkeypatch.setattr(evidence, "public_dns", lambda _: True)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(
+            200, headers={"Content-Type": "application/pdf"}, content=raw.getvalue()))) as http:
+        source = evidence.page(http, "https://fund.example/report.pdf", "fund.example")
+    claim = evidence.claim("Historical LP commitment", "Example", source, source.elements[0])
+    assert claim["url"].endswith("#page=2")
+    assert len(claim["document_sha256"]) == 64
+    assert evidence.pdf_page("bad", b"%PDF-corrupt", "x") is None
+
+
+def test_independent_review_drops_fabricated_quote_and_retains_conflict():
+    line = "Example Pension committed to Blue Fund in 2020."
+    record = {"name": "Example Pension", "passages": [{"text": line, "title": "Report", "digest": "x",
+              "url": "https://fund.example/report.pdf#page=2", "date": None}]}
+    class Fixture:
+        def generate(self, instruction, data, schema):
+            if schema is claim_review.Extraction:
+                return schema(observations=[{"passage": 0, "quote": quote, "category": "Historical LP commitment"}
+                                            for quote in (line, "Made up evidence of a billion dollar cheque.")])
+            assert len(data["items"]) == 1
+            return schema(verdicts=[{"item": 0, "decision": "conflicting"}])
+    claims = claim_review.enrich(record, Fixture())
+    assert [(c["status"], c["excerpt"]) for c in claims] == [("conflicting", line)]

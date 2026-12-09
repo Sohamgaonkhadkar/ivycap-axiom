@@ -209,18 +209,25 @@ def connect(write=False):
         db.close()
 
 
+def migrate_claims(db):
+    if "document_sha256" not in {row[1] for row in db.execute("PRAGMA table_info(claims)")}:
+        db.execute("ALTER TABLE claims ADD COLUMN document_sha256 TEXT")
+    db.execute("PRAGMA user_version=2")
+    db.commit()
+
+
 def initialise():
     if uses_blob():
         with connect(write=True) as db:
-            if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+            if db.execute("PRAGMA user_version").fetchone()[0] < 2:
                 db.executescript(SCHEMA)
-                db.execute("PRAGMA user_version=1")
+                migrate_claims(db)
             seed_workspace(db)
         return
     with connect() as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
-        db.execute("PRAGMA user_version=1")
+        migrate_claims(db)
     with connect(write=True) as db:
         seed_workspace(db)
 

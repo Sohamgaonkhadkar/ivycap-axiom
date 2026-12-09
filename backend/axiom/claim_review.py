@@ -1,0 +1,58 @@
+"""Two-pass evidence assessment over previously fetched public passages."""
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from . import evidence
+
+
+class Observation(BaseModel):
+    passage: int = Field(ge=0)
+    category: Literal["Historical LP commitment", "Allocator mandate", "Distribution mandate", "Mandate conflict"]
+    quote: str = Field(min_length=18, max_length=400)
+
+
+class Extraction(BaseModel):
+    observations: list[Observation] = Field(max_length=4)
+
+
+class Verdict(BaseModel):
+    item: int = Field(ge=0)
+    decision: Literal["supported", "conflicting", "outdated", "unsupported"]
+
+
+class Review(BaseModel):
+    verdicts: list[Verdict] = Field(max_length=4)
+
+
+def enrich(record, model):
+    passages = record.get("passages", [])
+    if not passages:
+        return []
+    context = {"organisation": record["name"], "passages": [
+        {"id": i, "text": p["text"], "title": p["title"]} for i, p in enumerate(passages)]}
+    extracted = model.generate(
+        "Extract explicit facts about this exact legal entity as a third-party investor or distributor. "
+        "Quote verbatim. Historical LP commitment requires this entity committing to another manager's fund. "
+        "AUM, loans, other entities' commitments and a manager's fundraising do not qualify. "
+        "Return no observations when evidence is absent.", context, Extraction)
+    items = [o for o in extracted.observations if o.passage < len(passages)
+             and o.quote in passages[o.passage]["text"] and not evidence.BAD_EXCERPT.search(o.quote)]
+    if not items:
+        return []
+    review = model.generate(
+        "Independently verify each proposed classification and exact quote against the full supplied passages. "
+        "Check legal entity, allocator versus borrower or manager, negation, chronology and conflicting evidence. "
+        "Historical allocations never establish current cheque capacity. Reject unsupported claims.",
+        {**context, "items": [o.model_dump() for o in items]}, Review)
+    result = []
+    for idx, item in enumerate(items):
+        decisions = [v.decision for v in review.verdicts if v.item == idx]
+        if len(decisions) != 1 or decisions[0] == "unsupported":
+            continue
+        passage = passages[item.passage]
+        result.append({"type": item.category, "value": evidence.source_excerpt(item.quote),
+                       "excerpt": evidence.source_excerpt(item.quote), "url": passage["url"], "title": passage["title"],
+                       "published_at": passage["date"], "document_sha256": passage["digest"], "status": decisions[0],
+                       "confidence": "Medium", "reliability": "Official organisation · model-reviewed passage"})
+    return result
